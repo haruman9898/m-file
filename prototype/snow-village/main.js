@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildHeli } from './heli.js';
 import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
-import { buildGround, buildSnowSwirl } from './ground.js';
+import { buildGround, buildSnowSwirl, groundH } from './ground.js';
 
 const P = new URLSearchParams(location.search);
 const VIEW = P.get('view') || 'game';          // hero | game | top
@@ -55,12 +55,27 @@ scene.add(heli);
 if (USE_GLB) { heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30; }
 else { heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30; }
 
+// ---- 村の建物（Blender製GLB）?village=1 ----
+if (P.has('village')) {
+  const L = new GLTFLoader();
+  const put = async (f, x, z, ry, sc = 1) => {
+    const g = (await L.loadAsync('./models/' + f + '.glb')).scene;
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.position.set(x, groundH(x, z) , z); g.rotation.y = ry; g.scale.setScalar(sc); scene.add(g);
+  };
+  await Promise.all([
+    put('house', -16, 21, Math.PI), put('house', 2, 27, Math.PI + 0.2, 0.9), put('barn', 24, 35, Math.PI - 0.15),
+    put('tower', -30, -6, 0.4), put('well', -4, 17, 0),
+    put('fence', -30, 24, 0), put('fence', 33, 14, 0.25),
+  ]);
+}
 // ---- カメラ ----
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.5, 400);
 if (VIEW === 'hero') { cam.position.set(8, 4.6, 19); cam.lookAt(-0.3, 2.3, 0); cam.fov = 28; }
 else if (VIEW === 'front') { cam.position.set(12, 3.4, 11); cam.lookAt(1.5, 2.2, 0); cam.fov = 30; }
 else if (VIEW === 'hero2') { cam.position.set(-11, 5.5, 17); cam.lookAt(-0.3, 2.4, 0); cam.fov = 28; }
 else if (VIEW === 'top') { cam.position.set(0, 60, 30); cam.lookAt(0, 0, 0); cam.fov = 18; }
+else if (VIEW === 'village') { cam.position.set(-24, 22, 52); cam.lookAt(-2, 1, 22); cam.fov = 32; }
 else { cam.position.set(-31, 35, 29); cam.lookAt(2, 0, 2); cam.fov = 24; }   // ゲーム視点（Defilade風の斜め見下ろし）
 cam.updateProjectionMatrix();
 renderer.render(scene, cam); renderer.render(scene, cam);
