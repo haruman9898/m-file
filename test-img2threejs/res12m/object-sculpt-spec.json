@@ -9753,5 +9753,210 @@
         }
       }
     }
+  ],
+  "tier1Results": [
+    {
+      "passed": false,
+      "checks": {
+        "silhouetteIoU": 0.3589,
+        "aspectRatioDelta": 0.1619,
+        "scaleDelta": 0.4287,
+        "bilateralSymmetryError": 0.2016,
+        "colorDelta": {
+          "checked": 44,
+          "maxDeltaE": 73.34,
+          "perComponent": [
+            {
+              "componentId": null,
+              "deltaE": 3.55
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.55
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.55
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.55
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 6.0
+            },
+            {
+              "componentId": null,
+              "deltaE": 6.0
+            },
+            {
+              "componentId": null,
+              "deltaE": 6.0
+            },
+            {
+              "componentId": null,
+              "deltaE": 6.0
+            },
+            {
+              "componentId": null,
+              "deltaE": 6.0
+            },
+            {
+              "componentId": null,
+              "deltaE": 6.0
+            },
+            {
+              "componentId": null,
+              "deltaE": 6.0
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.55
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 11.87
+            },
+            {
+              "componentId": null,
+              "deltaE": 11.87
+            },
+            {
+              "componentId": null,
+              "deltaE": 10.95
+            },
+            {
+              "componentId": null,
+              "deltaE": 10.95
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.4
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.4
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.4
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.4
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.55
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.4
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 5.9
+            },
+            {
+              "componentId": null,
+              "deltaE": 5.9
+            },
+            {
+              "componentId": null,
+              "deltaE": 73.34
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.4
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.4
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 3.55
+            },
+            {
+              "componentId": null,
+              "deltaE": 8.59
+            },
+            {
+              "componentId": null,
+              "deltaE": 73.34
+            },
+            {
+              "componentId": null,
+              "deltaE": 73.34
+            }
+          ],
+          "gated": false
+        }
+      },
+      "failures": [
+        "silhouette IoU 0.359 is below threshold 0.85",
+        "aspect-ratio delta 0.162 exceeds threshold 0.05",
+        "scale delta 0.429 exceeds threshold 0.08",
+        "blockout requires --map-stripped-render evidence"
+      ],
+      "maskWarnings": [
+        "render: 4.6% of foreground cells lie outside the largest connected blob and were excluded from the bounding box; if the subject really has separated parts in this projection, they are not being measured"
+      ],
+      "renderHash": "856a642b8d757f1c",
+      "passId": "blockout"
+    }
   ]
 }

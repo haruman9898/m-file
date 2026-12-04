@@ -14,3 +14,8 @@ Stopped at pass `blockout` (hard gate). Not integrated into the game.
 Best silhouette IoU = 0.313 (view s1; aspect delta 0.091, scale delta 0.388). Threshold is 0.85.
 Cause: blockout pass contains no rotor blades, landing gear or hoist detail, while the reference silhouette includes
 rotor blades spanning most of the frame; a camera change cannot close that gap. Gate still failing; no pass unlocked.
+
+## リトライ結果 (ロータ/ギア追加・影なし・FOV/距離込み 40視点探索)
+- ベスト t20: IoU 0.359 / aspect差 0.162 / scale差 0.429 (基準 0.85 / 0.05 / 0.08) → Tier-1 ゲート不合格のまま。
+- 前回ベスト 0.313 → 0.359 の微改善のみ。ゲートは迂回していない。
+- 主因: ブロックアウトはロータが1枚のみ(radial-array未展開)、ラック/尾翼が板状、基準画像(AI生成)と投影が一致しない。
