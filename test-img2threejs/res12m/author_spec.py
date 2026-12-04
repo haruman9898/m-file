@@ -118,6 +118,8 @@ for t in mi:
 S['componentTree']=C+M
 for c in S['componentTree']:
     if c['primitive'] not in ('tapered-sweep','lathe','extrude','tube'): c['transform'].pop('scale',None)
+for c in S['componentTree']:
+    if c['id'] in ('main-blade','tail-blade','main-wheel-s','main-wheel-p','nose-wheels','main-gear-strut-s','main-gear-strut-p','horizontal-stab','rack-star','rack-port','tail-rotor-hub'): c['level']='macro'
 # reference shows the DOOR/HOIST side with nose to the image-left = PORT side. Right-handed frame (+X nose, +Y up): port = -Z. Mirror all authored Z.
 for c in S['componentTree']:
     c['transform']['position'][2]=-c['transform']['position'][2]
@@ -179,5 +181,17 @@ S['featureReviewTargets']=[
  {"id":"sliding-door","name":"Sliding cabin door with three windows","tier":"important","passIds":["form-refinement"],"minimumScore":0.7,"mustPass":False,"componentRefs":["sliding-door","cabin-window-a","cabin-window-b"],"evidenceRefs":EV},
  {"id":"sensor-ball","name":"Nose sensor ball and searchlight","tier":"important","passIds":["form-refinement"],"minimumScore":0.7,"mustPass":False,"componentRefs":["sensor-ball","searchlight"],"evidenceRefs":EV}]
 S['lightingFromPhoto']=[{"role":"key","direction":"upper-left front, ~40deg elevation","colorTemp":"neutral","intensity":"moderate","evidence":EV},{"role":"fill","direction":"ambient bounce","colorTemp":"neutral","intensity":"low","evidence":EV},{"role":"environment","direction":"soft studio IBL","colorTemp":"neutral","intensity":"low","note":"ACES filmic, exposure ~1.0, soft contact shadow","evidence":EV}]
+
+# children are placed in the PARENT's local frame by the generator: convert authored world positions to parent-local.
+for c in S['componentTree']:
+    if c['id'] in ('rescue-hoist','tail-fin'): c['transform']['rotation']=[0,0,0]
+W={c['id']:list(c['transform']['position']) for c in S['componentTree']}
+for c in S['componentTree']:
+    p=c.get('parent')
+    if p:
+        pw=W[p]
+        c['transform']['position']=[round(a-b,4) for a,b in zip(W[c['id']],pw)]
+        if c.get('attachment'):
+            for k in ('localStart','localEnd'): c['attachment'][k]=[round(a-b,4) for a,b in zip(c['attachment'][k],pw)]
 json.dump(S,open('object-sculpt-spec.json','w'),indent=1,ensure_ascii=False)
 print('components',len(S['componentTree']),'materials',len(S['materials']))

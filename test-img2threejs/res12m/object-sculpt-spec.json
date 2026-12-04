@@ -1929,7 +1929,7 @@
         "rotation": [
           0,
           0,
-          0.0
+          0
         ]
       },
       "material": "hullPaint",
@@ -2077,7 +2077,7 @@
         "rotation": [
           0,
           0,
-          0.55
+          0
         ]
       },
       "material": "bareMetal",
@@ -4198,7 +4198,7 @@
     {
       "id": "rack-star",
       "name": "Starboard equipment rack",
-      "level": "meso",
+      "level": "macro",
       "role": "rack",
       "importance": 0.7,
       "confidence": 0.7,
@@ -4346,7 +4346,7 @@
     {
       "id": "rack-port",
       "name": "Port equipment rack",
-      "level": "meso",
+      "level": "macro",
       "role": "rack",
       "importance": 0.5,
       "confidence": 0.7,
@@ -4478,7 +4478,7 @@
     {
       "id": "main-gear-strut-s",
       "name": "Main gear strut starboard",
-      "level": "meso",
+      "level": "macro",
       "role": "gear",
       "importance": 0.5,
       "confidence": 0.7,
@@ -4610,7 +4610,7 @@
     {
       "id": "main-gear-strut-p",
       "name": "Main gear strut port",
-      "level": "meso",
+      "level": "macro",
       "role": "gear",
       "importance": 0.5,
       "confidence": 0.7,
@@ -4742,7 +4742,7 @@
     {
       "id": "main-wheel-s",
       "name": "Main wheel starboard",
-      "level": "meso",
+      "level": "macro",
       "role": "wheel",
       "importance": 0.5,
       "confidence": 0.7,
@@ -4874,7 +4874,7 @@
     {
       "id": "main-wheel-p",
       "name": "Main wheel port",
-      "level": "meso",
+      "level": "macro",
       "role": "wheel",
       "importance": 0.5,
       "confidence": 0.7,
@@ -5006,7 +5006,7 @@
     {
       "id": "nose-wheels",
       "name": "Nose twin wheels",
-      "level": "meso",
+      "level": "macro",
       "role": "wheel",
       "importance": 0.5,
       "confidence": 0.7,
@@ -5138,7 +5138,7 @@
     {
       "id": "horizontal-stab",
       "name": "Horizontal stabilizer",
-      "level": "meso",
+      "level": "macro",
       "role": "stab",
       "importance": 0.6,
       "confidence": 0.7,
@@ -5270,7 +5270,7 @@
     {
       "id": "tail-rotor-hub",
       "name": "Tail rotor hub",
-      "level": "meso",
+      "level": "macro",
       "role": "hub",
       "importance": 0.5,
       "confidence": 0.7,
@@ -5293,13 +5293,13 @@
         "parentId": "tail-fin",
         "parentSocket": "tail-fin-socket",
         "localStart": [
-          -8.7,
-          3.0,
+          -0.1,
+          -0.4,
           -0.45
         ],
         "localEnd": [
-          -8.7,
-          3.0,
+          -0.1,
+          -0.4,
           -0.45
         ],
         "contactType": "inset",
@@ -5318,8 +5318,8 @@
       },
       "transform": {
         "position": [
-          -8.7,
-          3.0,
+          -0.1,
+          -0.4,
           -0.45
         ],
         "rotation": [
@@ -5425,14 +5425,14 @@
         "parentId": "rescue-hoist",
         "parentSocket": "rescue-hoist-socket",
         "localStart": [
-          1.2,
-          2.0,
-          -1.85
+          -0.4,
+          -1.25,
+          -0.75
         ],
         "localEnd": [
-          1.2,
-          2.0,
-          -1.85
+          -0.4,
+          -1.25,
+          -0.75
         ],
         "contactType": "inset",
         "embedDepth": 0.02,
@@ -5450,9 +5450,9 @@
       },
       "transform": {
         "position": [
-          1.2,
-          2.0,
-          -1.85
+          -0.4,
+          -1.25,
+          -0.75
         ],
         "rotation": [
           0,
@@ -5557,14 +5557,14 @@
         "parentId": "rescue-hoist",
         "parentSocket": "rescue-hoist-socket",
         "localStart": [
-          1.2,
-          0.55,
-          -1.85
+          -0.4,
+          -2.7,
+          -0.75
         ],
         "localEnd": [
-          1.2,
-          0.55,
-          -1.85
+          -0.4,
+          -2.7,
+          -0.75
         ],
         "contactType": "inset",
         "embedDepth": 0.02,
@@ -5582,9 +5582,9 @@
       },
       "transform": {
         "position": [
-          1.2,
-          0.55,
-          -1.85
+          -0.4,
+          -2.7,
+          -0.75
         ],
         "rotation": [
           0,
@@ -5666,7 +5666,7 @@
     {
       "id": "main-blade",
       "name": "Main rotor blade (template)",
-      "level": "meso",
+      "level": "macro",
       "role": "blade",
       "importance": 0.8,
       "confidence": 0.7,
@@ -5690,12 +5690,12 @@
         "parentSocket": "rotor-head-socket",
         "localStart": [
           3.9,
-          4.5,
+          0.3,
           0
         ],
         "localEnd": [
           3.9,
-          4.5,
+          0.3,
           0
         ],
         "contactType": "inset",
@@ -5715,7 +5715,7 @@
       "transform": {
         "position": [
           3.9,
-          4.5,
+          0.3,
           0
         ],
         "rotation": [
@@ -5798,7 +5798,7 @@
     {
       "id": "tail-blade",
       "name": "Tail rotor blade (template)",
-      "level": "meso",
+      "level": "macro",
       "role": "blade",
       "importance": 0.5,
       "confidence": 0.7,
@@ -5821,14 +5821,14 @@
         "parentId": "tail-rotor-hub",
         "parentSocket": "tail-rotor-hub-socket",
         "localStart": [
-          -8.7,
-          3.6,
-          -0.45
+          0.0,
+          0.6,
+          0.0
         ],
         "localEnd": [
-          -8.7,
-          3.6,
-          -0.45
+          0.0,
+          0.6,
+          0.0
         ],
         "contactType": "inset",
         "embedDepth": 0.02,
@@ -5846,9 +5846,9 @@
       },
       "transform": {
         "position": [
-          -8.7,
-          3.6,
-          -0.45
+          0.0,
+          0.6,
+          0.0
         ],
         "rotation": [
           0,
@@ -7009,13 +7009,13 @@
         "parentId": "tail-fin",
         "parentSocket": "tail-fin-socket",
         "localStart": [
-          -9.9,
-          4.6,
+          -1.3,
+          1.2,
           -0.0
         ],
         "localEnd": [
-          -9.9,
-          4.6,
+          -1.3,
+          1.2,
           -0.0
         ],
         "contactType": "inset",
@@ -7034,8 +7034,8 @@
       },
       "transform": {
         "position": [
-          -9.9,
-          4.6,
+          -1.3,
+          1.2,
           -0.0
         ],
         "rotation": [
@@ -9752,211 +9752,6 @@
           "source": "reference-pixel-extraction"
         }
       }
-    }
-  ],
-  "tier1Results": [
-    {
-      "passed": false,
-      "checks": {
-        "silhouetteIoU": 0.2556,
-        "aspectRatioDelta": 0.1094,
-        "scaleDelta": 0.6275,
-        "bilateralSymmetryError": 0.1649,
-        "colorDelta": {
-          "checked": 44,
-          "maxDeltaE": 73.29,
-          "perComponent": [
-            {
-              "componentId": null,
-              "deltaE": 2.85
-            },
-            {
-              "componentId": null,
-              "deltaE": 2.85
-            },
-            {
-              "componentId": null,
-              "deltaE": 2.85
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 2.85
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 6.83
-            },
-            {
-              "componentId": null,
-              "deltaE": 6.83
-            },
-            {
-              "componentId": null,
-              "deltaE": 6.83
-            },
-            {
-              "componentId": null,
-              "deltaE": 6.83
-            },
-            {
-              "componentId": null,
-              "deltaE": 6.83
-            },
-            {
-              "componentId": null,
-              "deltaE": 6.83
-            },
-            {
-              "componentId": null,
-              "deltaE": 6.83
-            },
-            {
-              "componentId": null,
-              "deltaE": 2.85
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 8.07
-            },
-            {
-              "componentId": null,
-              "deltaE": 8.07
-            },
-            {
-              "componentId": null,
-              "deltaE": 11.24
-            },
-            {
-              "componentId": null,
-              "deltaE": 11.24
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.97
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.97
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.97
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.97
-            },
-            {
-              "componentId": null,
-              "deltaE": 2.85
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.97
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.03
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.03
-            },
-            {
-              "componentId": null,
-              "deltaE": 73.29
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.97
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.97
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 2.85
-            },
-            {
-              "componentId": null,
-              "deltaE": 7.28
-            },
-            {
-              "componentId": null,
-              "deltaE": 73.29
-            },
-            {
-              "componentId": null,
-              "deltaE": 73.29
-            }
-          ],
-          "gated": false
-        }
-      },
-      "failures": [
-        "silhouette IoU 0.256 is below threshold 0.85",
-        "aspect-ratio delta 0.109 exceeds threshold 0.05",
-        "scale delta 0.627 exceeds threshold 0.08",
-        "blockout requires --map-stripped-render evidence"
-      ],
-      "maskWarnings": [
-        "render: 23.6% of foreground cells lie outside the largest connected blob and were excluded from the bounding box; if the subject really has separated parts in this projection, they are not being measured"
-      ],
-      "renderHash": "83ff5ce20cf5ab18",
-      "passId": "blockout"
     }
   ]
 }

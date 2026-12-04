@@ -18,8 +18,8 @@ const model = make({ castShadow: true, receiveShadow: true, wireframe: q.get('wi
 scene.add(model);
 scene.add(lights('reference'));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.25 }));
-ground.rotation.x = -Math.PI / 2; ground.position.y = 0; ground.receiveShadow = true; scene.add(ground);
-const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 500);
+ground.rotation.x = -Math.PI / 2; ground.position.y = 0; ground.receiveShadow = true; if (q.get('noground') !== '1') scene.add(ground);
+const cam = new THREE.PerspectiveCamera(parseFloat(q.get('fov') ?? '30'), W / H, 0.1, 500);
 frame(cam, model, { margin: parseFloat(q.get('m') ?? '1.0'), azimuthDeg: az, elevationDeg: el });
 renderer.render(scene, cam); renderer.render(scene, cam);
 let tris = 0; model.traverse((o: any) => { if (o.isMesh) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
