@@ -48,11 +48,12 @@ if (USE_GLB) {
   const gltf = await new GLTFLoader().loadAsync('./models/heli.glb');
   heli = gltf.scene;
   heli.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  heli.userData.rotor = new THREE.Object3D(); heli.userData.tail = new THREE.Object3D();
+  heli.userData.rotor = heli.getObjectByName('rotor_main'); heli.userData.tail = heli.getObjectByName('rotor_tail');
 } else heli = buildHeli();
 heli.rotation.y = (VIEW.startsWith('hero') || VIEW === 'front') ? 0 : -0.55;
 scene.add(heli);
-heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30;
+if (USE_GLB) { heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30; }
+else { heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30; }
 
 // ---- カメラ ----
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.5, 400);

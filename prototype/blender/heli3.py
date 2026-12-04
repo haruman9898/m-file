@@ -160,6 +160,19 @@ cyl('hoistcable',(0.9,-1.85,3.0),(0.9,-1.85,1.9),0.015,DARK,8)
 sph('hook',(0.9,-1.85,1.85),(0.07,0.05,0.09),METAL,12)
 box('light',(5.35,0,0.95),(0.25,0.35,0.2),WHITE,bevel=0.04)
 
+
+# ---------- rotors as separate pivots (rotor_main / rotor_tail) ----------
+def pivot(name,loc,members):
+    e=bpy.data.objects.new(name,None); e.location=loc; sc.collection.objects.link(e); bpy.context.view_layer.update()
+    for o in members:
+        o.parent=e; o.matrix_parent_inverse=e.matrix_world.inverted()
+    return e
+main=[o for o in bpy.data.objects if o.type=='MESH' and (o.name=='hub' or (o.data.materials and o.data.materials[0] in (BLADE,RED) and 4.8<sum((o.matrix_world@Vector(c)).z for c in o.bound_box)/8<4.9))]
+tail=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith(('trb','trhub'))]
+print('PIVOT main',len(main),'tail',len(tail),[(o.name,round(o.location.z,2)) for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('Cube')])
+pivot('rotor_main',(-0.2,0,4.85),main); pivot('rotor_tail',(-7.55,0.3,3.7),tail)
+hull=[o for o in bpy.data.objects if o.type=='MESH' and o.data.materials and o.data.materials[0]==OLIVE]
+print('HULL',[o.name for o in hull])
 # ---------- join all hull parts, UV, shader, BAKE ----------
 hull=[o for o in bpy.data.objects if o.type=='MESH' and o.data.materials and o.data.materials[0]==OLIVE]
 for o in hull: apply_mods(o) if o.modifiers else None
@@ -262,5 +275,5 @@ for name,loc,tgt in (('a',(14,-17,6.5),(-0.8,0,2.5)),('b',(-12,-9,3.2),(0.5,0,2.
 g.hide_render=True; so.hide_viewport=True
 bpy.ops.object.select_all(action='DESELECT')
 for o in bpy.data.objects:
-    if o.type=='MESH' and o is not g: o.select_set(True)
+    if (o.type=='MESH' and o is not g) or o.type=='EMPTY': o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT+'.glb',export_format='GLB',use_selection=True,export_apply=True)
