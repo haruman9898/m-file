@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildHeli } from './heli.js';
+import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
 import { buildGround, buildSnowSwirl } from './ground.js';
 
 const P = new URLSearchParams(location.search);
@@ -41,7 +42,14 @@ scene.add(sun);
 scene.add(buildGround());
 const swirl = buildSnowSwirl(); swirl.userData.update(T); scene.add(swirl);
 
-const heli = buildHeli();
+const USE_GLB = new URLSearchParams(location.search).get('model') === 'glb';
+let heli;
+if (USE_GLB) {
+  const gltf = await new GLTFLoader().loadAsync('./models/heli.glb');
+  heli = gltf.scene;
+  heli.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  heli.userData.rotor = new THREE.Object3D(); heli.userData.tail = new THREE.Object3D();
+} else heli = buildHeli();
 heli.rotation.y = (VIEW.startsWith('hero') || VIEW === 'front') ? 0 : -0.55;
 scene.add(heli);
 heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30;
