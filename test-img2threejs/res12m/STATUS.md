@@ -8,3 +8,9 @@ Stopped at pass `blockout` (hard gate). Not integrated into the game.
 - Tier-1 diagnostics for blockout: FAIL (silhouette IoU 0.256 vs threshold 0.85, aspect delta 0.109 vs 0.05, scale delta 0.627 vs 0.08, stripped-render evidence missing).
 - Later passes are locked until blockout is reviewed `continue`; gates were not bypassed.
 - Rebuild: `./run_author.sh` (spec), then `generate_threejs_factory.py ... --pass-id blockout`, bundle `preview/main.ts` with esbuild.
+
+## Camera search (option 1, 2026-12-04)
+36 random views (az 105-165, el 2-28, framing 0.65-1.0) scored with the same diagnose_render.py metric.
+Best silhouette IoU = 0.313 (view s1; aspect delta 0.091, scale delta 0.388). Threshold is 0.85.
+Cause: blockout pass contains no rotor blades, landing gear or hoist detail, while the reference silhouette includes
+rotor blades spanning most of the frame; a camera change cannot close that gap. Gate still failing; no pass unlocked.
