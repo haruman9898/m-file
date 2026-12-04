@@ -1,0 +1,10 @@
+# img2threejs RES-12M test — status (2026-12-04)
+
+Stopped at pass `blockout` (hard gate). Not integrated into the game.
+
+- Skill: img2threejs v2.0.1 (commit 0c0c49b), installed by symlink only (no npx install, no plugin, no settings.json change).
+- Spec: `object-sculpt-spec.json` (44 components, 8 materials, 3 repetition systems, 17 detail-inventory entries) — `validate_sculpt_spec.py --strict-quality` = PASS.
+- Generated: `src/createObjectModel.ts` (blockout pass only, 5,864 tris, 7 draw calls).
+- Tier-1 diagnostics for blockout: FAIL (silhouette IoU 0.256 vs threshold 0.85, aspect delta 0.109 vs 0.05, scale delta 0.627 vs 0.08, stripped-render evidence missing).
+- Later passes are locked until blockout is reviewed `continue`; gates were not bypassed.
+- Rebuild: `./run_author.sh` (spec), then `generate_threejs_factory.py ... --pass-id blockout`, bundle `preview/main.ts` with esbuild.
