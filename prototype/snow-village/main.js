@@ -42,13 +42,14 @@ scene.add(buildGround());
 const swirl = buildSnowSwirl(); swirl.userData.update(T); scene.add(swirl);
 
 const heli = buildHeli();
-heli.rotation.y = (VIEW.startsWith('hero')) ? 0 : -0.55;
+heli.rotation.y = (VIEW.startsWith('hero') || VIEW === 'front') ? 0 : -0.55;
 scene.add(heli);
 heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30;
 
 // ---- カメラ ----
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.5, 400);
 if (VIEW === 'hero') { cam.position.set(8, 4.6, 19); cam.lookAt(-0.3, 2.3, 0); cam.fov = 28; }
+else if (VIEW === 'front') { cam.position.set(12, 3.4, 11); cam.lookAt(1.5, 2.2, 0); cam.fov = 30; }
 else if (VIEW === 'hero2') { cam.position.set(-11, 5.5, 17); cam.lookAt(-0.3, 2.4, 0); cam.fov = 28; }
 else if (VIEW === 'top') { cam.position.set(0, 60, 30); cam.lookAt(0, 0, 0); cam.fov = 18; }
 else { cam.position.set(-31, 35, 29); cam.lookAt(2, 0, 2); cam.fov = 24; }   // ゲーム視点（Defilade風の斜め見下ろし）

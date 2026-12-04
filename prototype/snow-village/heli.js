@@ -73,14 +73,14 @@ function fuselageTextures() {
   const cc = mk(), cr = mk(), cb = mk();
   const g = cc.getContext('2d'), gr = cr.getContext('2d'), gb = cb.getContext('2d');
   const img = g.createImageData(W, Hh), d = img.data;
-  const COL = [[82, 94, 66], [58, 68, 46], [124, 118, 88], [40, 46, 34]];
+  const COL = [[122, 129, 133], [110, 117, 121], [133, 139, 141], [98, 104, 108]];
   for (let py = 0; py < Hh; py++) {
     const th = (py / Hh) * TAU, ct = Math.cos(th) * 1.3, st = Math.sin(th) * 1.3;
     for (let px = 0; px < W; px++) {
       const x = X0 + (px / W) * (X1 - X0);
       const a = fbm3(x * 0.55 + 3, ct, st, 4), b = fbm3(x * 0.9 + 17, ct * 1.7 + 5, st * 1.7, 3);
       let c = COL[0];
-      if (a > 0.56) c = COL[1]; else if (a < 0.36 && b > 0.45) c = COL[2]; else if (b < 0.2) c = COL[3];
+      if (a > 0.6) c = COL[1]; else if (a < 0.34 && b > 0.5) c = COL[2]; else if (b < 0.16) c = COL[3];
       const f = 0.93 + 0.14 * h3(px, py, 9);
       const i = (py * W + px) * 4;
       d[i] = c[0] * f; d[i + 1] = c[1] * f; d[i + 2] = c[2] * f; d[i + 3] = 255;
@@ -102,8 +102,22 @@ function fuselageTextures() {
   rectX(2.35, 4.35, 0.08, 0.88, 'rgb(14,20,24)', 'rgb(18,18,18)', 'rgb(255,255,255)');   // 操縦席側面
   rectX(-0.6, 1.3, 0.34, 0.92, 'rgb(14,20,24)', 'rgb(18,18,18)', 'rgb(255,255,255)');  // ドア窓
   // 風防（天面の前方）
-  g.fillStyle = 'rgb(14,20,24)'; gr.fillStyle = 'rgb(18,18,18)';
-  for (const [c, ctx] of [['', g], ['', gr]]) { ctx.beginPath(); ctx.roundRect(PX(3.55), PY(0.95), PX(5.3) - PX(3.55), PY(2.19) - PY(0.95), 22); ctx.fill(); }
+  for (const [a, b] of [[0.95, 1.33], [1.41, 1.73], [1.81, 2.19]]) {
+    const gl = g.createLinearGradient(0, PY(a), 0, PY(b)); gl.addColorStop(0, 'rgb(34,46,54)'); gl.addColorStop(1, 'rgb(10,14,18)');
+    g.fillStyle = gl; gr.fillStyle = 'rgb(18,18,18)';
+    for (const ctx of [g, gr]) { ctx.beginPath(); ctx.roundRect(PX(3.55), PY(a), PX(5.3) - PX(3.55), PY(b) - PY(a), 14); ctx.fill(); }
+  }
+  g.strokeStyle = 'rgba(30,34,36,.9)'; g.lineWidth = 6; for (const side of [1, -1]) { const t0 = side > 0 ? 0.08 : Math.PI - 0.88, t1 = side > 0 ? 0.88 : Math.PI - 0.08; g.strokeRect(PX(2.35), PY(t0), PX(4.35) - PX(2.35), PY(t1) - PY(t0)); g.beginPath(); g.moveTo(PX(3.3), PY(t0)); g.lineTo(PX(3.3), PY(t1)); g.stroke(); }
+  // 機首の鮫の口（両側）。テクスチャの端をまたぐので、上下にずらした複製も描く
+  for (const side of [1, -1]) {
+    const base = side > 0 ? -0.5 : Math.PI + 0.5, dir = side > 0 ? 1 : -1, PYu = (th) => (th / TAU) * Hh;
+    for (const k of [-1, 0, 1]) {
+      g.save(); g.translate(0, k * Hh);
+      g.fillStyle = '#e9ecee'; g.strokeStyle = 'rgba(20,22,24,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(PX(3.1), PYu(base));
+      const K = 9; for (let q = 0; q <= K; q++) { const x = lerp(3.1, 5.4, q / K); g.lineTo(PX(x), PYu(base + dir * (q % 2 ? 0.36 : 0.05))); }
+      g.lineTo(PX(5.4), PYu(base)); g.closePath(); g.fill(); g.stroke(); g.restore();
+    }
+  }
   // パネル線（凹凸と暗線）
   const line = (x0, th0, x1, th1, w = 2.2) => {
     g.strokeStyle = 'rgba(12,14,10,.7)'; gb.strokeStyle = '#000'; g.lineWidth = w; gb.lineWidth = w + 0.6;
@@ -143,7 +157,7 @@ function fuselageTextures() {
   cross(-1.75, 0.5, 58);
   // 機番
   g.fillStyle = 'rgba(225,225,215,.8)'; g.font = 'bold 54px sans-serif';
-  for (const side of [1, -1]) { g.save(); g.translate(PX(-5.2), PY(side > 0 ? 0.42 : Math.PI - 0.42)); g.fillText('0417', 0, 0); g.restore(); }
+  for (const side of [1, -1]) { g.save(); g.translate(PX(-5.2), PY(side > 0 ? 0.42 : Math.PI - 0.42)); g.fillText('6465', 0, 0); g.restore(); }
   const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   return { map: tex(cc, true), rough: tex(cr, false), bump: tex(cb, false) };
 }
@@ -155,7 +169,7 @@ export function buildHeli() {
   const T = fuselageTextures();
   const fus = new THREE.Mesh(fuselageGeometry(), new THREE.MeshStandardMaterial({ map: T.map, roughnessMap: T.rough, roughness: 1, bumpMap: T.bump, bumpScale: 1.6, metalness: 0.18 }));
   fus.castShadow = fus.receiveShadow = true; heli.add(fus);
-  const paint = new THREE.MeshStandardMaterial({ color: 0x3f4a30, roughness: 0.6, metalness: 0.2 });
+  const paint = new THREE.MeshStandardMaterial({ color: 0x777f84, roughness: 0.6, metalness: 0.2 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.7, metalness: 0.3 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x6a6e72, roughness: 0.45, metalness: 0.7 });
   const add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; heli.add(o); return o; };
@@ -183,7 +197,7 @@ export function buildHeli() {
     for (let i = 0; i < p.count; i++) {
       const r = p.getX(i), t = (r - 0.5) / 7.7;
       p.setZ(i, p.getZ(i) * (1 - 0.32 * t)); p.setY(i, p.getY(i) + (-0.12 * t * t)); // 先端へ細く・たわみ
-      col.push(...(r > 7.6 ? [0.85, 0.7, 0.1] : [0.07, 0.075, 0.08]));
+      const stripe = (r > 2.2 && r < 2.6) || (r > 4.4 && r < 4.8) || (r > 6.6 && r < 7.0); col.push(...(r > 7.7 ? [0.9, 0.9, 0.9] : stripe ? [0.85, 0.87, 0.88] : [0.17, 0.18, 0.19]));
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const arm = new THREE.Group(); arm.rotation.y = (k * Math.PI) / 2 + 0.5;
@@ -226,6 +240,24 @@ export function buildHeli() {
   }
   add(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a1a }), -7.95, 4.8, 0);
   add(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0x40ff60 }), 1.0, sec(1.0).cy, 1.14);
+  // 機首下の赤外線センサー（白い筒＋暗い球）
+  { const y0 = sec(4.9).cy - sec(4.9).h;
+    add(new THREE.CylinderGeometry(0.2, 0.22, 0.38, 20), new THREE.MeshStandardMaterial({ color: 0xe4e7ea, roughness: 0.35, metalness: 0.2 }), 4.9, y0 - 0.18, 0);
+    add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xff9a30, emissive: 0x803000, roughness: 0.3 }), 5.1, y0 - 0.2, 0);
+    add(new THREE.SphereGeometry(0.3, 20, 16), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.4, metalness: 0.4 }), 4.45, y0 - 0.15, 0.55);
+    add(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffee, emissiveIntensity: 0.6 }), 4.2, y0 - 0.05, -0.4); }
+  // 空中給油の棒：屋根の付け根から機首の上を回って前方へ（2点間に円柱を渡す）
+  { const seg = (p, q, r) => { const A = new THREE.Vector3(...p), B = new THREE.Vector3(...q), len = A.distanceTo(B);
+      const o = add(new THREE.CylinderGeometry(r, r, len, 10), metal, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+      o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); };
+    seg([2.7, 3.22, 0.78], [4.4, 3.05, 0.82], 0.05); seg([4.4, 3.05, 0.82], [5.9, 2.55, 0.8], 0.045);
+    add(new THREE.BoxGeometry(0.5, 0.16, 0.2), paint, 2.8, 3.24, 0.8); }
+  // ローターハブの細部：スワッシュプレート・ダンパー
+  { add(new THREE.CylinderGeometry(0.36, 0.36, 0.08, 24), metal, 0.4, mastY + 0.02, 0); add(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 24), metal, 0.4, mastY - 0.18, 0);
+    for (let k = 0; k < 4; k++) { const ang = (k * Math.PI) / 2 + 0.5; const cuff = add(new THREE.CylinderGeometry(0.1, 0.12, 0.8, 12).rotateZ(Math.PI / 2), dark, 0.4 + Math.cos(ang) * 0.6, mastY + 0.46, -Math.sin(ang) * 0.6); cuff.rotation.y = ang; }
+    for (const [dx, dz] of [[0.2, 0.2], [-0.2, 0.2], [0.2, -0.2], [-0.2, -0.2]]) add(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 6), metal, 0.4 + dx, mastY - 0.05, dz); }
+  // 胴体側面のドアの出っ張り（ガンナー窓）
+  for (const z of [-1.2, 1.2]) add(new THREE.BoxGeometry(0.9, 0.7, 0.16), paint, 0.8, 2.55, z * 0.97);
   heli.userData = { rotor, tail };
   return heli;
 }
