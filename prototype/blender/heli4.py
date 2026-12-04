@@ -66,13 +66,13 @@ def interp(tab,f):
         if a<=f<=b: return va+(vb-va)*(f-a)/(b-a) if b>a else va
     return tab[-1][1]
 # side profile from blueprint (f = fraction of length from nose, z in metres)
-TOP=[(0,1.40),(.032,1.87),(.073,2.49),(.13,3.16),(.198,3.0),(.273,2.9),(.42,2.9),(.5,3.05),(.59,3.25),(.67,2.92),(.75,2.7),(.84,2.57),(.87,2.57)]
-BOT=[(0,1.27),(.032,.90),(.073,.72),(.13,.68),(.42,.68),(.5,.78),(.59,1.03),(.67,1.21),(.75,1.42),(.8,1.6),(.84,1.77),(.87,1.89)]
-HW=[(0,0),(.01,.3),(.04,.75),(.08,1.0),(.14,1.18),(.2,1.25),(.35,1.27),(.45,1.2),(.5,1.0),(.55,.8),(.6,.6),(.65,.5),(.7,.38),(.8,.22),(.87,.17)]
-fs=[0,.012,.032,.055,.08,.13,.2,.28,.35,.42,.5,.56,.6,.65,.7,.75,.8,.84,.87]
+TOP=[(0,1.33),(.01,1.5),(.022,1.72),(.04,2.0),(.06,2.33),(.085,2.7),(.11,3.0),(.13,3.16),(.198,3.0),(.273,2.9),(.42,2.9),(.5,3.05),(.59,3.25),(.67,2.92),(.75,2.7),(.84,2.57),(.87,2.57)]
+BOT=[(0,1.2),(.01,1.08),(.022,.95),(.04,.82),(.06,.73),(.085,.69),(.13,.68),(.42,.68),(.5,.78),(.59,1.03),(.67,1.21),(.75,1.42),(.8,1.6),(.84,1.77),(.87,1.89)]
+HW=[(0,0),(.008,.18),(.02,.42),(.04,.74),(.07,.98),(.1,1.1),(.14,1.2),(.2,1.25),(.35,1.27),(.45,1.2),(.5,1.0),(.55,.8),(.6,.6),(.65,.5),(.7,.38),(.8,.22),(.87,.17)]
+fs=[0,.006,.014,.024,.036,.05,.065,.08,.1,.13,.2,.28,.35,.42,.5,.56,.6,.65,.7,.75,.8,.84,.87]
 secs=[]
 for f in fs:
-    n=2.3 if f<.08 else (3.6 if f<.5 else 2.4)
+    n=2.0 if f<.05 else (2.6 if f<.12 else (3.6 if f<.5 else 2.4))
     secs.append((FX(f),interp(TOP,f),interp(BOT,f),max(interp(HW,f),0.05),n))
 fus=loft(secs,M=48); finish(fus,OLIVE,sub=2)
 
@@ -111,7 +111,7 @@ for sy in (1,-1):
 sph('flir',(4.46,0,0.62),(0.26,0.26,0.26),DARK,32); sph('flirlens',(4.68,0,0.62),(0.1,0.17,0.17),GLASS,16)
 box('light',(4.3,0.0,0.82),(0.3,0.4,0.15),WHITE,bevel=0.04)
 # antennas
-box('ant1',(3.6,0,3.35),(0.5,0.05,0.28),OLIVE,rot=(0,math.radians(-25),0),bevel=0.01)
+box("ant1",(2.9,0,3.2),(0.5,0.05,0.28),OLIVE,rot=(0,math.radians(-25),0),bevel=0.01)
 box('ant2',(-2.8,0,3.7),(0.4,0.04,0.35),OLIVE,rot=(0,math.radians(20),0),bevel=0.01)
 # tail: swept fin, stabilizer, tail rotor
 poly_prism('fin',[(FX(.82),2.45),(FX(.95),4.5),(FX(1.0),4.6),(FX(.955),2.4),(FX(.88),2.25)],0.14,OLIVE)
@@ -142,6 +142,38 @@ for k in range(5):
     t.scale=(0.3,0.25,0.028); bpy.ops.object.transform_apply(scale=True,location=False)
     t.data.transform(__import__('mathutils').Matrix.Translation((6.8,0,0.002))); t.rotation_euler=(0,0,a); finish(t,RED,smooth=False); attach(t,mr)
 
+
+def tor(name,loc,R,r,m,rot=(0,0,0)):
+    bpy.ops.mesh.primitive_torus_add(location=loc,rotation=rot,major_radius=R,minor_radius=r,major_segments=48,minor_segments=12)
+    o=bpy.context.object; o.name=name; return finish(o,m)
+# engine intake: rim ring, dark throat, louver slats, centre bullet
+for sy in (1,-1):
+    xi=-0.5
+    tor('inletring',(xi,sy*1.05,3.35),0.40,0.045,METAL,rot=(0,math.radians(90),0))
+    for k in range(9):
+        z=3.35-0.34+k*0.085
+        box('louver',(xi-0.02,sy*1.05,z),(0.04,0.78*math.sqrt(max(0.0,1-((z-3.35)/0.4)**2)),0.03),METAL,bevel=0)
+    sph('bullet',(xi-0.03,sy*1.05,3.35),(0.08,0.1,0.1),METAL,16)
+    cyl('inletlip',(-0.62,sy*1.05,3.35),(-0.5,sy*1.05,3.35),0.43,OLIVE,40)
+# rotor head: sleeves, dampers, pitch links, swashplate
+hubz=4.5
+cyl('mastcollar',(0,0,3.85),(0,0,4.0),0.26,METAL,24)
+sw_fixed=tor('swash_fixed',(0,0,4.05),0.36,0.04,METAL)
+sw_rot=tor('swash_rot',(0,0,4.18),0.34,0.035,METAL); attach(sw_rot,mr)
+cyl('swash_post',(0,0,4.0),(0,0,4.18),0.1,METAL,16)
+for k in range(5):
+    a=math.radians(k*72+10); ca,sa=math.cos(a),math.sin(a)
+    s1=cyl('sleeve',(0.35*ca,0.35*sa,hubz),(1.15*ca,1.15*sa,hubz),0.11,DARK,16); attach(s1,mr)
+    s2=cyl('root',(1.0*ca,1.0*sa,hubz),(1.3*ca,1.3*sa,hubz),0.095,METAL,16); attach(s2,mr)
+    # pitch link from rotating swashplate up to blade pitch horn
+    pl=cyl('plink',(0.34*ca,0.34*sa,4.2),(0.62*ca-0.1*sa,0.62*sa+0.1*ca,hubz+0.02),0.02,METAL,8); attach(pl,mr)
+    ph=box('phorn',(0.62*ca-0.1*sa,0.62*sa+0.1*ca,hubz),(0.16,0.04,0.04),METAL,rot=(0,0,a),bevel=0); attach(ph,mr)
+    dm=cyl('damper',(0.5*ca,0.5*sa,hubz+0.12),(1.0*ca-0.08*sa,1.0*sa+0.08*ca,hubz+0.1),0.04,DARK,10); attach(dm,mr)
+    bb=sph('bearing',(0.75*ca,0.75*sa,hubz),(0.14,0.14,0.14),DARK,12); attach(bb,mr)
+# scissor links on fixed side
+for sy in (1,-1):
+    cyl('scissor',(0.0,sy*0.1,3.9),(0.0,sy*0.34,4.1),0.025,METAL,8)
+
 # ---------- DETAIL: window / door cutters from blueprint ----------
 def apply_mods(o):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
@@ -151,8 +183,8 @@ def cutter(loc,size,rot=(0,0,0),bevel=0.1):
     bpy.ops.mesh.primitive_cube_add(location=loc,rotation=rot); c=bpy.context.object
     c.scale=(size[0]/2,size[1]/2,size[2]/2); bpy.ops.object.transform_apply(scale=True)
     b=c.modifiers.new('b','BEVEL'); b.width=bevel; b.segments=4; b.limit_method='NONE'; bpy.ops.object.modifier_apply(modifier='b'); return c
-cuts=[cutter((3.65,0,2.62),(1.7,1.9,0.4),(0,math.radians(-36),0),0.14)]   # windshield
-glass_defs=[((3.75,0,2.55),(1.6,1.75,0.3),(0,math.radians(-36),0))]
+cuts=[cutter((3.8,0,2.5),(1.7,1.5,0.4),(0,math.radians(44),0),0.14)]   # windshield
+glass_defs=[((3.8,0,2.27),(1.5,1.3,0.16),(0,math.radians(44),0))]
 for sy in (1,-1):
     # cockpit door window, two cabin windows, rear hatch window
     for (xa,xb,za,zb) in ((2.8,3.4,1.8,2.55),(0.62,1.5,1.9,2.7),(-0.4,0.5,1.9,2.7),(-2.9,-2.2,1.7,2.26)):
@@ -176,6 +208,13 @@ cyl('hoistboom',(1.5,-1.0,2.95),(1.18,-1.2,4.06),0.07,METAL,10)
 cyl('hoistram',(1.0,-1.0,2.95),(1.18,-1.2,3.95),0.04,METAL,10)
 cyl('cable',(1.18,-1.2,4.0),(1.18,-1.2,0.75),0.012,DARK,8)
 sph('hook',(1.18,-1.2,0.68),(0.07,0.05,0.09),METAL,12)
+
+for sy in (1,-1):
+    cyl('pitot',(4.2,sy*0.55,1.55),(5.2,sy*0.6,1.5),0.018,METAL,8)
+box('chinwin',(4.3,0,1.05),(0.9,0.8,0.22),GLASS,rot=(0,math.radians(18),0),bevel=0.07)
+cyl('flirarm',(4.46,0,0.8),(4.46,0,0.95),0.05,METAL,12)
+box('noselight',(5.15,0,1.3),(0.2,0.55,0.08),WHITE,bevel=0.03)
+
 # ---------- join all hull parts, UV, shader, BAKE ----------
 hull=[o for o in bpy.data.objects if o.type=='MESH' and o.data.materials and o.data.materials[0]==OLIVE]
 for o in hull: apply_mods(o) if o.modifiers else None
@@ -274,7 +313,7 @@ bg=w.node_tree.nodes['Background']; bg.inputs['Color'].default_value=(0.55,0.68,
 cam=bpy.data.cameras.new('c'); cam.lens=48; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 sc.render.resolution_x=1280; sc.render.resolution_y=720; sc.cycles.samples=48; sc.cycles.use_denoising=True
 sc.view_settings.view_transform='AgX'
-for name,loc,tgt in (('a',(15,-19,6.0),(-2.0,0,2.3)),('b',(-16,-10,3.5),(-1.0,0,2.6))):
+for name,loc,tgt in (('a',(15,-19,6.0),(-2.0,0,2.3)),('b',(-16,-10,3.5),(-1.0,0,2.6)),('n',(9.5,-5.5,2.4),(3.8,0,2.0))):
     co.location=loc; co.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=OUT+'_'+name+'.png'; bpy.ops.render.render(write_still=True)
 g.hide_render=True; so.hide_viewport=True
