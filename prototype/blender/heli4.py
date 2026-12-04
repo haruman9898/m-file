@@ -232,6 +232,23 @@ for sgn in (1,-1):
     mid=piv+(tip-piv)*0.35
     bar(mid,tip,0.022,DARK)
 
+# ---------- DECALS: rescue crosses, lettering, tail number ----------
+def label(txt,loc,rot,size,m,align='CENTER'):
+    bpy.ops.object.text_add(location=loc,rotation=rot); t=bpy.context.object; t.data.body=txt
+    t.data.size=size; t.data.align_x=align; t.data.align_y='CENTER'; t.data.extrude=0.004; t.data.bevel_depth=0
+    bpy.ops.object.convert(target='MESH'); t=bpy.context.object; t.data.materials.append(m)
+    bpy.ops.object.shade_flat(); return t
+for sy in (1,-1):
+    yy=sy*1.292; rz=0 if sy<0 else math.pi
+    # cross plate (white square, red cross) on the cabin side, below the windows
+    box('cplate',(-1.7,sy*1.2,1.9),(0.8,0.03,0.8),WHITE,bevel=0)
+    box('cr1',(-1.7,sy*1.22,1.9),(0.52,0.03,0.15),RED,bevel=0); box('cr2',(-1.7,sy*1.22,1.9),(0.15,0.03,0.52),RED,bevel=0)
+    label('RESCUE',(0.9,sy*1.285,1.35),(math.pi/2,0,rz),0.34,WHITE)
+    label('12',(3.1,sy*1.16,1.35),(math.pi/2,0,rz),0.34,WHITE)
+    label('JA-6465',(-8.55,sy*0.082,3.45),(math.pi/2,0,rz),0.26,WHITE)
+# roof number + belly red cross for aerial identification
+label('6465',(0.8,0,3.0),(0,0,math.radians(90)),0.55,RED)
+
 # ---------- join all hull parts, UV, shader, BAKE ----------
 hull=[o for o in bpy.data.objects if o.type=='MESH' and o.data.materials and o.data.materials[0]==OLIVE]
 for o in hull: apply_mods(o) if o.modifiers else None
@@ -264,7 +281,7 @@ rv=nd('ShaderNodeMapRange'); rv.inputs['From Min'].default_value=0.0; rv.inputs[
 L.new(vor.outputs['Distance'],rv.inputs[0])
 # large-scale color mottling
 nz=nd('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=3.5; nz.inputs['Detail'].default_value=8; L.new(tc.outputs['Object'],nz.inputs['Vector'])
-ramp=nd('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color=(0.11,0.125,0.115,1); ramp.color_ramp.elements[1].color=(0.2,0.22,0.2,1)
+ramp=nd('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color=(0.62,0.63,0.62,1); ramp.color_ramp.elements[1].color=(0.82,0.83,0.82,1)
 L.new(nz.outputs['Fac'],ramp.inputs[0])
 # dirt: ambient occlusion + vertical streaks
 ao=nd('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value=0.5; ao.samples=8
@@ -279,7 +296,23 @@ def mix(a,b,f,name):
     m=nd('ShaderNodeMix',data_type='RGBA'); L.new(f,m.inputs[0]); L.new(a,m.inputs[6]); L.new(b,m.inputs[7]); return m.outputs[2]
 def mulc(a,b,name):
     m=nd('ShaderNodeMix',data_type='RGBA',blend_type='MULTIPLY'); m.inputs[0].default_value=1; L.new(a,m.inputs[6]); L.new(b,m.inputs[7]); return m.outputs[2]
-col=ramp.outputs[0]
+def zramp(src,stops,lo,hi):
+    mr_=nd('ShaderNodeMapRange'); mr_.clamp=True; mr_.inputs['From Min'].default_value=lo; mr_.inputs['From Max'].default_value=hi
+    L.new(src,mr_.inputs[0])
+    r=nd('ShaderNodeValToRGB'); e=r.color_ramp.elements; n=lambda p:(p-lo)/(hi-lo)
+    e[0].position=n(stops[0][0]); e[0].color=(stops[0][1],)*3+(1,); e[1].position=n(stops[-1][0]); e[1].color=(stops[-1][1],)*3+(1,)
+    for p,v in stops[1:-1]: x=e.new(n(p)); x.color=(v,)*3+(1,)
+    L.new(mr_.outputs[0],r.inputs[0]); return r.outputs[0]
+band=zramp(sep.outputs[2],[(0.0,0),(1.12,0),(1.2,1),(1.5,1),(1.58,0),(5,0)],0,5)
+fin_x=zramp(sep.outputs[0],[(-12,1),(-7.5,1),(-7.2,0),(12,0)],-12,12)
+tailband=zramp(sep.outputs[2],[(0,0),(2.1,0),(2.2,1),(6,1)],0,6)
+finmask=nd('ShaderNodeMath',operation='MULTIPLY'); L.new(fin_x,finmask.inputs[0]); L.new(tailband,finmask.inputs[1])
+redm=nd('ShaderNodeMath',operation='MAXIMUM'); L.new(band,redm.inputs[0]); L.new(finmask.outputs[0],redm.inputs[1])
+belly=zramp(sep.outputs[2],[(0,1),(0.78,1),(0.95,0),(6,0)],0,6)
+redc=nd('ShaderNodeRGB'); redc.outputs[0].default_value=(0.55,0.03,0.03,1)
+gry=nd('ShaderNodeRGB'); gry.outputs[0].default_value=(0.12,0.13,0.13,1)
+col=mix(ramp.outputs[0],redc.outputs[0],redm.outputs[0],'red')
+col=mix(col,gry.outputs[0],belly,'belly')
 col=mulc(col,brick.outputs['Color'],'p')
 mud=nd('ShaderNodeRGB'); mud.outputs[0].default_value=(0.07,0.055,0.04,1)
 col=mix(col,mud.outputs[0],sr.outputs[0],'streak')
@@ -330,7 +363,7 @@ bg=w.node_tree.nodes['Background']; bg.inputs['Color'].default_value=(0.55,0.68,
 cam=bpy.data.cameras.new('c'); cam.lens=48; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 sc.render.resolution_x=1280; sc.render.resolution_y=720; sc.cycles.samples=48; sc.cycles.use_denoising=True
 sc.view_settings.view_transform='AgX'
-for name,loc,tgt in (('a',(15,-19,6.0),(-2.0,0,2.3)),('b',(-16,-10,3.5),(-1.0,0,2.6)),('n',(9.5,-5.5,2.4),(3.8,0,2.0))):
+for name,loc,tgt in (('a',(15,-19,6.0),(-2.0,0,2.3)),('b',(-16,-10,3.5),(-1.0,0,2.6)),('n',(9.5,-5.5,2.4),(3.8,0,2.0)),('s',(0.5,-14,3.0),(-1.5,0,2.2))):
     co.location=loc; co.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
     sc.render.filepath=OUT+'_'+name+'.png'; bpy.ops.render.render(write_still=True)
 g.hide_render=True; so.hide_viewport=True
