@@ -202,18 +202,35 @@ for loc,size,rot in glass_defs: box('glass',loc,size,GLASS,rot=rot,bevel=0.06)
 for sy in (1,-1):
     cyl('handle',(-0.3,sy*1.38,1.4),(0.5,sy*1.38,1.4),0.03,METAL,10)
     box('step',(0.5,sy*1.5,0.62),(0.5,0.25,0.05),METAL,bevel=0.01)
-# rescue hoist on starboard roof: boom + cable + hook (from side view)
-cyl('hoistpost',(1.5,-1.0,2.9),(1.4,-1.0,3.3),0.07,METAL,10)
-cyl('hoistboom',(1.5,-1.0,2.95),(1.18,-1.2,4.06),0.07,METAL,10)
-cyl('hoistram',(1.0,-1.0,2.95),(1.18,-1.2,3.95),0.04,METAL,10)
-cyl('cable',(1.18,-1.2,4.0),(1.18,-1.2,0.75),0.012,DARK,8)
-sph('hook',(1.18,-1.2,0.68),(0.07,0.05,0.09),METAL,12)
-
+# rescue hoist on starboard roof: base plate + boom reaching outboard, cable hangs clear of the hull
+box('hoistbase',(1.45,-0.95,2.93),(0.7,0.5,0.1),METAL,bevel=0.02)
+cyl('hoistpost',(1.45,-0.95,2.95),(1.45,-1.0,3.35),0.09,METAL,12)
+cyl('hoistboom',(1.5,-1.0,3.3),(1.2,-1.85,3.95),0.07,METAL,12)
+cyl('hoistram',(1.0,-0.95,2.98),(1.22,-1.75,3.85),0.04,METAL,10)
+box('hoistwinch',(1.35,-1.25,3.5),(0.35,0.25,0.25),DARK,bevel=0.04)
+cyl('cable',(1.2,-1.85,3.9),(1.2,-1.85,0.85),0.012,DARK,8)
+sph('hook',(1.2,-1.85,0.78),(0.07,0.05,0.09),METAL,12)
 for sy in (1,-1):
     cyl('pitot',(4.2,sy*0.55,1.55),(5.2,sy*0.6,1.5),0.018,METAL,8)
 box('chinwin',(4.3,0,1.05),(0.9,0.8,0.22),GLASS,rot=(0,math.radians(18),0),bevel=0.07)
 cyl('flirarm',(4.46,0,0.8),(4.46,0,0.95),0.05,METAL,12)
 box('noselight',(5.15,0,1.3),(0.2,0.55,0.08),WHITE,bevel=0.03)
+
+# windshield frame, centre post and wipers (follow the 44-degree glass plane)
+from mathutils import Vector as V3
+_t=math.radians(44); U=V3((math.cos(_t),0,-math.sin(_t))); NN=V3((math.sin(_t),0,math.cos(_t))); YY=V3((0,1,0)); C0=V3((3.8,0,2.27))
+def P(a,b,off=0.1): return C0+U*a+YY*b+NN*off
+def bar(p,q,r,m): return cyl('wbar',tuple(p),tuple(q),r,m,10)
+for a in (-0.75,0.75): bar(P(a,-0.65),P(a,0.65),0.03,DARK)
+for b in (-0.65,0.65): bar(P(-0.75,b),P(0.75,b),0.03,DARK)
+bar(P(-0.75,0),P(0.75,0),0.035,DARK)
+bar(P(0.1,-0.65),P(0.1,0.65),0.02,DARK)   # mid rail
+for sgn in (1,-1):
+    piv=P(0.6,sgn*0.38,0.12); tip=piv+(-U*0.85)+(YY*sgn*0.12)+NN*0.0
+    cyl('wpivot',tuple(piv),tuple(piv+NN*0.04),0.035,METAL,12)
+    bar(piv,tip,0.012,METAL)
+    mid=piv+(tip-piv)*0.35
+    bar(mid,tip,0.022,DARK)
 
 # ---------- join all hull parts, UV, shader, BAKE ----------
 hull=[o for o in bpy.data.objects if o.type=='MESH' and o.data.materials and o.data.materials[0]==OLIVE]
