@@ -24,22 +24,24 @@ const sgnpow = (a, p) => Math.sign(a) * Math.pow(Math.abs(a), p);
 // ---- 胴体の断面（x ごとの幅・高さ・中心高さ・角の丸さ） ----
 export const X0 = -7.7, X1 = 5.8, CABIN_A = -2.7, CABIN_B = 3.2;
 export function sec(x) {
-  let w = 1.14, h = 1.2, cy = 1.98, n = 3.2;
+  const TOP = 3.18, BOT = 0.78;
+  let w = 1.14, top = TOP, bot = BOT, n = 3.2;
   if (x > CABIN_B) {
     const t = (x - CABIN_B) / (X1 - CABIN_B);
-    const s = Math.pow(Math.max(0, 1 - Math.pow(t, 2.3)), 1 / 2.3);
-    w *= s * (1 - 0.12 * t); h *= Math.pow(s, 0.9); cy = 1.98 - 0.32 * Math.pow(t, 1.3) - 0.06 * ss(0, 0.5, t);
+    const sw = Math.pow(Math.max(0, 1 - Math.pow(t, 2.2)), 1 / 2.2);
+    w = 1.14 * sw * (1 - 0.1 * t);
+    top = TOP - (TOP - 1.55) * Math.pow(t, 1.9);          // 風防：上面が前下がりに落ちる
+    bot = BOT + (1.55 - BOT) * Math.pow(t, 2.4);          // 下面はほぼ水平のまま、先端で絞る
     n = lerp(3.2, 2.4, t);
   } else if (x < CABIN_A) {
-    const t = (CABIN_A - x) / (CABIN_A - X0);
-    const k = ss(0, 0.42, t);
-    w = lerp(1.14, 0.3, k); h = lerp(1.2, 0.34, k);
-    w = lerp(w, 0.2, ss(0.5, 1, t)); h = lerp(h, 0.22, ss(0.5, 1, t));
-    cy = 1.98 + 0.8 * ss(0.05, 1, t) + 0.05 * t;
+    const t = (CABIN_A - x) / (CABIN_A - X0), k = ss(0, 0.42, t);
+    w = lerp(lerp(1.14, 0.3, k), 0.2, ss(0.5, 1, t));
+    top = lerp(TOP, 3.0, ss(0, 0.5, t)) - 0.05 * t;
+    bot = lerp(BOT, 2.58, ss(0.02, 0.5, t));              // 下面が尾部へ向けて跳ね上がる
     n = lerp(3.2, 2.2, k);
-    if (x < X0 + 0.45) { const c = (X0 + 0.45 - x) / 0.45; const s = Math.sqrt(Math.max(0, 1 - c * c)); w *= s; h *= s; }
+    if (x < X0 + 0.45) { const c = (X0 + 0.45 - x) / 0.45, sc = Math.sqrt(Math.max(0, 1 - c * c)), mid = (top + bot) / 2; w *= sc; top = mid + (top - mid) * sc; bot = mid + (bot - mid) * sc; }
   }
-  return { w: Math.max(w, 1e-3), h: Math.max(h, 1e-3), cy, n };
+  return { w: Math.max(w, 1e-3), h: Math.max((top - bot) / 2, 1e-3), cy: (top + bot) / 2, n };
 }
 
 function fuselageGeometry(N = 120, M = 48) {
@@ -48,7 +50,8 @@ function fuselageGeometry(N = 120, M = 48) {
     const x = lerp(X0, X1, i / N), s = sec(x);
     for (let j = 0; j <= M; j++) {
       const th = (j / M) * Math.PI * 2, e = 2 / s.n;
-      pos.push(x, s.cy + s.h * sgnpow(Math.sin(th), e) * (Math.sin(th) < 0 ? 0.92 : 1), s.w * sgnpow(Math.cos(th), e));
+      const sn = Math.sin(th), eY = sn < 0 ? 2 / (s.n + 2.4) : e;   // 下面は平らに
+      pos.push(x, s.cy + s.h * sgnpow(sn, eY), s.w * sgnpow(Math.cos(th), e));
       uv.push(i / N, j / M);
     }
   }
@@ -158,17 +161,19 @@ export function buildHeli() {
   const add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; heli.add(o); return o; };
   const top = (x) => { const s = sec(x); return s.cy + s.h; };
 
-  // エンジン・ナセル（天面）
-  for (const z of [-0.5, 0.5]) {
-    const nac = add(new THREE.CapsuleGeometry(0.4, 2.3, 8, 20).rotateZ(Math.PI / 2), paint, -0.35, top(-0.35) + 0.12, z);
-    nac.scale.set(1, 0.95, 1);
-    add(new THREE.CylinderGeometry(0.3, 0.34, 0.34, 20).rotateZ(Math.PI / 2), dark, 1.05, top(1.0) + 0.12, z);  // 吸気口
-    add(new THREE.ConeGeometry(0.2, 0.7, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x242220, roughness: 0.9, metalness: 0.5 }), -1.9, top(-1.9) + 0.18, z * 1.15); // 排気
+  // エンジンコウル（天面のこぶ）。胴体に半分埋めて、境目をなじませる
+  {
+    const hump = add(new THREE.CapsuleGeometry(0.62, 2.7, 10, 24).rotateZ(Math.PI / 2), paint, -0.1, top(-0.1) - 0.02, 0);
+    hump.scale.set(1, 0.62, 1.08);
+    for (const z of [-0.5, 0.5]) {
+      add(new THREE.CylinderGeometry(0.27, 0.3, 0.3, 20).rotateZ(Math.PI / 2), dark, 1.5, top(1.5) + 0.12, z);   // 吸気口
+      add(new THREE.ConeGeometry(0.2, 0.75, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x242220, roughness: 0.9, metalness: 0.5 }), -1.95, top(-1.95) + 0.2, z * 1.1); // 排気
+    }
+    add(new THREE.BoxGeometry(1.3, 0.3, 0.9), paint, 0.4, top(0.4) + 0.2, 0);
   }
-  add(new THREE.BoxGeometry(2.6, 0.5, 1.1), paint, -0.2, top(-0.2) + 0.1, 0);       // ナセル間のフェアリング
   // マスト・ローターハブ
-  const mastY = top(0.4) + 1.15;
-  add(new THREE.CylinderGeometry(0.17, 0.24, 1.6, 18), dark, 0.4, mastY - 0.55, 0);
+  const mastY = top(0.4) + 0.95;
+  add(new THREE.CylinderGeometry(0.16, 0.22, 1.2, 18), dark, 0.4, mastY - 0.3, 0);
   add(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 24), dark, 0.4, mastY + 0.3, 0);
   const rotor = new THREE.Group(); rotor.position.set(0.4, mastY + 0.46, 0); heli.add(rotor);
   const bladeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.4 });
@@ -185,7 +190,7 @@ export function buildHeli() {
     const b = new THREE.Mesh(geo, bladeMat); b.castShadow = true; arm.add(b); rotor.add(arm);
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.2).translate(0.75, 0, 0), dark); arm.add(grip);
   }
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(8.2, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x101214, transparent: true, opacity: 0.035, depthWrite: false, side: THREE.DoubleSide }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(8.2, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x101214, transparent: true, opacity: 0.02, depthWrite: false, side: THREE.DoubleSide }));
   disc.position.y = -0.1; rotor.add(disc);
 
   // テール：垂直尾翼・水平尾翼・テールローター
@@ -207,15 +212,15 @@ export function buildHeli() {
   };
   for (const z of [-1.2, 1.2]) {
     wheel(-0.7, z, 0.4, 0.26);
-    const s = sec(-0.7), bottom = s.cy - s.h * 0.92;
+    const s = sec(-0.7), bottom = s.cy - s.h;
     const strut = add(new THREE.CylinderGeometry(0.06, 0.07, bottom - 0.4, 10), metal, -0.7, (bottom + 0.4) / 2, z * 0.93);
     strut.rotation.x = z > 0 ? -0.18 : 0.18; strut.rotation.z = 0.05;
     add(new THREE.BoxGeometry(0.34, 0.1, 0.9), paint, -0.7, bottom - 0.04, z * 0.88);
   }
-  { const x = -5.0, s = sec(x), bottom = s.cy - s.h; wheel(x, 0, 0.28, 0.2); add(new THREE.CylinderGeometry(0.05, 0.05, bottom - 0.28, 10), metal, x, (bottom + 0.28) / 2, 0); }
+  { const x = -4.6, s = sec(x), bottom = s.cy - s.h; wheel(x, 0, 0.28, 0.2); add(new THREE.CylinderGeometry(0.05, 0.05, bottom - 0.28, 10), metal, x, (bottom + 0.28) / 2, 0); }
   // 細部：ピトー管、アンテナ、探照灯、位置灯
   { const pitot = add(new THREE.CylinderGeometry(0.015, 0.02, 0.9, 6).rotateZ(Math.PI / 2), metal, 4.6, sec(4.4).cy + 0.1, 0.55); pitot.rotation.y = 0.15; pitot.position.x = 4.9; }
-  add(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0xcfd6d8, roughness: 0.2, metalness: 0.1, emissive: 0x222a30 }), 3.6, sec(3.6).cy - sec(3.6).h * 0.85, 0.15);
+  add(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0xcfd6d8, roughness: 0.2, metalness: 0.1, emissive: 0x222a30 }), 3.6, sec(3.6).cy - sec(3.6).h * 0.95, 0.15);
   for (const [x, z, tilt] of [[-3.2, 0, 0.5], [-1.0, 0.3, -0.4], [2.2, -0.2, 0.3]]) {
     const a = add(new THREE.CylinderGeometry(0.008, 0.014, 0.9, 6), dark, x, sec(x).cy - sec(x).h * 0.95 - 0.3, z); a.rotation.z = tilt;
   }
