@@ -9,7 +9,7 @@ import { OutputPass } from './addons/postprocessing/OutputPass.js';
 import { buildBaked } from './baked.js';
 import { buildGround, buildSnowSwirl, groundH } from './ground.js';
 
-const P = new URLSearchParams(location.search);
+const P = new URLSearchParams(window.__QS ?? location.search);
 const VIEW = P.get('view') || 'game';          // hero | game | top
 const MOOD = P.get('mood') || 'day';           // day | storm
 const BAKED = P.has('baked');
@@ -246,3 +246,21 @@ if (baked && spotRef) {            // ヘリのサーチライトを、焼き込
 }
 if (composer) { composer.render(); composer.render(); } else { renderer.render(scene, cam); renderer.render(scene, cam); }
 window.__s = scene; window.__ready = true;
+// ---- アニメーション（スマホ実機での確認用）：ローター回転・焼き込み背景のカメラ揺れ・FPS表示。?still=1 や自動撮影では止める ----
+if (!P.has('still') && !navigator.webdriver) {
+  const fps = Object.assign(document.createElement('div'), { textContent: '' });
+  fps.style.cssText = 'position:fixed;right:8px;top:8px;color:#fff;background:#000a;padding:4px 8px;border-radius:10px;font:12px monospace;z-index:5';
+  document.body.appendChild(fps);
+  const base = cam.position.clone(), t0 = performance.now(); let last = t0, acc = 0, n = 0;
+  const loop = (now) => {
+    const t = (now - t0) / 1000;
+    if (heli.userData.rotor) heli.userData.rotor.rotation.y = (T + t) * 25;
+    if (heli.userData.tail) heli.userData.tail.rotation.z = (T + t) * 30;
+    if (baked) { const sw = Math.sin(t * 0.5) * 3; cam.position.set(base.x + sw * 0.9, base.y + (Math.cos(t * 0.35) - 1) * 0.8, base.z - sw * 0.43); cam.lookAt(...baked.meta.target); }
+    if (composer) composer.render(); else renderer.render(scene, cam);
+    acc += now - last; last = now; n++;
+    if (acc > 500) { fps.textContent = (1000 * n / acc).toFixed(0) + ' fps'; acc = 0; n = 0; }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
