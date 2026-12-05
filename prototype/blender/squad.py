@@ -151,7 +151,7 @@ def build(cfg, idx):
         else:           # 硬い部品：角度で滑らか/シャープを決め、角を面取り
             bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
-            bv = o.modifiers.new('b', 'BEVEL'); bv.width = 0.0045; bv.segments = 2; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(38)
+            bv = o.modifiers.new('b', 'BEVEL'); bv.width = 0.0045; bv.segments = int(os.environ.get('BEVSEG', '2')); bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(38)
         o.scale = (cfg.get('bulk', 1.0), cfg.get('bulk', 1.0), cfg.get('height', 1.0)); o.location = (cfg.get('x', 0), 0, 0)
     return objs
 
@@ -164,6 +164,9 @@ CHARS = [
  dict(name='gunner', col=dict(cloth=(0.15, 0.17, 0.13), pants=(0.11, 0.13, 0.1), vest=(0.09, 0.09, 0.08), helmet=(0.13, 0.15, 0.115), gaiter=(0.2, 0.2, 0.2), pack=(0.1, 0.11, 0.09)), head='helmet', pack='big', ammo=True, barrel=0.42, bt=1.5, bulk=1.2, height=1.03, x=1.3),
  dict(name='officer', col=dict(cloth=(0.3, 0.27, 0.2), pants=(0.22, 0.2, 0.15), vest=(0.14, 0.12, 0.09), helmet=(0.25, 0.23, 0.17), gaiter=(0.55, 0.12, 0.1), pack=(0.2, 0.2, 0.15), accent=(0.75, 0.6, 0.15)), head='cap', pack='none', armband=True, snow=False, bulk=0.97, height=1.06, x=2.5),
 ]
+if os.environ.get('ONLY'): CHARS = [dict(c, x=0) for c in CHARS if c['name'] == os.environ['ONLY']]
+VM = float(os.environ.get('VOXMUL', '1'))
+for _k in VOX: VOX[_k] *= VM
 objs_all = []
 for i, c in enumerate(CHARS):
     objs_all += build(c, i)
