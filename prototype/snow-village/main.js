@@ -103,6 +103,13 @@ if (P.has('village') && !BAKED) {
     put('fence', -30, 24, 0), put('fence', 33, 14, 0.25),
   ]);
 }
+// ---- 兵士（Blender製GLB）?soldier=1：焼き込み背景の上でも同じ光で当たる ----
+if (P.has('soldier')) {
+  const sg = (await new GLTFLoader().loadAsync('./models/soldier.glb')).scene;
+  sg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const sx = -8.5, sz = 24.5; sg.position.set(sx, BAKED ? 0.28 : groundH(sx, sz), sz); sg.rotation.y = Math.PI - 0.6; sg.scale.setScalar(1.15);
+  scene.add(sg);
+}
 // ---- 嵐の演出：ヘリのサーチライト・窓明かり・吹雪粒子・周辺減光 ----
 if (STORM) {
   const sp = new THREE.SpotLight(0xfff0cf, 900, 70, 0.32, 0.55, 1.6);
