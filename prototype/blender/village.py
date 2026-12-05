@@ -371,12 +371,13 @@ def export(objs, name):
     tris = sum(len(o.data.polygons) for o in objs)
     print(name, 'objs', len(objs), 'faces', tris)
 
-co, so = setup_preview()
-specs = [('house', build_house, (0, 0, 2.3), 15, 38, 28), ('barn', build_barn, (0, 0, 2.6), 20, 38, 26),
-         ('tower', build_tower, (0, 0, 3.5), 15, 35, 26), ('well', build_props, (0, 0, 1.2), 8, 35, 28), ('fence', build_fence, (6.4, 0, 0.6), 14, 30, 24)]
-only = os.environ.get('ONLY')
-for name, fn, tgt, dist, az, el in specs:
-    if only and name != only: continue
-    objs = fn(); export(objs, name)
-    dist *= 2.1; shoot(co, tgt, dist, az, el, name + '_a'); shoot(co, tgt, dist, az + 140, el - 6, name + '_b')
-    for o in objs: bpy.data.objects.remove(o, do_unlink=True)
+if __name__ == '__main__':
+    co, so = setup_preview()
+    specs = [('house', build_house, (0, 0, 2.3), 15, 38, 28), ('barn', build_barn, (0, 0, 2.6), 20, 38, 26),
+             ('tower', build_tower, (0, 0, 3.5), 15, 35, 26), ('well', build_props, (0, 0, 1.2), 8, 35, 28), ('fence', build_fence, (6.4, 0, 0.6), 14, 30, 24)]
+    only = os.environ.get('ONLY')
+    for name, fn, tgt, dist, az, el in specs:
+        if only and name != only: continue
+        objs = fn(); export(objs, name)
+        dist *= 2.1; shoot(co, tgt, dist, az, el, name + '_a'); shoot(co, tgt, dist, az + 140, el - 6, name + '_b')
+        for o in objs: bpy.data.objects.remove(o, do_unlink=True)

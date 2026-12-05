@@ -6,11 +6,13 @@ import { RenderPass } from './addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from './addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './addons/postprocessing/OutputPass.js';
+import { buildBaked } from './baked.js';
 import { buildGround, buildSnowSwirl, groundH } from './ground.js';
 
 const P = new URLSearchParams(location.search);
 const VIEW = P.get('view') || 'game';          // hero | game | top
 const MOOD = P.get('mood') || 'day';           // day | storm
+const BAKED = P.has('baked');
 const STORM = MOOD === 'storm', NIGHT = MOOD === 'night';
 const T = P.has('t') ? parseFloat(P.get('t')) : 0;
 
@@ -60,8 +62,10 @@ if (STORM) {
 }
 
 // ---- 雪の地面（手続き生成）----
-scene.add(buildGround());
-const swirl = buildSnowSwirl(); swirl.userData.update(T); swirl.visible = !NIGHT; scene.add(swirl);
+let baked = null;
+if (BAKED) { baked = await buildBaked(); scene.add(baked.mesh); renderer.toneMapping = THREE.NoToneMapping; }
+if (!BAKED) scene.add(buildGround());
+const swirl = buildSnowSwirl(); swirl.userData.update(T); swirl.visible = !NIGHT && !BAKED; scene.add(swirl);
 
 const USE_GLB = new URLSearchParams(location.search).get('model') === 'glb';
 let heli;
@@ -73,11 +77,12 @@ if (USE_GLB) {
 } else heli = buildHeli();
 heli.rotation.y = (VIEW.startsWith('hero') || VIEW === 'front') ? 0 : -0.55;
 scene.add(heli);
+if (BAKED) heli.position.y = 0.25;
 if (USE_GLB) { heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30; }
 else { heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30; }
 
 // ---- 村の建物（Blender製GLB）?village=1 ----
-if (P.has('village')) {
+if (P.has('village') && !BAKED) {
   const L = new GLTFLoader();
   const put = async (f, x, z, ry, sc = 1) => {
     const g = (await L.loadAsync('./models/' + f + '.glb')).scene;
@@ -119,6 +124,7 @@ if (VIEW === 'hero') { cam.position.set(8, 4.6, 19); cam.lookAt(-0.3, 2.3, 0); c
 else if (VIEW === 'front') { cam.position.set(12, 3.4, 11); cam.lookAt(1.5, 2.2, 0); cam.fov = 30; }
 else if (VIEW === 'hero2') { cam.position.set(-11, 5.5, 17); cam.lookAt(-0.3, 2.4, 0); cam.fov = 28; }
 else if (VIEW === 'top') { cam.position.set(0, 60, 30); cam.lookAt(0, 0, 0); cam.fov = 18; }
+else if (VIEW === 'baked') { const m = baked.meta, sw = parseFloat(P.get('sway') || 0); cam.position.set(m.cam[0] + sw * 0.9, m.cam[1] + parseFloat(P.get('rise') || 0), m.cam[2] - sw * 0.43); cam.lookAt(...m.target); cam.fov = m.fov; }
 else if (VIEW === 'night') { cam.position.set(4, 3.2, -15); cam.lookAt(10, 1.8, 6); cam.fov = 40; }
 else if (VIEW === 'storm') { cam.position.set(-3, 5.5, 41); cam.lookAt(-6, 2.2, 20); cam.fov = 38; }
 else if (VIEW === 'village') { cam.position.set(-24, 22, 52); cam.lookAt(-2, 1, 22); cam.fov = 32; }
@@ -126,7 +132,7 @@ else { cam.position.set(-31, 35, 29); cam.lookAt(2, 0, 2); cam.fov = 24; }   // 
 cam.updateProjectionMatrix();
 
 // ---- 夜の演出：サーチライト（光の柱）・窓明かり・舞う雪・ローター風圧・後処理 ----
-let composer = null;
+let composer = null, spotRef = null;
 if (NIGHT) {
   // サーチライト本体
   const sp = new THREE.SpotLight(0xffe9c4, 2600, 80, 0.28, 0.6, 1.5);
@@ -150,6 +156,7 @@ if (NIGHT) {
         float d=.5*n(q)+.3*n(q*2.1+7.)+.2*n(q*4.3+3.);          // 空気中の粒子のむら
         float a=pow(1.-vT,1.6)*smoothstep(0.,.06,vT)*e*(.25+1.15*d)*.9;
         gl_FragColor=vec4(c,a); }` }));
+  spotRef = sp;
   const dir = sp.target.position.clone().sub(sp.position).normalize();
   if (P.has('dbg')) cone.material = new THREE.MeshBasicMaterial({ color: 0xff00ff, wireframe: true });
   cone.position.copy(sp.position); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); heli.add(cone);
@@ -223,6 +230,11 @@ if (NIGHT) {
         gl_FragColor=vec4(c,1.); }` }));
   composer.addPass(new OutputPass());
   composer.setSize(innerWidth, innerHeight);
+}
+if (baked && spotRef) {            // ヘリのサーチライトを、焼き込み背景の法線で当て直す
+  scene.updateMatrixWorld(true);
+  const sp0 = new THREE.Vector3(), tg0 = new THREE.Vector3(); spotRef.getWorldPosition(sp0); spotRef.target.getWorldPosition(tg0);
+  baked.mat.uniforms.sPos.value.copy(sp0); baked.mat.uniforms.sDir.value.copy(tg0.sub(sp0).normalize()); baked.mat.uniforms.sOn.value = 1;
 }
 if (composer) { composer.render(); composer.render(); } else { renderer.render(scene, cam); renderer.render(scene, cam); }
 window.__ready = true;
