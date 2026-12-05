@@ -137,12 +137,36 @@ if (NIGHT) {
   const cg = new THREE.ConeGeometry(Rr, L, 40, 1, true); cg.translate(0, -L / 2, 0);
   const cone = new THREE.Mesh(cg, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    uniforms: { c: { value: new THREE.Color(0xffe2b0) }, L: { value: L } },
-    vertexShader: 'varying float vT; varying vec3 vN; varying vec3 vV; uniform float L; void main(){ vT=-position.y/L; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'varying float vT; varying vec3 vN; varying vec3 vV; uniform vec3 c; void main(){ float e=pow(abs(dot(vN,vV)),1.6); float a=pow(1.-vT,1.4)*smoothstep(0.,0.04,vT)*e*1.1; gl_FragColor=vec4(c,a); }' }));
+    uniforms: { c: { value: new THREE.Color(0xffe2b0) }, L: { value: L }, t: { value: T } },
+    vertexShader: 'varying float vT; varying vec3 vN; varying vec3 vV; varying vec3 vW; uniform float L; void main(){ vT=-position.y/L; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*mv; }',
+    fragmentShader: `varying float vT; varying vec3 vN; varying vec3 vV; varying vec3 vW; uniform vec3 c; uniform float t;
+      float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+      float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+        return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+                   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      void main(){
+        float e=pow(abs(dot(vN,vV)),2.6);
+        vec3 q=vW*.28+vec3(t*.35,-t*.15,t*.25);
+        float d=.5*n(q)+.3*n(q*2.1+7.)+.2*n(q*4.3+3.);          // 空気中の粒子のむら
+        float a=pow(1.-vT,1.6)*smoothstep(0.,.06,vT)*e*(.25+1.15*d)*.9;
+        gl_FragColor=vec4(c,a); }` }));
   const dir = sp.target.position.clone().sub(sp.position).normalize();
   if (P.has('dbg')) cone.material = new THREE.MeshBasicMaterial({ color: 0xff00ff, wireframe: true });
   cone.position.copy(sp.position); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); heli.add(cone);
+  // 光の中で舞う粒（ビーム内だけ明るく見える埃・雪）
+  let r0 = 29; const q0 = () => (r0 = (r0 * 16807) % 2147483647) / 2147483647;
+  {
+    const N = 1100, pos = new Float32Array(N * 3), tg = Math.tan(0.28);
+    for (let i = 0; i < N; i++) {
+      const tt = 0.04 + Math.pow(q0(), 1.3) * 0.9, a = q0() * Math.PI * 2, rad = tg * L * tt * Math.sqrt(q0()) * 0.92;
+      const drift = ((tt + T * 0.02 * (0.5 + q0())) % 0.94) + 0.04;
+      pos[i * 3] = Math.cos(a) * rad; pos[i * 3 + 1] = -drift * L; pos[i * 3 + 2] = Math.sin(a) * rad;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 32; const x2 = c2.getContext('2d');
+    const g2 = x2.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,255,255,1)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = g2; x2.fillRect(0, 0, 32, 32);
+    cone.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.075, map: new THREE.CanvasTexture(c2), transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffeccc, fog: false })));
+  }
   // 窓明かり
   for (const [x, y, z, k] of [[-16, 3, 19.2, 1], [-11.8, 3, 19.2, 1], [2.3, 2.9, 25.4, 0.9], [5, 2.9, 25.6, 0.9]]) {
     const l = new THREE.PointLight(0xff8a35, 38 * k, 11, 2); l.position.set(x, y, z); scene.add(l);
@@ -165,15 +189,21 @@ if (NIGHT) {
     m.position.set(0, 0, 14); scene.add(m);
   };
   flakes(2500, 70, 0.07, 0.6, 6);   // 細かい雪＋手前の大粒（ボケ）
-  // ローター風圧：地面近くで外へ流れる雪煙
+  // ローター風圧：地面を這って外へ広がる雪煙（ノイズ付きのやわらかい塊）
   {
-    const N = 1600, pos = new Float32Array(N * 3), tt = T + 2;
+    const pc = document.createElement('canvas'); pc.width = pc.height = 128; const px = pc.getContext('2d');
+    for (let i = 0; i < 70; i++) {
+      const x = 64 + (rr() - 0.5) * 70, y = 64 + (rr() - 0.5) * 70, rad = 10 + rr() * 26;
+      const gg2 = px.createRadialGradient(x, y, 0, x, y, rad); gg2.addColorStop(0, 'rgba(255,255,255,.16)'); gg2.addColorStop(1, 'rgba(255,255,255,0)'); px.fillStyle = gg2; px.fillRect(0, 0, 128, 128);
+    }
+    px.globalCompositeOperation = 'destination-in'; const mk = px.createRadialGradient(64, 64, 8, 64, 64, 64); mk.addColorStop(0, 'rgba(0,0,0,1)'); mk.addColorStop(1, 'rgba(0,0,0,0)'); px.fillStyle = mk; px.fillRect(0, 0, 128, 128);
+    const N = 380, pos = new Float32Array(N * 3), tt = T + 2;
     for (let i = 0; i < N; i++) {
-      const a = rr() * Math.PI * 2, ph = (rr() + tt * (0.25 + rr() * 0.2)) % 1, rad = 5 + ph * 14;
-      pos[i * 3] = Math.cos(a) * rad; pos[i * 3 + 1] = 0.1 + rr() * 0.9 * (1 - ph * 0.5) + ph * 0.6; pos[i * 3 + 2] = Math.sin(a) * rad;
+      const a = rr() * Math.PI * 2, ph = (rr() + tt * (0.12 + rr() * 0.1)) % 1, rad = 4 + ph * 15;
+      pos[i * 3] = Math.cos(a) * rad; pos[i * 3 + 1] = 0.25 + ph * 1.4 + rr() * 0.6; pos[i * 3 + 2] = Math.sin(a) * rad;
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    if (!P.has('nowash')) scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.3, map: dotTex, transparent: true, opacity: 0.05, depthWrite: false, color: 0xaec4f0 })));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 5.5, map: new THREE.CanvasTexture(pc), transparent: true, opacity: 0.2, depthWrite: false, color: 0x8da4cc })));
   }
   // 後処理：ブルーム → 色調・周辺減光・粒子ノイズ・色収差 → トーンマップ
   composer = new EffectComposer(renderer);
