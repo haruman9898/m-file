@@ -1,12 +1,17 @@
 import * as THREE from 'three';
 import { buildHeli } from './heli.js';
 import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
+import { EffectComposer } from './addons/postprocessing/EffectComposer.js';
+import { RenderPass } from './addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from './addons/postprocessing/ShaderPass.js';
+import { OutputPass } from './addons/postprocessing/OutputPass.js';
 import { buildGround, buildSnowSwirl, groundH } from './ground.js';
 
 const P = new URLSearchParams(location.search);
 const VIEW = P.get('view') || 'game';          // hero | game | top
 const MOOD = P.get('mood') || 'day';           // day | storm
-const STORM = MOOD === 'storm';
+const STORM = MOOD === 'storm', NIGHT = MOOD === 'night';
 const T = P.has('t') ? parseFloat(P.get('t')) : 0;
 
 const canvas = document.getElementById('gl');
@@ -39,6 +44,13 @@ sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90 });
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2;
 scene.add(sun);
+if (NIGHT) {
+  // 夜：青一色の暗がりに、暖色の光を点で置く
+  scene.background = new THREE.Color(0x04070c); scene.fog = new THREE.FogExp2(0x060b13, 0.034);
+  sun.color.set(0x5f84bd); sun.intensity = 1.1; sun.position.set(-26, 14, -18);
+  renderer.toneMappingExposure = 1.15; scene.environmentIntensity = 0.1;
+  scene.add(new THREE.HemisphereLight(0x3a5a88, 0x0a0d12, 0.5));
+}
 if (STORM) {
   // 吹雪の夕暮れ：低く冷たい光・濃い霧・暗い空
   scene.background = new THREE.Color(0x4a5560); scene.fog = new THREE.FogExp2(0x56626e, 0.021);
@@ -49,7 +61,7 @@ if (STORM) {
 
 // ---- 雪の地面（手続き生成）----
 scene.add(buildGround());
-const swirl = buildSnowSwirl(); swirl.userData.update(T); scene.add(swirl);
+const swirl = buildSnowSwirl(); swirl.userData.update(T); swirl.visible = !NIGHT; scene.add(swirl);
 
 const USE_GLB = new URLSearchParams(location.search).get('model') === 'glb';
 let heli;
@@ -107,9 +119,80 @@ if (VIEW === 'hero') { cam.position.set(8, 4.6, 19); cam.lookAt(-0.3, 2.3, 0); c
 else if (VIEW === 'front') { cam.position.set(12, 3.4, 11); cam.lookAt(1.5, 2.2, 0); cam.fov = 30; }
 else if (VIEW === 'hero2') { cam.position.set(-11, 5.5, 17); cam.lookAt(-0.3, 2.4, 0); cam.fov = 28; }
 else if (VIEW === 'top') { cam.position.set(0, 60, 30); cam.lookAt(0, 0, 0); cam.fov = 18; }
+else if (VIEW === 'night') { cam.position.set(4, 3.2, -15); cam.lookAt(10, 1.8, 6); cam.fov = 40; }
 else if (VIEW === 'storm') { cam.position.set(-3, 5.5, 41); cam.lookAt(-6, 2.2, 20); cam.fov = 38; }
 else if (VIEW === 'village') { cam.position.set(-24, 22, 52); cam.lookAt(-2, 1, 22); cam.fov = 32; }
 else { cam.position.set(-31, 35, 29); cam.lookAt(2, 0, 2); cam.fov = 24; }   // ゲーム視点（Defilade風の斜め見下ろし）
 cam.updateProjectionMatrix();
-renderer.render(scene, cam); renderer.render(scene, cam);
+
+// ---- 夜の演出：サーチライト（光の柱）・窓明かり・舞う雪・ローター風圧・後処理 ----
+let composer = null;
+if (NIGHT) {
+  // サーチライト本体
+  const sp = new THREE.SpotLight(0xffe9c4, 2600, 80, 0.28, 0.6, 1.5);
+  sp.position.set(2.8, 1.2, 0.3); sp.target.position.set(22, -3, 7); heli.add(sp); heli.add(sp.target);
+  sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -0.0004;
+  // 光の柱（加算合成の円錐。頂点→底面で減衰・縁はなめらか）
+  const L = 34, Rr = Math.tan(0.28) * L;
+  const cg = new THREE.ConeGeometry(Rr, L, 40, 1, true); cg.translate(0, -L / 2, 0);
+  const cone = new THREE.Mesh(cg, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    uniforms: { c: { value: new THREE.Color(0xffe2b0) }, L: { value: L } },
+    vertexShader: 'varying float vT; varying vec3 vN; varying vec3 vV; uniform float L; void main(){ vT=-position.y/L; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
+    fragmentShader: 'varying float vT; varying vec3 vN; varying vec3 vV; uniform vec3 c; void main(){ float e=pow(abs(dot(vN,vV)),1.6); float a=pow(1.-vT,1.4)*smoothstep(0.,0.04,vT)*e*1.1; gl_FragColor=vec4(c,a); }' }));
+  const dir = sp.target.position.clone().sub(sp.position).normalize();
+  if (P.has('dbg')) cone.material = new THREE.MeshBasicMaterial({ color: 0xff00ff, wireframe: true });
+  cone.position.copy(sp.position); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); heli.add(cone);
+  // 窓明かり
+  for (const [x, y, z, k] of [[-16, 3, 19.2, 1], [-11.8, 3, 19.2, 1], [2.3, 2.9, 25.4, 0.9], [5, 2.9, 25.6, 0.9]]) {
+    const l = new THREE.PointLight(0xff8a35, 38 * k, 11, 2); l.position.set(x, y, z); scene.add(l);
+  }
+  // 舞う雪（光に当たって見える粒）
+  const dot = document.createElement('canvas'); dot.width = dot.height = 64; const dg = dot.getContext('2d');
+  const gg = dg.createRadialGradient(32, 32, 0, 32, 32, 32); gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(0.35, 'rgba(255,255,255,.5)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); dg.fillStyle = gg; dg.fillRect(0, 0, 64, 64);
+  const dotTex = new THREE.CanvasTexture(dot);
+  let r = 13; const rr = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const flakes = (N, box, size, op, wind) => {
+    const pos = new Float32Array(N * 3), v = new Float32Array(N);
+    for (let i = 0; i < N; i++) { pos[i * 3] = (rr() - 0.5) * box; pos[i * 3 + 1] = rr() * 20; pos[i * 3 + 2] = (rr() - 0.5) * box; v[i] = 0.6 + rr() * 0.9; }
+    const P0 = pos.slice(), tt = T + 4;
+    for (let i = 0; i < N; i++) {
+      const x = P0[i * 3] + tt * v[i] * wind, y = P0[i * 3 + 1] - tt * v[i] * 1.6, z = P0[i * 3 + 2] + tt * wind * 0.35;
+      pos[i * 3] = ((x % box) + box) % box - box / 2; pos[i * 3 + 1] = ((y % 20) + 20) % 20; pos[i * 3 + 2] = ((z % box) + box) % box - box / 2;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.Points(g, new THREE.PointsMaterial({ size: size > 0.1 ? size : 2.4, sizeAttenuation: size > 0.1, map: dotTex, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xb9ccff }));
+    m.position.set(0, 0, 14); scene.add(m);
+  };
+  flakes(2500, 70, 0.07, 0.6, 6);   // 細かい雪＋手前の大粒（ボケ）
+  // ローター風圧：地面近くで外へ流れる雪煙
+  {
+    const N = 1600, pos = new Float32Array(N * 3), tt = T + 2;
+    for (let i = 0; i < N; i++) {
+      const a = rr() * Math.PI * 2, ph = (rr() + tt * (0.25 + rr() * 0.2)) % 1, rad = 5 + ph * 14;
+      pos[i * 3] = Math.cos(a) * rad; pos[i * 3 + 1] = 0.1 + rr() * 0.9 * (1 - ph * 0.5) + ph * 0.6; pos[i * 3 + 2] = Math.sin(a) * rad;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    if (!P.has('nowash')) scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.3, map: dotTex, transparent: true, opacity: 0.05, depthWrite: false, color: 0xaec4f0 })));
+  }
+  // 後処理：ブルーム → 色調・周辺減光・粒子ノイズ・色収差 → トーンマップ
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, cam));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.75, 0.62));
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, t: { value: T } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float t; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+      void main(){ vec2 d=vUv-.5; float rr=dot(d,d);
+        vec3 c=vec3(texture2D(tDiffuse,vUv+d*rr*0.012).r, texture2D(tDiffuse,vUv).g, texture2D(tDiffuse,vUv-d*rr*0.012).b);
+        float l=dot(c,vec3(.299,.587,.114));
+        c=mix(c*vec3(.82,.94,1.18), c, smoothstep(.02,.5,l));          // 影を青へ
+        c*=1.-smoothstep(.22,.82,length(d)*1.25)*.78;                    // 周辺減光
+        c+=(h(vUv*vec2(1280.,720.)+t)-.5)*.03;                          // フィルムノイズ
+        gl_FragColor=vec4(c,1.); }` }));
+  composer.addPass(new OutputPass());
+  composer.setSize(innerWidth, innerHeight);
+}
+if (composer) { composer.render(); composer.render(); } else { renderer.render(scene, cam); renderer.render(scene, cam); }
 window.__ready = true;
