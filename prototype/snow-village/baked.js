@@ -11,13 +11,23 @@ export async function buildBaked(dir = './baked/') {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 2; uv[k] = (i + 0.5) / w; uv[k + 1] = 1 - (j + 0.5) / h; }
   const cam = new THREE.Vector3(...meta.cam), idx = [];
   const P = (k) => new THREE.Vector3(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]);
-  for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
-    const a = j * w + i, b = a + 1, c = a + w, d = c + 1;
-    const pa = P(a), thr = 0.022 * pa.distanceTo(cam) + 0.05;
-    const pb = P(b), pc = P(c), pd = P(d);
-    if (pa.distanceTo(pb) > thr || pa.distanceTo(pc) > thr || pb.distanceTo(pd) > thr || pc.distanceTo(pd) > thr || pa.distanceTo(pd) > thr * 1.5) continue;
-    idx.push(a, c, b, b, c, d);
+  // 適応メッシュ：平らな2x2ブロックは2枚の三角形にまとめ、奥行きの段差（輪郭）付近だけ細かいまま残す
+  const ok = (a, b, thr) => P(a).distanceTo(P(b)) <= thr;
+  const fine = (a, b, c, d, thr) => {
+    if (ok(a, b, thr) && ok(a, c, thr) && ok(b, d, thr) && ok(c, d, thr) && P(a).distanceTo(P(d)) <= thr * 1.5) idx.push(a, c, b, b, c, d);
+  };
+  for (let j = 0; j < h - 2; j += 2) for (let i = 0; i < w - 2; i += 2) {
+    const v = (di, dj) => (j + dj) * w + i + di;
+    const p00 = P(v(0, 0)), dist = p00.distanceTo(cam), thr = 0.022 * dist + 0.05, eps = 0.0035 * dist + 0.01;
+    const p20 = P(v(2, 0)), p02 = P(v(0, 2)), p22 = P(v(2, 2));
+    const flat = p00.distanceTo(p20) < thr * 2 && p00.distanceTo(p02) < thr * 2 && p22.distanceTo(p20) < thr * 2 && p22.distanceTo(p02) < thr * 2 &&
+      P(v(1, 1)).distanceTo(p00.clone().add(p22).multiplyScalar(0.5)) < eps && P(v(1, 1)).distanceTo(p20.clone().add(p02).multiplyScalar(0.5)) < eps &&
+      P(v(1, 0)).distanceTo(p00.clone().add(p20).multiplyScalar(0.5)) < eps && P(v(0, 1)).distanceTo(p00.clone().add(p02).multiplyScalar(0.5)) < eps &&
+      P(v(2, 1)).distanceTo(p20.clone().add(p22).multiplyScalar(0.5)) < eps && P(v(1, 2)).distanceTo(p02.clone().add(p22).multiplyScalar(0.5)) < eps;
+    if (flat) idx.push(v(0, 0), v(0, 2), v(2, 0), v(2, 0), v(0, 2), v(2, 2));
+    else for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) fine(v(di, dj), v(di + 1, dj), v(di, dj + 1), v(di + 1, dj + 1), thr);
   }
+  console.log('baked tris', idx.length / 3);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(idx);

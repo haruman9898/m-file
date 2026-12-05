@@ -63,7 +63,7 @@ if (STORM) {
 
 // ---- 雪の地面（手続き生成）----
 let baked = null;
-if (BAKED) { baked = await buildBaked(); scene.add(baked.mesh); renderer.toneMapping = THREE.NoToneMapping; }
+if (BAKED) { baked = await buildBaked(); if (!P.has('nobake')) scene.add(baked.mesh); renderer.toneMapping = THREE.NoToneMapping; }
 if (!BAKED) scene.add(buildGround());
 const swirl = buildSnowSwirl(); swirl.userData.update(T); swirl.visible = !NIGHT && !BAKED; scene.add(swirl);
 
@@ -77,7 +77,15 @@ if (USE_GLB) {
 } else heli = buildHeli();
 heli.rotation.y = (VIEW.startsWith('hero') || VIEW === 'front') ? 0 : -0.55;
 scene.add(heli);
-if (BAKED) heli.position.y = 0.25;
+if (BAKED) {
+  heli.position.y = 0.25;
+  // 焼き込み背景の上のヘリ：冷たい補助光＋窓明かり側の暖色リム、足元に影
+  const fill = new THREE.DirectionalLight(0x86a6dc, 2.2); fill.position.set(-14, 10, 14); scene.add(fill);
+  const rim = new THREE.PointLight(0xffa866, 120, 40, 1.6); rim.position.set(-12, 4, 18); scene.add(rim);
+  scene.environmentIntensity = 0.55; scene.fog.density = 0.0045; scene.fog.color.set(0x141c2e);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.ShadowMaterial({ opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.34; sh.receiveShadow = true; if (!P.has('noshadow')) scene.add(sh);
+}
 if (USE_GLB) { heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30; }
 else { heli.userData.rotor.rotation.y = T * 25; heli.userData.tail.rotation.z = T * 30; }
 
@@ -210,12 +218,12 @@ if (NIGHT) {
       pos[i * 3] = Math.cos(a) * rad; pos[i * 3 + 1] = 0.25 + ph * 1.4 + rr() * 0.6; pos[i * 3 + 2] = Math.sin(a) * rad;
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 5.5, map: new THREE.CanvasTexture(pc), transparent: true, opacity: 0.2, depthWrite: false, color: 0x8da4cc })));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 5.5, map: new THREE.CanvasTexture(pc), transparent: true, opacity: BAKED ? 0.1 : 0.2, depthWrite: false, color: 0x8da4cc })));
   }
   // 後処理：ブルーム → 色調・周辺減光・粒子ノイズ・色収差 → トーンマップ
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, cam));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.75, 0.62));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.75, BAKED ? 0.85 : 0.62));
   composer.addPass(new ShaderPass({
     uniforms: { tDiffuse: { value: null }, t: { value: T } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -237,4 +245,4 @@ if (baked && spotRef) {            // ヘリのサーチライトを、焼き込
   baked.mat.uniforms.sPos.value.copy(sp0); baked.mat.uniforms.sDir.value.copy(tg0.sub(sp0).normalize()); baked.mat.uniforms.sOn.value = 1;
 }
 if (composer) { composer.render(); composer.render(); } else { renderer.render(scene, cam); renderer.render(scene, cam); }
-window.__ready = true;
+window.__s = scene; window.__ready = true;

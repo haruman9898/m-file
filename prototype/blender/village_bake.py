@@ -8,7 +8,7 @@ from mathutils import Vector, Matrix
 import village as V
 
 OUT = V.OUT; sc = V.sc
-GW, GH = 480, 270                       # 奥行きグリッド解像度
+GW, GH = 768, 432                       # 奥行きグリッド解像度
 RW, RH = 1920, 1080
 FOV = 32.0
 CAM3 = (-24, 22, 52); TGT3 = (-2, 1, 22)  # main.js の ?view=village と同じ（three座標）
@@ -64,14 +64,14 @@ mud = bpy.data.materials.new('mud'); mud.use_nodes = True; mb = mud.node_tree.no
 mb.inputs['Base Color'].default_value = (0.1, 0.085, 0.075, 1); mb.inputs['Roughness'].default_value = 0.8; ro.data.materials.append(mud)
 
 # ---- 夜のライティング ----
-V.MATS['glow'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 40.0
+V.MATS['glow'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 14.0
 world = bpy.data.worlds.new('night'); sc.world = world; world.use_nodes = True
 bg = world.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.008, 0.02, 0.05, 1); bg.inputs[1].default_value = 1.0
 sun = bpy.data.lights.new('moon', 'SUN'); sun.energy = 0.28; sun.color = (0.45, 0.62, 1.0); sun.angle = 0.03
 so = bpy.data.objects.new('moon', sun); sc.collection.objects.link(so)
 so.rotation_euler = (Vector(b2(0, 0, 0)) - Vector(b2(-30, 14, -18))).to_track_quat('-Z', 'Y').to_euler()
 for (x, y, z, k) in [(-16, 3, 19.2, 1), (-11.8, 3, 19.2, 1), (2.3, 2.9, 25.4, 0.9), (5, 2.9, 25.6, 0.9)]:
-    pl = bpy.data.lights.new('w', 'POINT'); pl.energy = 900 * k; pl.color = (1.0, 0.55, 0.22); pl.shadow_soft_size = 0.3
+    pl = bpy.data.lights.new('w', 'POINT'); pl.energy = 600 * k; pl.color = (1.0, 0.55, 0.22); pl.shadow_soft_size = 0.3
     po = bpy.data.objects.new('w', pl); po.location = b2(x, y, z); sc.collection.objects.link(po)
 
 # ---- カメラ（three の PerspectiveCamera と一致） ----
