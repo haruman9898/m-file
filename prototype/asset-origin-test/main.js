@@ -177,12 +177,12 @@ if (AFTER) {
   const s = await put('soldier.glb', SX, SZ, -0.35); s.scale.setScalar(1.0);
   const o = await put('soldier_old.glb', SX + 1.5, SZ + 0.2, -0.45, 1.15);
   await put('soldier_tex.glb', SX - 1.5, SZ - 0.1, -0.3, 1.0);
-  // TRELLIS 生成の兵士（専用3D生成AI）。原点は中心・高さ1.0 → 1.8m に拡大し足元を地面へ
-  { const g = (await GL.loadAsync('./models/soldier_trellis.glb')).scene;
-    g.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material.roughness = 0.85; o.material.metalness = 0; });
-    const hold = new THREE.Group(); g.position.y = 0.5; hold.add(g); hold.scale.setScalar(1.8); hold.position.set(SX + 3.0, groundH(SX + 3.0, SZ), SZ); hold.rotation.y = -0.3; scene.add(hold); hold.updateMatrixWorld(true); }
-} else { await put('soldier_old.glb', SX, SZ, -0.45, 1.15); }
-
+  // TRELLIS 生成の兵士（骨入り・ライフルを構えて歩く）。高さ1.8m・足元が原点
+  { const gl = await GL.loadAsync('./models/soldier_trellis_rifle.glb'); const g = gl.scene;
+    g.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (o.material && o.material.map) { o.material.metalness = 0; o.material.roughness = 0.85; } });
+    g.position.set(SX + 3.0, groundH(SX + 3.0, SZ), SZ); g.rotation.y = -0.7; scene.add(g); g.updateMatrixWorld(true);
+    window.__mix = new THREE.AnimationMixer(g); const clip = gl.animations[0]; if (clip) { const a = window.__mix.clipAction(clip); a.play(); } }
+}
 // ---- 散らかり・生活感（AFTER のみ。10点以上）----
 const props = [];
 if (AFTER) {
@@ -301,6 +301,7 @@ const dofb = document.getElementById('dofb'); const upd = () => { dofb.textConte
 dofb.onclick = () => { DOF = !DOF; upd(); }; upd();
 lg.textContent = AFTER ? '適用後：中央=新小屋(左奥) / 旧小屋(右奥)・兵士=左から 三面図テクスチャ版 / 新(単色) / 旧' : '適用前：現行シーン（旧小屋・旧兵士・手続き地面）';
 const info = renderer.info;
+if (window.__mix) window.__mix.setTime(0.25);
 if (STILL) { composer.render(); info.reset(); composer.render(); }
 window.__ready = true; window.__fpsRead = () => st.textContent; window.__stat = () => ({ tris: info.render.triangles, calls: info.render.calls, geo: info.memory.geometries, tex: info.memory.textures });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); dofRT.setSize(innerWidth * DPR, innerHeight * DPR); dofPass.uniforms.asp.value = innerWidth / innerHeight; fit(); });
@@ -308,6 +309,7 @@ let last = performance.now(), acc = 0, n = 0; const t0 = last;
 const loop = (now) => {
   const t = (now - t0) / 1000;
   if (!STILL) { if (rotor) rotor.rotation.y = (T + t) * 25; if (tail) tail.rotation.z = (T + t) * 30; grade.uniforms.t.value = t; }
+  if (window.__mix) window.__mix.setTime(STILL ? 0.25 : t);
   if (DOF) renderDepth();
   info.reset(); composer.render();
   acc += now - last; last = now; n++;
