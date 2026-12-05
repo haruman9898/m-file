@@ -176,6 +176,7 @@ const SX = -4.4, SZ = 8.5;
 if (AFTER) {
   const s = await put('soldier.glb', SX, SZ, -0.35); s.scale.setScalar(1.0);
   const o = await put('soldier_old.glb', SX + 1.5, SZ + 0.2, -0.45, 1.15);
+  await put('soldier_tex.glb', SX - 1.5, SZ - 0.1, -0.3, 1.0);
 } else { await put('soldier_old.glb', SX, SZ, -0.45, 1.15); }
 
 // ---- 散らかり・生活感（AFTER のみ。10点以上）----
@@ -224,7 +225,7 @@ if (AFTER) {
 
 // ---- カメラ ----
 const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.3, 300);
-const VIEWS = { test: [[3, 6.5, 26], [-3, 1.6, 0], 40], close: [[-4, 3.2, 17], [-7.5, 1.0, 5], 34], top: [[-25, 38, 30], [0, 0, 2], 24], hut: [[-22, 4.2, 12], [-14, 2.0, -4], 34] };
+const VIEWS = { test: [[3, 6.5, 26], [-3, 1.6, 0], 40], close: [[-4, 3.2, 17], [-7.5, 1.0, 5], 34], top: [[-25, 38, 30], [0, 0, 2], 24], hut: [[-22, 4.2, 12], [-14, 2.0, -4], 34], game: [[-12, 15, 23], [-4.4, 0.8, 8.5], 20], sold: [[-4.4, 2.4, 14.5], [-4.4, 1.0, 8.5], 26] };
 const V = VIEWS[VIEW] || VIEWS.test; cam.position.set(...V[0]); cam.lookAt(...V[1]); const BASE_FOV = V[2];
 const fit = () => { const a = innerWidth / innerHeight; cam.aspect = a; cam.fov = a < 16 / 9 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV) / 2) * (16 / 9) / a)) : BASE_FOV; cam.updateProjectionMatrix(); };
 fit();
@@ -291,10 +292,10 @@ const renderDepth = () => {
 const ui = document.getElementById('ui'), st = document.getElementById('st'), lg = document.getElementById('lg');
 const qs = (o) => { const p = new URLSearchParams(location.search); for (const k in o) { if (o[k] === null) p.delete(k); else p.set(k, o[k]); } return '?' + p.toString(); };
 ui.innerHTML = `<a href="${qs({ mode: 'before' })}" class="${AFTER ? '' : 'on'}">適用前</a><a href="${qs({ mode: 'after' })}" class="${AFTER ? 'on' : ''}">適用後</a>` +
-  ['test', 'close', 'hut', 'top'].map(v => `<a href="${qs({ view: v })}" class="${VIEW === v ? 'on' : ''}">${v}</a>`).join('') + '<button id="dofb"></button>';
+  ['test', 'close', 'game', 'sold', 'hut', 'top'].map(v => `<a href="${qs({ view: v })}" class="${VIEW === v ? 'on' : ''}">${v}</a>`).join('') + '<button id="dofb"></button>';
 const dofb = document.getElementById('dofb'); const upd = () => { dofb.textContent = '被写界深度 ' + (DOF ? 'ON' : 'OFF'); dofb.className = DOF ? 'on' : ''; dofPass.enabled = DOF; };
 dofb.onclick = () => { DOF = !DOF; upd(); }; upd();
-lg.textContent = AFTER ? '適用後：中央=新小屋(左奥) / 旧小屋(右奥)・兵士=新(左)と旧(右)' : '適用前：現行シーン（旧小屋・旧兵士・手続き地面）';
+lg.textContent = AFTER ? '適用後：中央=新小屋(左奥) / 旧小屋(右奥)・兵士=左から 三面図テクスチャ版 / 新(単色) / 旧' : '適用前：現行シーン（旧小屋・旧兵士・手続き地面）';
 const info = renderer.info;
 if (STILL) { composer.render(); info.reset(); composer.render(); }
 window.__ready = true; window.__fpsRead = () => st.textContent; window.__stat = () => ({ tris: info.render.triangles, calls: info.render.calls, geo: info.memory.geometries, tex: info.memory.textures });
