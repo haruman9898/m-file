@@ -94,7 +94,7 @@ else {
 
 // ---- ヘリ（既存のBlenderモデルをそのまま）----
 const GL = new GLTFLoader();
-const heli = (await GL.loadAsync('./models/heli.glb')).scene;
+const heli = (await GL.loadAsync(P.get('heli') === 'v11' ? './models/heli_v11_lite.glb' : './models/heli.glb')).scene;
 heli.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
 heli.rotation.y = -0.55; scene.add(heli);
 const rotor = heli.getObjectByName('rotor_main'), tail = heli.getObjectByName('rotor_tail');
