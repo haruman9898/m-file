@@ -182,6 +182,8 @@ for sy in (1,-1):
 # rotor head: sleeves, dampers, pitch links, swashplate
 hubz=4.5
 cyl('mastcollar',(0,0,3.85),(0,0,4.0),0.26,METAL,24)
+cyl('mastlow',(0,0,3.0),(0,0,3.9),0.24,METAL,24)
+cyl('mastfair',(0,0,3.0),(0,0,3.62),0.46,OLIVE,32)
 sw_fixed=tor('swash_fixed',(0,0,4.05),0.36,0.04,METAL)
 sw_rot=tor('swash_rot',(0,0,4.18),0.34,0.035,METAL); attach(sw_rot,mr)
 cyl('swash_post',(0,0,4.0),(0,0,4.18),0.1,METAL,16)
