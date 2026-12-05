@@ -145,6 +145,71 @@ for k, bm in BM.items():
     else:
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
         bv = o.modifiers.new('b', 'BEVEL'); bv.width = 0.0045; bv.segments = BEVSEG; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(38)
+
+# ================= 三面図の絵を3方向から投影して焼き込む（TEX=1, REFIMG=三面図PNG） =================
+TEX = bool(os.environ.get('TEX'))
+if TEX:
+    img = bpy.data.images.load(os.environ['REFIMG']); img.colorspace_settings.name = 'sRGB'
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.convert(target='MESH')                   # モディファイアを確定
+    S_, IW, IH, FEET = 578.0, 1920.0, 1280.0, 1194.0; CXF, CXB, CXS = 402.0, 1516.0, 945.0
+    def proj_mat(name):
+        m = bpy.data.materials.new(name + '_p'); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; Lk = nt.links; N.clear()
+        def nd(t, **k):
+            n = N.new(t)
+            for a, v in k.items(): setattr(n, a, v)
+            return n
+        def M(op, a=None, b=None, c=None, clamp=False):
+            n = nd('ShaderNodeMath', operation=op); n.use_clamp = clamp
+            for i, v in enumerate((a, b, c)):
+                if v is None: continue
+                if isinstance(v, (int, float)): n.inputs[i].default_value = v
+                else: Lk.new(v, n.inputs[i])
+            return n.outputs[0]
+        tc = nd('ShaderNodeTexCoord'); sp = nd('ShaderNodeSeparateXYZ'); sn = nd('ShaderNodeSeparateXYZ')
+        Lk.new(tc.outputs['Object'], sp.inputs[0]); Lk.new(tc.outputs['Normal'], sn.inputs[0])
+        X, Y, Z = sp.outputs; nx, ny, nz = sn.outputs
+        v = M('MULTIPLY_ADD', Z, S_ / IH, 1 - FEET / IH)
+        def samp(u):
+            cb = nd('ShaderNodeCombineXYZ'); Lk.new(u, cb.inputs[0]); Lk.new(v, cb.inputs[1])
+            t = nd('ShaderNodeTexImage'); t.image = img; t.extension = 'EXTEND'; t.interpolation = 'Linear'; Lk.new(cb.outputs[0], t.inputs[0])
+            bw = nd('ShaderNodeRGBToBW'); Lk.new(t.outputs['Color'], bw.inputs[0])
+            bg = nd('ShaderNodeMapRange'); bg.clamp = True; bg.inputs['From Min'].default_value = 0.42; bg.inputs['From Max'].default_value = 0.56; Lk.new(bw.outputs[0], bg.inputs[0])
+            dk = nd('ShaderNodeRGB'); dk.outputs[0].default_value = (0.03, 0.034, 0.028, 1)
+            mm = nd('ShaderNodeMix', data_type='RGBA'); Lk.new(bg.outputs[0], mm.inputs[0]); Lk.new(t.outputs['Color'], mm.inputs[6]); Lk.new(dk.outputs[0], mm.inputs[7]); return mm.outputs[2]
+        cF = samp(M('MULTIPLY_ADD', X, S_ / IW, CXF / IW)); cB = samp(M('MULTIPLY_ADD', X, -S_ / IW, CXB / IW)); cS = samp(M('MULTIPLY_ADD', Y, -S_ / IW, CXS / IW))
+        wF = M('POWER', M('MAXIMUM', M('MULTIPLY', ny, -1.0), 0.0), 4.0); wB = M('POWER', M('MAXIMUM', ny, 0.0), 4.0)
+        wS = M('ADD', M('POWER', M('ABSOLUTE', nx), 4.0), 0.06)
+        def mix(a, b, f):
+            n = nd('ShaderNodeMix', data_type='RGBA'); Lk.new(f, n.inputs[0]); Lk.new(a, n.inputs[6]); Lk.new(b, n.inputs[7]); return n.outputs[2]
+        fb = mix(cF, cB, M('DIVIDE', wB, M('ADD', M('ADD', wF, wB), 1e-4)))
+        col = mix(fb, cS, M('DIVIDE', wS, M('ADD', M('ADD', M('ADD', wF, wB), wS), 1e-4)))
+        b = nd('ShaderNodeBsdfPrincipled'); Lk.new(col, b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
+        o = nd('ShaderNodeOutputMaterial'); Lk.new(b.outputs[0], o.inputs[0]); return m
+    cache = {}
+    for o in objs:
+        if o.name.endswith('_glass'): continue
+        o.data.materials.clear(); o.data.materials.append(proj_mat(o.name))
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join(); jo = bpy.context.view_layer.objects.active; jo.name = 'soldier3'
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003); bpy.ops.object.mode_set(mode='OBJECT')
+    tex = bpy.data.images.new('s3_tex', 2048, 2048)
+    for slot in jo.material_slots:
+        t = slot.material.node_tree.nodes.new('ShaderNodeTexImage'); t.image = tex; slot.material.node_tree.nodes.active = t
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 8; sc.cycles.use_denoising = False
+    sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True; sc.render.bake.margin = 8
+    bpy.ops.object.bake(type='DIFFUSE')
+    tex.filepath_raw = os.path.join(OUT, 'soldier3_tex.png'); tex.file_format = 'PNG'; tex.save()
+    fm = bpy.data.materials.new('soldier3'); fm.use_nodes = True; fb = fm.node_tree.nodes['Principled BSDF']
+    ti = fm.node_tree.nodes.new('ShaderNodeTexImage'); ti.image = tex; fm.node_tree.links.new(ti.outputs[0], fb.inputs['Base Color']); fb.inputs['Roughness'].default_value = 0.85
+    jo.data.materials.clear(); jo.data.materials.append(fm)
+    for p in jo.data.polygons: p.use_smooth = True
+    objs = [jo]
 dg = bpy.context.evaluated_depsgraph_get(); tris = 0
 for o in objs:
     me = o.evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); tris += len(me.loop_triangles)
@@ -152,7 +217,7 @@ print('SOLDIER3 tris', tris)
 bpy.ops.object.select_all(action='DESELECT')
 for o in objs: o.select_set(True)
 bpy.context.view_layer.objects.active = objs[0]
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'soldier3.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ('soldier3_tex.glb' if TEX else 'soldier3.glb')), export_format='GLB', use_selection=True, export_apply=True, export_yup=True)
 if os.environ.get('NORENDER'): sys.exit(0)
 
 # 三面図と同じ並び（正面・側面・背面）で正投影レンダ
@@ -165,4 +230,4 @@ cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 2.15; co 
 sc.render.resolution_x = 640; sc.render.resolution_y = 960
 for name, loc in (('front', (0, -6, 0.93)), ('side', (-6, 0, 0.93)), ('back', (0, 6, 0.93))):
     co.location = loc; co.rotation_euler = (Vector((0, 0, 0.93)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    sc.render.filepath = os.path.join(OUT, 'soldier3_%s.png' % name); bpy.ops.render.render(write_still=True)
+    sc.render.filepath = os.path.join(OUT, ('soldier3tex_%s.png' if TEX else 'soldier3_%s.png') % name); bpy.ops.render.render(write_still=True)
