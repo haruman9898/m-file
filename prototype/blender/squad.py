@@ -13,15 +13,15 @@ def mat(name, col, rough=0.8, metal=0.0, spec=0.3):
     b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
     return m
 
-def limb(k, p0, p1, r0, r1, seg=12):
+def limb(k, p0, p1, r0, r1, seg=20):
     p0, p1 = Vector(p0), Vector(p1); d = p1 - p0
     Mx = Matrix.Translation((p0 + p1) / 2) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
     bmesh.ops.create_cone(BM[k], cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=d.length, matrix=Mx)
-def ball(k, c, r, s=(1, 1, 1), seg=14):
+def ball(k, c, r, s=(1, 1, 1), seg=24):
     bmesh.ops.create_uvsphere(BM[k], u_segments=seg, v_segments=max(6, seg // 2), radius=r, matrix=Matrix.Translation(c) @ Matrix.Diagonal((*s, 1)))
 def box(k, c, s, rot=(0, 0, 0)):
     bmesh.ops.create_cube(BM[k], size=1.0, matrix=Matrix.Translation(c) @ Euler(rot, 'XYZ').to_matrix().to_4x4() @ Matrix.Diagonal((*s, 1)))
-def cyl(k, c, r, h, axis='Y', seg=12, r2=None):
+def cyl(k, c, r, h, axis='Y', seg=16, r2=None):
     rot = {'Z': (0, 0, 0), 'X': (0, math.pi / 2, 0), 'Y': (math.pi / 2, 0, 0)}[axis]
     bmesh.ops.create_cone(BM[k], cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h, matrix=Matrix.Translation(c) @ Euler(rot, 'XYZ').to_matrix().to_4x4())
 def loft(k, rings, n=20, e=2.6, fx=1.14, fy=1.3):
@@ -143,11 +143,19 @@ def build(cfg, idx):
         me = bpy.data.meshes.new('s%d_%s' % (idx, k)); bm.to_mesh(me); bm.free()
         for p in me.polygons: p.use_smooth = M[k][1]
         o = bpy.data.objects.new('%s_%s' % (cfg['name'], k), me); o.data.materials.append(M[k][0]); sc.collection.objects.link(o); objs.append(o)
-        if M[k][1]:
+        if k in VOX:    # 有機的な部品：同素材の手足・胴を一つの皮膚に溶かし合わせ（関節の継ぎ目を消す）→ 細分化
+            rm = o.modifiers.new('r', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = VOX[k]; rm.use_smooth_shade = True
+            sm = o.modifiers.new('sm', 'SMOOTH'); sm.factor = 0.9; sm.iterations = 6
+        elif k == 'helmet' or k == 'hood' or k == 'snow':
             md = o.modifiers.new('s', 'SUBSURF'); md.levels = 1; md.render_levels = 1
+        else:           # 硬い部品：角度で滑らか/シャープを決め、角を面取り
+            bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+            bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
+            bv = o.modifiers.new('b', 'BEVEL'); bv.width = 0.0045; bv.segments = 2; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(38)
         o.scale = (cfg.get('bulk', 1.0), cfg.get('bulk', 1.0), cfg.get('height', 1.0)); o.location = (cfg.get('x', 0), 0, 0)
     return objs
 
+VOX = {'cloth': 0.02, 'pants': 0.02, 'skin': 0.015, 'gaiter': 0.015, 'glove': 0.012, 'boot': 0.015}
 OL = (0.2, 0.24, 0.17); 
 CHARS = [
  dict(name='rifleman', col=dict(cloth=(0.16, 0.19, 0.145), pants=(0.12, 0.14, 0.11), vest=(0.1, 0.1, 0.09), helmet=(0.14, 0.17, 0.125), gaiter=(0.33, 0.34, 0.33), pack=(0.12, 0.13, 0.1)), head='helmet', pack='std', x=-2.4),
@@ -162,6 +170,8 @@ for i, c in enumerate(CHARS):
     if os.environ.get('SEPARATE'):
         pass
 
+dg = bpy.context.evaluated_depsgraph_get()
+for ch in CHARS: print(ch['name'], 'tris', sum(len(o.evaluated_get(dg).data.polygons) for o in objs_all if o.name.startswith(ch['name'] + '_')))
 bpy.ops.object.select_all(action='DESELECT')
 for o in objs_all: o.select_set(True)
 bpy.context.view_layer.objects.active = objs_all[0]
