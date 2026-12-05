@@ -25,7 +25,7 @@
 | Aerial Mud 1 | Rob Tuytel | 泥・荒れ地 |
 | Brown Planks 04 | Rob Tuytel | 小屋の壁・窓枠・ドア |
 | Bitumen | Rob Tuytel | 小屋の屋根 |
-| Rock Wall 08 | （`textures/SOURCES.txt` 参照） | 基礎の石・煙突 |
+| Rock Wall 08 | Amal Kumar | 基礎の石・煙突 |
 ライセンス: Poly Haven のテクスチャはすべて CC0（帰属表示は不要だが、出典は上記と `textures/SOURCES.txt` に残した）。
 小物の段ボール・紙・タイヤ痕・足跡はキャンバスで手描きした画像（外部素材なし）。
 
