@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>雪の村 試作</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:sans-serif}canvas{width:100vw;height:100vh;display:block}
+#m{position:fixed;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:5}#m a{background:#000a;color:#fff;padding:6px 10px;border-radius:14px;font-size:13px;text-decoration:none;border:1px solid #fff4}
+#m a.on{background:#fff;color:#000}</style></head>
+<body><canvas id="gl"></canvas><div id="m"></div>
+<script>
+const MODES={baked:'baked=1&view=baked&model=glb&mood=night',night:'village=1&view=village&model=glb&mood=night',nightv:'village=1&view=storm&model=glb&mood=night',storm:'village=1&view=storm&model=glb&mood=storm',day:'village=1&view=village&model=glb'};
+const NAMES={baked:'焼き込み夜',night:'夜(リアルタイム)',nightv:'夜・村',storm:'嵐',day:'昼'};
+let h=(location.hash||'').slice(1);try{if(!MODES[h])h=sessionStorage.getItem('mode')||'baked'}catch(e){if(!MODES[h])h='baked'}const k=MODES[h]?h:'baked';window.__QS='?'+MODES[k];
+const m=document.getElementById('m');for(const x in MODES){const a=document.createElement('a');a.textContent=NAMES[x];a.href='#'+x;if(x===k)a.className='on';a.onclick=()=>{try{sessionStorage.setItem('mode',x)}catch(e){}setTimeout(()=>location.reload(),30)};m.appendChild(a)}
+</script>
+<script>
+// .glb/.bin は配信できる拡張子ではないため、base64 の .txt で置き、fetch 時に元のバイナリへ戻す。
+// GLTFLoader は fetch に Request オブジェクトを渡すので、文字列だけでなく Request も扱う。
+const _f=window.fetch.bind(window);
+window.fetch=async(u,o)=>{const s=(u instanceof Request?u.url:String(u)).split('?')[0];
+ if(/\.(glb|bin)$/.test(s)){const r=await _f(s+'.txt');if(!r.ok)return r;const t=await r.text();const b=atob(t);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Response(a,{status:200,headers:{'content-type':'application/octet-stream'}})}
+ return _f(u,o)};
+</script>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script type="module" src="./main.js"></script></body></html>

@@ -67,7 +67,7 @@ if (BAKED) { baked = await buildBaked(); if (!P.has('nobake')) scene.add(baked.m
 if (!BAKED) scene.add(buildGround());
 const swirl = buildSnowSwirl(); swirl.userData.update(T); swirl.visible = !NIGHT && !BAKED; scene.add(swirl);
 
-const USE_GLB = new URLSearchParams(location.search).get('model') === 'glb';
+const USE_GLB = P.get('model') === 'glb';
 let heli;
 if (USE_GLB) {
   const gltf = await new GLTFLoader().loadAsync('./models/heli.glb');
@@ -137,7 +137,13 @@ else if (VIEW === 'night') { cam.position.set(4, 3.2, -15); cam.lookAt(10, 1.8, 
 else if (VIEW === 'storm') { cam.position.set(-3, 5.5, 41); cam.lookAt(-6, 2.2, 20); cam.fov = 38; }
 else if (VIEW === 'village') { cam.position.set(-24, 22, 52); cam.lookAt(-2, 1, 22); cam.fov = 32; }
 else { cam.position.set(-31, 35, 29); cam.lookAt(2, 0, 2); cam.fov = 24; }   // ゲーム視点（Defilade風の斜め見下ろし）
-cam.updateProjectionMatrix();
+// 縦持ち対応：横幅が足りない画面では縦FOVを広げ、16:9の構図がそのまま収まるようにする
+const BASE_FOV = cam.fov, fit = () => {
+  const asp = innerWidth / innerHeight; cam.aspect = asp;
+  cam.fov = asp < 16 / 9 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV) / 2) * (16 / 9) / asp)) : BASE_FOV;
+  cam.updateProjectionMatrix();
+};
+fit();
 
 // ---- 夜の演出：サーチライト（光の柱）・窓明かり・舞う雪・ローター風圧・後処理 ----
 let composer = null, spotRef = null;
@@ -246,6 +252,7 @@ if (baked && spotRef) {            // ヘリのサーチライトを、焼き込
 }
 if (composer) { composer.render(); composer.render(); } else { renderer.render(scene, cam); renderer.render(scene, cam); }
 window.__s = scene; window.__ready = true;
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); if (composer) composer.setSize(innerWidth, innerHeight); fit(); });
 // ---- アニメーション（スマホ実機での確認用）：ローター回転・焼き込み背景のカメラ揺れ・FPS表示。?still=1 や自動撮影では止める ----
 if (!P.has('still') && !navigator.webdriver) {
   const fps = Object.assign(document.createElement('div'), { textContent: '' });
