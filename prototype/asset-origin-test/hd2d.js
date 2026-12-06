@@ -37,6 +37,21 @@ for (const [x, y, z, k] of [[-1.35, 1.6, 3.2, 1], [1.4, 1.6, -3.2, .8]]) { const
   for (let i = 0; i < 70; i++) { const a = r() * Math.PI * 2, d = 22 + r() * 22, x = Math.cos(a) * d, z = Math.sin(a) * d - 6, h = 5 + r() * 5;
     const t = new THREE.Group(); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.9 - k * 0.45, h * 0.5, 7), cm); c.position.y = h * 0.28 + k * h * 0.2; c.castShadow = true; t.add(c); }
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(.18, .22, 1, 6), tm); tr.position.y = .5; t.add(tr); t.position.set(x, 0, z); scene.add(t); } }
+// ---- 環境の密度：足跡・轍・ローター風の跡・土の見える所（canvas生成の薄いデカール）＋ヘリの汚れ ----
+{ const N = 2048, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const W = 60, px = v => (v / W + 0.5) * N;
+  for (let i = 0; i < 220; i++) { const x = (r() - .5) * W, z = (r() - .5) * W, rad = 0.6 + r() * 3.2; const gr = g.createRadialGradient(px(x), px(z), 0, px(x), px(z), rad / W * N); const dark = r() < .55; gr.addColorStop(0, dark ? 'rgba(18,24,38,.30)' : 'rgba(190,210,240,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(px(x), px(z), rad / W * N, 0, 7); g.fill(); }
+  for (let i = 0; i < 28; i++) { let x = (r() - .5) * 50, z = (r() - .5) * 50; const tx = (r() < .6 ? 1 : -9) + (r() - .5) * 4, tz = (r() < .6 ? 2.5 : -3) + (r() - .5) * 4, steps = 40; let side = 1;
+    for (let k = 0; k < steps; k++) { const dx = tx - x, dz = tz - z, L = Math.hypot(dx, dz) || 1; x += dx / L * .55 + (r() - .5) * .08; z += dz / L * .55 + (r() - .5) * .08; side = -side;
+      const ox = -dz / L * .14 * side, oz = dx / L * .14 * side; g.save(); g.translate(px(x + ox), px(z + oz)); g.rotate(Math.atan2(dz, dx)); g.fillStyle = 'rgba(14,20,34,.55)'; g.beginPath(); g.ellipse(0, 0, .17 / W * N, .08 / W * N, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(200,220,255,.18)'; g.beginPath(); g.ellipse(-.02 / W * N, -.05 / W * N, .15 / W * N, .035 / W * N, 0, 0, 7); g.fill(); g.restore(); if (L < 1.2) break; } }
+  for (let i = 0; i < 60; i++) { const a = r() * 6.283, d0 = 2 + r() * 2, d1 = d0 + 2 + r() * 5; g.strokeStyle = 'rgba(190,210,245,.05)'; g.lineWidth = 2 + r() * 3; g.beginPath(); g.moveTo(px(.5 + Math.cos(a) * d0), px(2.5 + Math.sin(a) * d0)); g.lineTo(px(.5 + Math.cos(a) * d1), px(2.5 + Math.sin(a) * d1)); g.stroke(); }   // ローターの風で吹き払った筋
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  const dec = new THREE.Mesh(new THREE.PlaneGeometry(W, W), new THREE.MeshStandardMaterial({ map: tx, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); dec.rotation.x = -Math.PI / 2; dec.position.y = 0.01; dec.receiveShadow = true; scene.add(dec); }
+heli.traverse(o => { if (!o.isMesh || !o.material || !o.material.map || !o.material.map.image) return;
+  const m = o.material, im = m.map.image, c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 1024, 1024); let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 160; i++) { const x = r() * 1024, y = r() * 1024, rad = 8 + r() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(30,24,16,${.10 + r() * .14})`); gr.addColorStop(1, 'rgba(30,24,16,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  for (let i = 0; i < 180; i++) { const x = r() * 1024, y = r() * 1024, L = 20 + r() * 90, gr = g.createLinearGradient(x, y, x, y + L); gr.addColorStop(0, `rgba(25,20,14,${.18 + r() * .12})`); gr.addColorStop(1, 'rgba(25,20,14,0)'); g.fillStyle = gr; g.fillRect(x, y, 1 + r() * 2.5, L); }
+  const t2 = new THREE.CanvasTexture(c); t2.colorSpace = m.map.colorSpace; t2.flipY = m.map.flipY; t2.channel = m.map.channel; t2.anisotropy = 8; t2.wrapS = m.map.wrapS; t2.wrapT = m.map.wrapT; m.map = t2; m.roughness = Math.max(m.roughness ?? .5, .7); m.needsUpdate = true; });
 // カメラ（ゲーム視点：見下ろし42度）
 const ELEV = THREE.MathUtils.degToRad(42), AZ = THREE.MathUtils.degToRad(18), DIST = parseFloat(P.get('dist') || '40');
 const target = new THREE.Vector3(0.5, 0.7, 2.5);
@@ -44,18 +59,18 @@ const cam = new THREE.PerspectiveCamera(parseFloat(P.get('fov') || '30'), innerW
 cam.position.set(target.x + Math.sin(AZ) * Math.cos(ELEV) * DIST, target.y + Math.sin(ELEV) * DIST, target.z + Math.cos(AZ) * Math.cos(ELEV) * DIST); cam.lookAt(target);
 const camRight = new THREE.Vector3(Math.cos(AZ), 0, -Math.sin(AZ));
 // 人物の板
-const sheetN = await TL.loadAsync('./models/enemy_muse_walk_right_n.png'); sheetN.anisotropy = 8;
-const sheet = await TL.loadAsync('./models/enemy_muse_walk_right.png'); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8;
-const CELLW = 322, CELLH = 322, FOOT_Y = 239, CHAR_H = 190, HUMAN = 1.8;
+const sheetN = await TL.loadAsync('./models/enemy_night_walk6_n.png'); sheetN.anisotropy = 8;
+const sheet = await TL.loadAsync('./models/enemy_night_walk6.png'); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8;
+const NF = 6, CELLW = 1024, CELLH = 1024, FOOT_Y = 760, CHAR_H = 602, HUMAN = 1.8;   // 夜色調版6コマ（元1024px）
 const QS = HUMAN * CELLW / CHAR_H;                 // 板の1辺（人の背丈が1.8mになる大きさ）
 const quadG = new THREE.PlaneGeometry(QS, QS); quadG.translate(0, QS * (0.5 - (CELLH - FOOT_Y) / CELLH), 0);   // 足元が原点
 const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.55, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 const sprites = [];
 for (let i = 0; i < NSPR; i++) {
-  const t = sheet.clone(); t.needsUpdate = true; t.repeat.set(1 / 8, 1);
-  const tn = sheetN.clone(); tn.needsUpdate = true; tn.repeat.set(1 / 8, 1);
-  const matBasic = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, fog: false, color: 0x7d8fb8, side: THREE.DoubleSide });
-  const matLit = new THREE.MeshStandardMaterial({ map: t, normalMap: P.has('nn') ? null : tn, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: parseFloat(P.get('em') || '0.45'), normalScale: new THREE.Vector2(1.2, 1.2), transparent: true, alphaTest: 0.3, color: 0x9aa6c4, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  const t = sheet.clone(); t.needsUpdate = true; t.repeat.set(1 / NF, 1);
+  const tn = sheetN.clone(); tn.needsUpdate = true; tn.repeat.set(1 / NF, 1);
+  const matBasic = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, fog: false, color: 0xc4d0ea, side: THREE.DoubleSide });
+  const matLit = new THREE.MeshStandardMaterial({ map: t, normalMap: P.has('nn') ? null : tn, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: parseFloat(P.get('em') || '0.6'), normalScale: new THREE.Vector2(1.2, 1.2), transparent: true, alphaTest: 0.3, color: 0xd0d8ee, roughness: 1, metalness: 0, side: THREE.DoubleSide });
   matLit.shadowSide = THREE.DoubleSide;
   const mesh = new THREE.Mesh(quadG, matBasic); mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.3 });
   const grp = new THREE.Group(); grp.add(mesh);
@@ -75,7 +90,7 @@ function place(stage, time) {
     s.grp.rotation.y = Math.atan2(cam.position.x - x, cam.position.z - z); s.grp.rotation.x = -lean;
     s.blob.position.set(x, 0.02, z); s.blob.visible = stage >= 1;
     s.blob.rotation.z = -s.grp.rotation.y;
-    const off = (Math.floor((time + s.ph) * 8) % 8) / 8; s.t.offset.set(off, 0); s.tn.offset.set(off, 0);
+    const off = (Math.floor((time + s.ph) * 8) % NF) / NF; s.t.offset.set(off, 0); s.tn.offset.set(off, 0);
     s.mesh.material = stage >= 2 ? s.matLit : s.matBasic; s.mesh.castShadow = stage >= 2;
   }
 }
