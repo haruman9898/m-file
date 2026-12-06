@@ -1,0 +1,92 @@
+// HD-2D判定テスト：夜の雪原。?stage=0..4（左=その段階まで入れた「あり」、右=素=段階0）&still=1 &split=0（分割しない）
+// 段階1=人物の板（縦の傾きは見下ろし角の半分）＋足元の丸影
+import * as THREE from 'three';
+import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
+const P = new URLSearchParams(window.__QS ?? location.search);
+const STAGE = parseInt(P.get('stage') ?? '1');
+const SPLIT = P.get('split') !== '0';
+const STILL = (P.has('still') || navigator.webdriver) && !P.has('live');
+const NSPR = parseInt(P.get('n') ?? '7');
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, parseFloat(P.get('dpr') || '2'))); renderer.setSize(innerWidth, innerHeight, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.5; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.autoClear = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070d18); scene.fog = new THREE.FogExp2(0x0a1424, 0.012);
+scene.add(new THREE.HemisphereLight(0x5a7aaa, 0x10141c, 1.2));
+const moon = new THREE.DirectionalLight(0x86a8e0, 3.2); moon.position.set(-14, 20, 8); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+Object.assign(moon.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 5, far: 60 }); moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.04; scene.add(moon);
+const TL = new THREE.TextureLoader(), GL = new GLTFLoader();
+const tex = (f, srgb) => { const t = TL.load('./textures/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 26); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ map: tex('snow_02_Diffuse.jpg', true), normalMap: tex('snow_02_nor_gl.jpg'), roughnessMap: tex('snow_02_Rough.jpg'), color: 0x9fb2d0, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+// ヘリ
+const heli = (await GL.loadAsync('./models/heli_v11_lite.glb')).scene;
+heli.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) o.material.metalness = Math.min(o.material.metalness ?? 0, 0.6); } });
+heli.rotation.y = -0.55; scene.add(heli);
+const rotor = heli.getObjectByName('rotor_main'), tail = heli.getObjectByName('rotor_tail');
+const spot = new THREE.SpotLight(0xffe9c4, 2600, 80, 0.28, 0.6, 1.5); spot.position.set(2.8, 1.2, 0.3); spot.target.position.set(22, -3, 7); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); heli.add(spot, spot.target);
+// 小屋（既存GLB。灯り付き）
+const hut = (await GL.loadAsync('./models/hut.glb')).scene;
+hut.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) o.material.metalness = 0; } });
+hut.position.set(-13, 0, -5); hut.rotation.y = 0.5; scene.add(hut);
+for (const [x, y, z, k] of [[-1.35, 1.6, 3.2, 1], [1.4, 1.6, -3.2, .8]]) { const l = new THREE.PointLight(0xff8a35, 26 * k, 12, 2); l.position.copy(hut.localToWorld(new THREE.Vector3(x, y, z))); scene.add(l); }
+// 木（暗い背景用の円錐）
+{ const cm = new THREE.MeshStandardMaterial({ color: 0x14241f, roughness: 1 }), tm = new THREE.MeshStandardMaterial({ color: 0x2a1d14 }); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { const a = r() * Math.PI * 2, d = 22 + r() * 22, x = Math.cos(a) * d, z = Math.sin(a) * d - 6, h = 5 + r() * 5;
+    const t = new THREE.Group(); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.9 - k * 0.45, h * 0.5, 7), cm); c.position.y = h * 0.28 + k * h * 0.2; c.castShadow = true; t.add(c); }
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(.18, .22, 1, 6), tm); tr.position.y = .5; t.add(tr); t.position.set(x, 0, z); scene.add(t); } }
+// カメラ（ゲーム視点：見下ろし42度）
+const ELEV = THREE.MathUtils.degToRad(42), AZ = THREE.MathUtils.degToRad(18), DIST = parseFloat(P.get('dist') || '40');
+const target = new THREE.Vector3(0.5, 0.7, 2.5);
+const cam = new THREE.PerspectiveCamera(parseFloat(P.get('fov') || '30'), innerWidth / innerHeight, 0.5, 200);
+cam.position.set(target.x + Math.sin(AZ) * Math.cos(ELEV) * DIST, target.y + Math.sin(ELEV) * DIST, target.z + Math.cos(AZ) * Math.cos(ELEV) * DIST); cam.lookAt(target);
+const camRight = new THREE.Vector3(Math.cos(AZ), 0, -Math.sin(AZ));
+// 人物の板
+const sheet = await TL.loadAsync('./models/enemy_muse_walk_right.png'); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8;
+const CELLW = 322, CELLH = 322, FOOT_Y = 239, CHAR_H = 190, HUMAN = 1.8;
+const QS = HUMAN * CELLW / CHAR_H;                 // 板の1辺（人の背丈が1.8mになる大きさ）
+const quadG = new THREE.PlaneGeometry(QS, QS); quadG.translate(0, QS * (0.5 - (CELLH - FOOT_Y) / CELLH), 0);   // 足元が原点
+const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.55, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const sprites = [];
+for (let i = 0; i < NSPR; i++) {
+  const t = sheet.clone(); t.needsUpdate = true; t.repeat.set(1 / 8, 1);
+  const mesh = new THREE.Mesh(quadG, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, fog: false, color: 0x7d8fb8, side: THREE.DoubleSide }));
+  const grp = new THREE.Group(); grp.add(mesh);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02;
+  scene.add(grp, blob);
+  const a = i / NSPR * Math.PI * 2, rad = 6 + (i % 3) * 3;
+  sprites.push({ grp, blob, t, base: new THREE.Vector3(Math.cos(a) * rad + 0.5, 0, Math.sin(a) * rad + 2.5), ph: i * 0.37, sp: 1.1 + (i % 4) * 0.12 });
+}
+const lt = document.getElementById('tl'), rt = document.getElementById('tr'), st = document.getElementById('st');
+const NAMES = ['素', '1 板の傾き＋丸影', '2 影・法線', '3 霧・ぼかし', '4 光の筋・雪'];
+function place(stage, time) {
+  const lean = stage >= 1 ? ELEV / 2 : ELEV;       // 素=見下ろし角ぶん全部傾く（寝て見える）／段階1=半分
+  for (const s of sprites) {
+    const u = ((time * s.sp + s.ph * 3) % 8) - 4;   // 画面の右へ歩き、端で戻る
+    const x = s.base.x + camRight.x * u, z = s.base.z + camRight.z * u;
+    s.grp.position.set(x, 0, z); s.grp.rotation.order = 'YXZ';
+    s.grp.rotation.y = Math.atan2(cam.position.x - x, cam.position.z - z); s.grp.rotation.x = -lean;
+    s.blob.position.set(x, 0.02, z); s.blob.visible = stage >= 1;
+    s.blob.rotation.z = -s.grp.rotation.y;
+    s.t.offset.set((Math.floor((time + s.ph) * 8) % 8) / 8, 0);
+  }
+}
+let T0 = performance.now(), frames = 0, fpsT = T0, fps = 0;
+function draw(time) {
+  if (rotor) rotor.rotation.y = time * 25; if (tail) tail.rotation.z = time * 30;
+  const W = innerWidth, H = innerHeight, dpr = renderer.getPixelRatio();
+  renderer.setScissorTest(true);
+  const parts = SPLIT ? [[0, W / 2, STAGE], [W / 2, W / 2, 0]] : [[0, W, STAGE]];
+  for (const [x, w, stg] of parts) {
+    place(stg, time); renderer.setViewport(x, 0, w, H); renderer.setScissor(x, 0, w, H);
+    cam.aspect = w / H; cam.updateProjectionMatrix(); renderer.render(scene, cam);
+  }
+  renderer.setScissorTest(false);
+}
+lt.textContent = SPLIT ? `あり：${NAMES[STAGE]}` : NAMES[STAGE]; rt.textContent = SPLIT ? '素' : ''; rt.style.display = SPLIT ? '' : 'none'; document.getElementById('div').style.display = SPLIT ? '' : 'none';
+document.getElementById('lg').textContent = '夜の雪原 / 右向き歩行の絵を板に貼って歩かせている（左右比較）';
+addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight, false));
+if (STILL) { draw(parseFloat(P.get('t') || '1.3')); draw(parseFloat(P.get('t') || '1.3')); window.__stats = { calls: renderer.info.render.calls }; window.__ready = true; }
+else (function loop() { const now = performance.now(); draw((now - T0) / 1000); frames++; if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; st.textContent = `${fps.toFixed(0)} fps`; } requestAnimationFrame(loop); })();
