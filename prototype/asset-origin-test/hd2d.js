@@ -44,6 +44,7 @@ const cam = new THREE.PerspectiveCamera(parseFloat(P.get('fov') || '30'), innerW
 cam.position.set(target.x + Math.sin(AZ) * Math.cos(ELEV) * DIST, target.y + Math.sin(ELEV) * DIST, target.z + Math.cos(AZ) * Math.cos(ELEV) * DIST); cam.lookAt(target);
 const camRight = new THREE.Vector3(Math.cos(AZ), 0, -Math.sin(AZ));
 // 人物の板
+const sheetN = await TL.loadAsync('./models/enemy_muse_walk_right_n.png'); sheetN.anisotropy = 8;
 const sheet = await TL.loadAsync('./models/enemy_muse_walk_right.png'); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8;
 const CELLW = 322, CELLH = 322, FOOT_Y = 239, CHAR_H = 190, HUMAN = 1.8;
 const QS = HUMAN * CELLW / CHAR_H;                 // 板の1辺（人の背丈が1.8mになる大きさ）
@@ -52,12 +53,16 @@ const blobTex = (() => { const c = document.createElement('canvas'); c.width = c
 const sprites = [];
 for (let i = 0; i < NSPR; i++) {
   const t = sheet.clone(); t.needsUpdate = true; t.repeat.set(1 / 8, 1);
-  const mesh = new THREE.Mesh(quadG, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, fog: false, color: 0x7d8fb8, side: THREE.DoubleSide }));
+  const tn = sheetN.clone(); tn.needsUpdate = true; tn.repeat.set(1 / 8, 1);
+  const matBasic = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, fog: false, color: 0x7d8fb8, side: THREE.DoubleSide });
+  const matLit = new THREE.MeshStandardMaterial({ map: t, normalMap: P.has('nn') ? null : tn, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: parseFloat(P.get('em') || '0.45'), normalScale: new THREE.Vector2(1.2, 1.2), transparent: true, alphaTest: 0.3, color: 0x9aa6c4, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  matLit.shadowSide = THREE.DoubleSide;
+  const mesh = new THREE.Mesh(quadG, matBasic); mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.3 });
   const grp = new THREE.Group(); grp.add(mesh);
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02;
   scene.add(grp, blob);
   const a = i / NSPR * Math.PI * 2, rad = 6 + (i % 3) * 3;
-  sprites.push({ grp, blob, t, base: new THREE.Vector3(Math.cos(a) * rad + 0.5, 0, Math.sin(a) * rad + 2.5), ph: i * 0.37, sp: 1.1 + (i % 4) * 0.12 });
+  sprites.push({ grp, blob, t, tn, mesh, matBasic, matLit, base: new THREE.Vector3(Math.cos(a) * rad + 0.5, 0, Math.sin(a) * rad + 2.5), ph: i * 0.37, sp: 1.1 + (i % 4) * 0.12 });
 }
 const lt = document.getElementById('tl'), rt = document.getElementById('tr'), st = document.getElementById('st');
 const NAMES = ['素', '1 板の傾き＋丸影', '2 影・法線', '3 霧・ぼかし', '4 光の筋・雪'];
@@ -70,7 +75,8 @@ function place(stage, time) {
     s.grp.rotation.y = Math.atan2(cam.position.x - x, cam.position.z - z); s.grp.rotation.x = -lean;
     s.blob.position.set(x, 0.02, z); s.blob.visible = stage >= 1;
     s.blob.rotation.z = -s.grp.rotation.y;
-    s.t.offset.set((Math.floor((time + s.ph) * 8) % 8) / 8, 0);
+    const off = (Math.floor((time + s.ph) * 8) % 8) / 8; s.t.offset.set(off, 0); s.tn.offset.set(off, 0);
+    s.mesh.material = stage >= 2 ? s.matLit : s.matBasic; s.mesh.castShadow = stage >= 2;
   }
 }
 let T0 = performance.now(), frames = 0, fpsT = T0, fps = 0;
