@@ -42,8 +42,38 @@ const heliN = new THREE.Group(), hutN = new THREE.Group();
   const b = new THREE.Box3().setFromObject(heliN), c = b.getCenter(new THREE.Vector3()); g.position.set(-c.x, -b.min.y, -c.z);
   heliN.rotation.y = -0.55; const spotN = new THREE.SpotLight(0xffe9c4, parseFloat(P.get('spi') || '650'), 80, 0.28, 0.6, 1.5); spotN.position.set(oldHeliLen * 0.25, 1.1, 0.3); spotN.target.position.set(22, -3, 7); spotN.castShadow = false; spotN.shadow.mapSize.set(1024, 1024); heliN.add(spotN, spotN.target); }
 { const g = (await GL.loadAsync('./models/hut_trellis.glb')).scene; g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) { o.material.metalness = 0; o.material.roughness = Math.max(o.material.roughness ?? .8, .8); } } });
-  const sz = sizeOf(g); g.scale.setScalar(oldHutW / Math.max(sz.x, sz.z)); hutN.add(g); scene.add(hutN); hutN.updateMatrixWorld(true);
+  const sz = sizeOf(g); g.scale.setScalar(oldHutW / Math.max(sz.x, sz.z) * parseFloat(P.get('hts') || '0.62')); hutN.add(g); scene.add(hutN); hutN.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(hutN), c = b.getCenter(new THREE.Vector3()); g.position.set(-c.x, -b.min.y, -c.z); hutN.position.set(-13, 0, -5); hutN.rotation.y = 0.5; }
+// ---- 新ヘリにローターを移植（旧ヘリの main rotor を複製し、新ヘリのマスト先端＝一番高い頂点に付ける）----
+let rotorN = null;
+{ const rm = heli.getObjectByName('rotor_main'); if (rm) { rotorN = rm.clone(true); let top = null; heliN.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(heliN.matrixWorld).invert(), v = new THREE.Vector3();
+    heliN.traverse(o => { if (!o.isMesh) return; const pos = o.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); if (Math.abs(v.x) < oldHeliLen * parseFloat(P.get('mw') || '0.12') && (!top || v.y > top.y)) top = v.clone(); } });
+    rotorN.position.copy(top).add(new THREE.Vector3(0, parseFloat(P.get('rdy') || '0.0'), 0)); rotorN.scale.multiplyScalar(parseFloat(P.get('rs') || '0.6')); heliN.add(rotorN); } }
+// ---- 段階4：サーチライトの光の筋（二重の円錐）と舞う雪 ----
+const shafts = [];
+const coneMat = (c, aMul, edgePow, L, baseFade) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+  uniforms: { c: { value: new THREE.Color(c) }, L: { value: L }, t: { value: 0 }, aMul: { value: aMul }, ep: { value: edgePow }, bf: { value: baseFade } },
+  vertexShader: 'varying float vT; varying vec3 vN; varying vec3 vV; varying vec3 vW; uniform float L; void main(){ vT=-position.y/L; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*mv; }',
+  fragmentShader: `varying float vT; varying vec3 vN; varying vec3 vV; varying vec3 vW; uniform vec3 c; uniform float t,aMul,ep,bf;
+    float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+      return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y), mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    void main(){ float e=pow(abs(dot(vN,vV)),ep);
+      vec3 q=vW*.28+vec3(t*.35,-t*.15,t*.25); float d=.5*n(q)+.3*n(q*2.1+7.)+.2*n(q*4.3+3.);
+      float tail=bf>0.?(1.-smoothstep(1.-bf,1.,vT)):pow(1.-vT,1.6);
+      float a=pow(1.-vT,1.2)*tail*smoothstep(0.,.08,vT)*e*(.25+1.15*d)*aMul; gl_FragColor=vec4(c,a); }` });
+{ const L = 34, Rr = Math.tan(0.28) * L, sl = new THREE.Vector3(2.8, 1.2, 0.3), dir = new THREE.Vector3(22, -3, 7).sub(sl).normalize();
+  for (const [g, pos] of [[heli, sl], [heliN, new THREE.Vector3(oldHeliLen * 0.25, 1.1, 0.3)]]) for (const [sc, m] of [[0.78, coneMat(0xffe2b0, 0.28, 1.5, L, 0.35)], [1.12, coneMat(0xffd9a0, 0.09, 0.9, L, 0.5)]]) {
+    const cg = new THREE.ConeGeometry(Rr * sc, L, 40, 1, true); cg.translate(0, -L / 2, 0); const mesh = new THREE.Mesh(cg, m); mesh.position.copy(pos); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); g.add(mesh); shafts.push(mesh); } }
+// 舞う雪：頂点シェーダーで落下・横風・揺れを計算（毎フレームのJS計算なし）
+const SNOWN = parseInt(P.get('snow') ?? '2200'), snowG = new THREE.BufferGeometry(), sp0 = new Float32Array(SNOWN * 3), sph = new Float32Array(SNOWN);
+for (let i = 0; i < SNOWN; i++) { sp0[i * 3] = (Math.random() - .5) * 46; sp0[i * 3 + 1] = Math.random() * 16; sp0[i * 3 + 2] = (Math.random() - .5) * 46 + 2; sph[i] = Math.random(); }
+snowG.setAttribute('position', new THREE.BufferAttribute(sp0, 3)); snowG.setAttribute('ph', new THREE.BufferAttribute(sph, 1));
+const snowM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { time: { value: 0 }, scale: { value: innerHeight * renderer.getPixelRatio() / 2 } },
+  vertexShader: 'attribute float ph; uniform float time,scale; varying float vA; void main(){ vec3 p=position; float fall=mod(p.y-time*(0.9+ph*0.8),16.); p.y=fall; p.x+=sin(time*.7+ph*40.)*.6+time*.5; p.z+=cos(time*.5+ph*30.)*.5; p.x=mod(p.x+23.,46.)-23.; vec4 mv=viewMatrix*modelMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=scale*(.03+ph*.03)/-mv.z*8.; vA=smoothstep(0.,1.,fall)*(.35+ph*.5); }',
+  fragmentShader: 'varying float vA; void main(){ vec2 q=gl_PointCoord-.5; float d=1.-smoothstep(.0,.5,length(q)); gl_FragColor=vec4(vec3(.75,.85,1.)*d*vA,d*vA); }' });
+const snow = new THREE.Points(snowG, snowM); snow.frustumCulled = false; scene.add(snow);
 heliN.visible = hutN.visible = false;
 // 木（暗い背景用の円錐）
 { const cm = new THREE.MeshStandardMaterial({ color: 0x14241f, roughness: 1 }), tm = new THREE.MeshStandardMaterial({ color: 0x2a1d14 }); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -68,6 +98,7 @@ heli.traverse(o => { if (!o.isMesh || !o.material || !o.material.map || !o.mater
 // カメラ（ゲーム視点）。cfg=現行(遠景・見下ろし42度)／近景(寄って見下ろしを浅く)。
 const AZ = THREE.MathUtils.degToRad(18);
 const CAMS = { far: { dist: parseFloat(P.get('dist') || '40'), elev: THREE.MathUtils.degToRad(42), tgt: new THREE.Vector3(0.5, 0.7, 2.5) },
+               hut: { dist: 17, elev: THREE.MathUtils.degToRad(28), tgt: new THREE.Vector3(-13, 1.6, -4.5) },
                near: { dist: parseFloat(P.get('ndist') || '29'), elev: THREE.MathUtils.degToRad(parseFloat(P.get('nelev') || '33')), tgt: new THREE.Vector3(0.6, 0.9, 3.0) } };
 const cam = new THREE.PerspectiveCamera(parseFloat(P.get('fov') || '30'), innerWidth / innerHeight, 0.5, 200);
 function setCam(c) { cam.position.set(c.tgt.x + Math.sin(AZ) * Math.cos(c.elev) * c.dist, c.tgt.y + Math.sin(c.elev) * c.dist, c.tgt.z + Math.cos(AZ) * Math.cos(c.elev) * c.dist); cam.lookAt(c.tgt); }
@@ -111,6 +142,7 @@ const DIRQ = Math.PI / 4;
 function place(cfg, time) {
   const stage = cfg.stage, c = CAMS[cfg.cam], lean = stage >= 1 ? c.elev / 2 : c.elev;       // 素=見下ろし角ぶん全部傾く／段階1以降=半分
   setCam(c); const rate = cfg.rate, useB = cfg.walk === 'B';
+  shafts.forEach(m => m.visible = stage >= 4); snow.visible = stage >= 4;
   heli.visible = hut.visible = cfg.world !== 'new'; heliN.visible = hutN.visible = cfg.world === 'new';
   for (const s of sprites) {
     for (const k in s.v) { const v = s.v[k], on = (k == cfg.walk) && !(s.extra && !useB); v.grp.visible = on; if (!on) { v.mesh.castShadow = false; continue; }
@@ -169,12 +201,12 @@ function renderPost(x, w, H, time, cfg) {
 }
 const CFG = (o) => Object.assign({ stage: 3, cam: 'far', walk: 6, rate: 8, world: 'old' }, o);
 const BB = { cam: 'near', walk: 'B', rate: 15 };
-const PRESETS = { stage: () => [CFG({ stage: STAGE }), CFG({ stage: 0 })],
+const PRESETS = { s4: () => [CFG({ stage: 4, cam: 'near', walk: 'B', rate: 15, world: 'new' }), CFG({ stage: 3, cam: 'near', walk: 'B', rate: 15, world: 'new' })], hutcmp: () => [CFG({ cam: 'hut', walk: 'B', rate: 15, world: 'new' }), CFG({ cam: 'hut', walk: 'B', rate: 15 })], stage: () => [CFG({ stage: STAGE }), CFG({ stage: 0 })],
   near: () => [CFG({ cam: 'near' }), CFG()], walk8: () => [CFG({ walk: 8, rate: 12 }), CFG()], ab: () => [CFG(BB), CFG({ cam: 'near' })], heli: () => [CFG({ ...BB, world: 'new' }), CFG(BB)], all: () => [CFG({ ...BB, world: 'new' }), CFG({ cam: 'near' })], both: () => [CFG({ cam: 'near', walk: 8, rate: 12 }), CFG()] };
-const LABELS = { stage: () => [`あり：${NAMES[STAGE]}`, '素'], near: () => ['近景（寄って・見下ろし浅く）', '現行（段階3）'], walk8: () => ['歩き8コマ・12fps', '現行 6コマ・8fps'], ab: () => ['B方式（3Dを描いたスプライト 12コマ・5方向）', 'A方式（AIの絵 6コマ）'], heli: () => ['新ヘリ・新小屋（TRELLIS）', '従来のヘリ・小屋'], all: () => ['B方式＋新ヘリ・新小屋', 'A方式＋従来'], both: () => ['近景＋8コマ12fps', '現行（段階3）'] };
+const LABELS = { s4: () => ['段階4：光の筋＋舞う雪', '段階3'], hutcmp: () => ['新小屋（TRELLIS）', '従来の小屋'], stage: () => [`あり：${NAMES[STAGE]}`, '素'], near: () => ['近景（寄って・見下ろし浅く）', '現行（段階3）'], walk8: () => ['歩き8コマ・12fps', '現行 6コマ・8fps'], ab: () => ['B方式（3Dを描いたスプライト 12コマ・5方向）', 'A方式（AIの絵 6コマ）'], heli: () => ['新ヘリ・新小屋（TRELLIS）', '従来のヘリ・小屋'], all: () => ['B方式＋新ヘリ・新小屋', 'A方式＋従来'], both: () => ['近景＋8コマ12fps', '現行（段階3）'] };
 let MODE = P.get('mode') || 'stage';
 function draw(time) {
-  if (rotor) rotor.rotation.y = time * 25; if (tail) tail.rotation.z = time * 30;
+  if (rotor) rotor.rotation.y = time * 25; if (tail) tail.rotation.z = time * 30; if (rotorN) rotorN.rotation.y = time * 25; shafts.forEach(m => m.material.uniforms.t.value = time); snowM.uniforms.time.value = time;
   const W = innerWidth, H = innerHeight, cf = PRESETS[MODE]();
   const parts = SPLIT ? [[0, W / 2, cf[0]], [W / 2, W / 2, cf[1]]] : [[0, W, cf[0]]];
   for (const [x, w, cfg] of parts) {
@@ -191,7 +223,7 @@ const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;lef
 const btns = [];
 const mkB = (txt, fn) => { const a = document.createElement('button'); a.textContent = txt; a.onclick = () => { fn(); refresh(); }; a.style.cssText = 'background:#000b;color:#dff;border:1px solid #4a6a8a;border-radius:12px;padding:8px 13px;font:inherit'; ui.append(a); return a; };
 for (let i = 0; i <= 4; i++) btns.push(mkB(i === 0 ? '素' : '段階' + i, () => { STAGE = i; MODE = 'stage'; }));
-const mbtn = {}; for (const [m, t] of [['ab', 'A/B：人物'], ['heli', '新旧：ヘリ・小屋'], ['all', 'B+新ヘリ vs 従来'], ['near', '近景'], ['walk8', '8コマ'], ['both', '近景+8コマ']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
+const mbtn = {}; for (const [m, t] of [['ab', 'A/B：人物'], ['heli', '新旧：ヘリ・小屋'], ['all', 'B+新ヘリ vs 従来'], ['s4', '段階4 vs 3'], ['hutcmp', '小屋の近景'], ['near', '近景'], ['walk8', '8コマ'], ['both', '近景+8コマ']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
 const bsplit = mkB('', () => { SPLIT = !SPLIT; });
 const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; bsplit.textContent = SPLIT ? '全画面にする' : '左右比較にする'; setLabels(); };
 const bb = document.createElement('button'); bb.textContent = 'fps計測(8秒)'; bb.style.cssText = 'background:#7a3a1a;color:#fff;border:1px solid #c98;border-radius:12px;padding:6px 12px;font:inherit';
