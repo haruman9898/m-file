@@ -17,7 +17,8 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070d18); s
 scene.add(new THREE.HemisphereLight(0x5a7aaa, 0x10141c, 1.2));
 const moon = new THREE.DirectionalLight(0x86a8e0, 3.2); moon.position.set(-14, 20, 8); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
 Object.assign(moon.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 5, far: 60 }); moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.04; scene.add(moon);
-const TL = new THREE.TextureLoader(), GL = new GLTFLoader();
+const TL = new THREE.TextureLoader(), GLL = new GLTFLoader();
+const GL = { loadAsync: async (u) => { const b64 = (await import(u + '.js')).default, bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return GLL.parseAsync(buf.buffer, './models/'); } };   // 配布先でGLBを置けないため、JSに埋め込んだ版を読む
 const tex = (f, srgb) => { const t = TL.load('./textures/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 26); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ map: tex('snow_02_Diffuse.jpg', true), normalMap: tex('snow_02_nor_gl.jpg'), roughnessMap: tex('snow_02_Rough.jpg'), color: 0x9fb2d0, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
