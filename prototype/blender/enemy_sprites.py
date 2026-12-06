@@ -26,13 +26,14 @@ co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = c
 D = 10.0; e = math.radians(ELEV)
 co.location = (0, -D * math.cos(e), 0.9 + D * math.sin(e)); co.rotation_euler = (Vector((0, 0, 0.9)) - co.location).to_track_quat('-Z', 'Y').to_euler()
 NF, ND = 8, 8
+DIRS = [int(x) for x in os.environ.get('DIRS','0,1,2,3,4,5,6,7').split(',')]
 fr = [1 + k * 3 for k in range(NF)]
-for d in range(ND):
+for d in DIRS:
     rig.rotation_euler = (0, 0, -math.radians(45 * d))     # カメラを回す＝キャラがカメラから見て右へ向きを変える
     for k, f in enumerate(fr):
         sc.frame_set(f); sc.render.filepath = os.path.join(OUT, f'd{d}_f{k}.png'); bpy.ops.render.render(write_still=True)
 from PIL import Image
 sheet = Image.new('RGBA', (CELL * NF, CELL * ND))
-for d in range(ND):
+for d in DIRS:
     for k in range(NF): sheet.paste(Image.open(os.path.join(OUT, f'd{d}_f{k}.png')).convert('RGBA'), (k * CELL, d * CELL))
 sheet.save(os.path.join(OUT, 'sheet.png')); print('SHEET', sheet.size)
