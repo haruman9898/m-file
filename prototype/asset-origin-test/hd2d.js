@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
 const P = new URLSearchParams(window.__QS ?? location.search);
-const STAGE = parseInt(P.get('stage') ?? '1');
-const SPLIT = P.get('split') !== '0';
+let STAGE = parseInt(P.get('stage') ?? '3');
+let SPLIT = P.get('split') !== '0';
 const STILL = (P.has('still') || navigator.webdriver) && !P.has('live');
 const NSPR = parseInt(P.get('n') ?? '7');
 const canvas = document.getElementById('gl');
@@ -51,7 +51,7 @@ heli.traverse(o => { if (!o.isMesh || !o.material || !o.material.map || !o.mater
   const m = o.material, im = m.map.image, c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 1024, 1024); let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 160; i++) { const x = r() * 1024, y = r() * 1024, rad = 8 + r() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(30,24,16,${.10 + r() * .14})`); gr.addColorStop(1, 'rgba(30,24,16,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
   for (let i = 0; i < 180; i++) { const x = r() * 1024, y = r() * 1024, L = 20 + r() * 90, gr = g.createLinearGradient(x, y, x, y + L); gr.addColorStop(0, `rgba(25,20,14,${.18 + r() * .12})`); gr.addColorStop(1, 'rgba(25,20,14,0)'); g.fillStyle = gr; g.fillRect(x, y, 1 + r() * 2.5, L); }
-  const t2 = new THREE.CanvasTexture(c); t2.colorSpace = m.map.colorSpace; t2.flipY = m.map.flipY; t2.channel = m.map.channel; t2.anisotropy = 8; t2.wrapS = m.map.wrapS; t2.wrapT = m.map.wrapT; m.map = t2; m.roughness = Math.max(m.roughness ?? .5, .7); m.needsUpdate = true; });
+  const t2 = new THREE.CanvasTexture(c); t2.colorSpace = m.map.colorSpace; t2.flipY = m.map.flipY; t2.channel = m.map.channel; t2.anisotropy = 8; t2.wrapS = m.map.wrapS; t2.wrapT = m.map.wrapT; m.map = t2; m.roughness = Math.max(m.roughness ?? .5, .7); if (m.color) m.color.multiplyScalar(parseFloat(P.get('hb') || '0.72')); m.needsUpdate = true; });
 // カメラ（ゲーム視点：見下ろし42度）
 const ELEV = THREE.MathUtils.degToRad(42), AZ = THREE.MathUtils.degToRad(18), DIST = parseFloat(P.get('dist') || '40');
 const target = new THREE.Vector3(0.5, 0.7, 2.5);
@@ -95,19 +95,68 @@ function place(stage, time) {
   }
 }
 let T0 = performance.now(), frames = 0, fpsT = T0, fps = 0;
+// ---- 段階3：全画面の後処理（高さの霧・距離のぼかし・周辺減光・粒状感）----
+const rtT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 }); rtT.depthTexture = new THREE.DepthTexture(4, 4); rtT.depthTexture.type = THREE.UnsignedIntType;
+const post = new THREE.ShaderMaterial({
+  uniforms: { tC: { value: null }, tD: { value: null }, invP: { value: new THREE.Matrix4() }, camW: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() }, time: { value: 0 },
+    focus: { value: parseFloat(P.get('focus') || '40') }, blur: { value: parseFloat(P.get('blur') || '6') }, fogD: { value: parseFloat(P.get('fog') || '0.09') }, fogK: { value: 0.35 }, moonDir: { value: new THREE.Vector3(-14, 20, 8).normalize() },
+    vig: { value: parseFloat(P.get('vig') || '0.55') }, grain: { value: parseFloat(P.get('grain') || '0.14') } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D tC,tD; uniform mat4 invP,camW; uniform vec2 px; uniform float time,focus,blur,fogD,fogK,vig,grain; uniform vec3 moonDir;
+  vec3 wpos(vec2 uv,float d){ vec4 n=vec4(uv*2.-1.,d*2.-1.,1.); vec4 v=invP*n; v/=v.w; return (camW*v).xyz; }
+  float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+  float cocAt(vec2 uv){ float d=texture2D(tD,uv).x; if(d>=1.) return blur; vec3 w=wpos(uv,d); float L=length(w-camW[3].xyz); float t=(L-focus)/focus; return blur*clamp(t*t*6.,0.,1.); }   // 注視点（画面中央付近）から離れるほどぼける
+  void main(){
+    float d0=texture2D(tD,vUv).x; float coc=cocAt(vUv);
+    vec3 col=texture2D(tC,vUv).rgb; vec3 acc=col; float ws=1.;
+    for(int i=0;i<14;i++){ float a=float(i)*2.39996; float r=sqrt((float(i)+.5)/14.); vec2 o=vec2(cos(a),sin(a))*r*coc; vec2 uv=vUv+o*px; float cs=cocAt(uv); float w=(cs>=r*coc*.8)?1.:.12; acc+=texture2D(tC,uv).rgb*w; ws+=w; }
+    col=acc/ws;
+    vec3 P=wpos(vUv,d0); vec3 C=camW[3].xyz; vec3 dir=P-C; float L=length(dir); dir/=max(L,1e-3); if(d0>=1.) L=120.;
+    float y0=C.y, y1=C.y+dir.y*L; float dy=y1-y0; float k=fogK; float ex=abs(dy)<1e-3? exp(-k*y0) : (exp(-k*y0)-exp(-k*y1))/(k*dy);
+    float tau=fogD*L*ex; float f=1.-exp(-tau);
+    vec3 base=vec3(.05,.085,.15); vec3 moonC=vec3(.32,.43,.62); vec3 fc=mix(base,moonC,pow(max(dot(dir,moonDir),0.),3.)*.8);
+    col=mix(col,fc,clamp(f,0.,.85));
+    vec2 q=vUv-.5; q.x*=px.y/px.x; float v=1.-smoothstep(.28,.75,length(q))*vig; col*=v;
+    col*=1.+(hash(vUv/px*.37+fract(time)*91.)-.5)*grain;
+    gl_FragColor=vec4(max(col,0.),1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`, depthTest: false, depthWrite: false });
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); quad.frustumCulled = false;
+const pScene = new THREE.Scene(); pScene.add(quad); const pCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+function renderPost(x, w, H, time) {
+  const dpr = renderer.getPixelRatio(), wp = Math.round(w * dpr), hp = Math.round(H * dpr);
+  if (rtT.width !== wp || rtT.height !== hp) { rtT.setSize(wp, hp); rtT.depthTexture.image.width = wp; rtT.depthTexture.image.height = hp; }
+  renderer.setScissorTest(false); renderer.setRenderTarget(rtT); renderer.render(scene, cam); renderer.setRenderTarget(null);
+  post.uniforms.tC.value = rtT.texture; post.uniforms.tD.value = rtT.depthTexture; post.uniforms.invP.value.copy(cam.projectionMatrixInverse); post.uniforms.camW.value.copy(cam.matrixWorld);
+  post.uniforms.px.value.set(1 / wp, 1 / hp); post.uniforms.time.value = time;
+  renderer.setViewport(x, 0, w, H); renderer.setScissor(x, 0, w, H); renderer.setScissorTest(true); renderer.render(pScene, pCam);
+}
 function draw(time) {
   if (rotor) rotor.rotation.y = time * 25; if (tail) tail.rotation.z = time * 30;
-  const W = innerWidth, H = innerHeight, dpr = renderer.getPixelRatio();
-  renderer.setScissorTest(true);
+  const W = innerWidth, H = innerHeight;
   const parts = SPLIT ? [[0, W / 2, STAGE], [W / 2, W / 2, 0]] : [[0, W, STAGE]];
   for (const [x, w, stg] of parts) {
-    place(stg, time); renderer.setViewport(x, 0, w, H); renderer.setScissor(x, 0, w, H);
-    cam.aspect = w / H; cam.updateProjectionMatrix(); renderer.render(scene, cam);
+    place(stg, time); cam.aspect = w / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    if (stg >= 3) renderPost(x, w, H, time);
+    else { renderer.setViewport(x, 0, w, H); renderer.setScissor(x, 0, w, H); renderer.setScissorTest(true); renderer.render(scene, cam); }
   }
   renderer.setScissorTest(false);
 }
-lt.textContent = SPLIT ? `あり：${NAMES[STAGE]}` : NAMES[STAGE]; rt.textContent = SPLIT ? '素' : ''; rt.style.display = SPLIT ? '' : 'none'; document.getElementById('div').style.display = SPLIT ? '' : 'none';
+const setLabels = () => { lt.textContent = SPLIT ? `あり：${NAMES[STAGE]}` : NAMES[STAGE]; rt.textContent = '素'; rt.style.display = SPLIT ? '' : 'none'; document.getElementById('div').style.display = SPLIT ? '' : 'none'; };
+setLabels();
 document.getElementById('lg').textContent = '夜の雪原 / 右向き歩行の絵を板に貼って歩かせている（左右比較）';
+const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;left:8px;bottom:44px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;max-width:94vw';
+const btns = [];
+const mkB = (txt, fn) => { const a = document.createElement('button'); a.textContent = txt; a.onclick = () => { fn(); refresh(); }; a.style.cssText = 'background:#000b;color:#dff;border:1px solid #4a6a8a;border-radius:12px;padding:8px 13px;font:inherit'; ui.append(a); return a; };
+for (let i = 0; i <= 4; i++) btns.push(mkB(i === 0 ? '素' : '段階' + i, () => { STAGE = i; }));
+const bsplit = mkB('', () => { SPLIT = !SPLIT; });
+const refresh = () => { btns.forEach((b, i) => b.style.background = i === STAGE ? '#2a5a8a' : '#000b'); bsplit.textContent = SPLIT ? '全画面にする' : '左右比較にする'; setLabels(); };
+const bb = document.createElement('button'); bb.textContent = 'fps計測(8秒)'; bb.style.cssText = 'background:#7a3a1a;color:#fff;border:1px solid #c98;border-radius:12px;padding:6px 12px;font:inherit';
+bb.onclick = () => { bench = { t0: performance.now(), n: 0, worst: 0, last: performance.now(), ft: [] }; bb.textContent = '計測中…'; };
+ui.append(bb); refresh(); if (!STILL) document.body.append(ui);
+let bench = null;
 addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight, false));
 if (STILL) { draw(parseFloat(P.get('t') || '1.3')); draw(parseFloat(P.get('t') || '1.3')); window.__stats = { calls: renderer.info.render.calls }; window.__ready = true; }
-else (function loop() { const now = performance.now(); draw((now - T0) / 1000); frames++; if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; st.textContent = `${fps.toFixed(0)} fps`; } requestAnimationFrame(loop); })();
+else (function loop() { const now = performance.now(); draw((now - T0) / 1000); frames++;
+  if (bench) { const dt = now - bench.last; bench.last = now; bench.ft.push(dt); if (now - bench.t0 > 8000) { const f = bench.ft.slice(5).sort((a, b) => a - b), avg = f.reduce((a, b) => a + b, 0) / f.length, p99 = f[Math.floor(f.length * 0.99)]; const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); document.getElementById('lg').textContent = `【計測結果】段階${STAGE}${SPLIT ? '(左右比較=2回描画)' : ''} / 平均 ${(1000 / avg).toFixed(1)} fps / 最も遅い1% ${(1000 / p99).toFixed(1)} fps / 解像度 ${innerWidth}x${innerHeight} x${renderer.getPixelRatio()} / ${ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?'}`; bb.textContent = 'fps計測(8秒)'; bench = null; } } if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; st.textContent = `${fps.toFixed(0)} fps`; } requestAnimationFrame(loop); })();
