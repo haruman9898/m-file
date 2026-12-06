@@ -187,6 +187,20 @@ if (AFTER) {
     g.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (o.material && o.material.map) { o.material.metalness = 0; o.material.roughness = 0.85; } });
     g.position.set(SX + 4.4, groundH(SX + 4.4, SZ - 0.4), SZ - 0.4); g.rotation.y = -0.6; scene.add(g); g.updateMatrixWorld(true);
     window.__mix2 = new THREE.AnimationMixer(g); const clip = gl.animations[0]; if (clip) { const a = window.__mix2.clipAction(clip); a.play(); } }
+  // 2Dスプライト版（同じモデルを俯瞰42°・8方向×歩き8コマで焼いた絵）。3D版の隣に置いて比較
+  { const tex = await new THREE.TextureLoader().loadAsync('./models/enemy_sprite_sheet.png'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.repeat.set(1 / 8, 1 / 8);
+    const px = SX + 3.4, pz = SZ + 1.0, FY = -0.6, py = groundH(px, pz);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false, depthWrite: false, alphaTest: 0.02 });
+    const spr = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), mat); spr.position.set(px, py + 0.9, pz); spr.renderOrder = 5; scene.add(spr);
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.45, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(px, py + 0.03, pz); sh.scale.set(1, 0.7, 1); scene.add(sh);
+    window.__spr = (t) => {
+      spr.quaternion.copy(cam.quaternion);
+      const dx = px - cam.position.x, dz = pz - cam.position.z, L = Math.hypot(dx, dz) || 1;
+      const R = [-dz / L, dx / L], Tw = [-dx / L, -dz / L], F = [Math.sin(FY), Math.cos(FY)];
+      const phi = Math.atan2(F[0] * R[0] + F[1] * R[1], F[0] * Tw[0] + F[1] * Tw[1]);
+      const d = ((Math.round(phi / (Math.PI / 4)) % 8) + 8) % 8, f = Math.floor(t * 8) % 8;
+      tex.offset.set(f / 8, 1 - (d + 1) / 8);
+    }; }
 }
 // ---- 散らかり・生活感（AFTER のみ。10点以上）----
 const props = [];
@@ -234,7 +248,7 @@ if (AFTER) {
 
 // ---- カメラ ----
 const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.3, 300);
-const VIEWS = { test: [[3, 6.5, 26], [-3, 1.6, 0], 40], close: [[-4, 3.2, 17], [-7.5, 1.0, 5], 34], top: [[-25, 38, 30], [0, 0, 2], 24], hut: [[-22, 4.2, 12], [-14, 2.0, -4], 34], enemy: [[SX + 5.6, 1.9, SZ + 3.2], [SX + 4.4, 1.0, SZ - 0.4], 34], game: [[-12, 15, 23], [-4.4, 0.8, 8.5], 20], sold: [[-4.4, 2.4, 14.5], [-4.4, 1.0, 8.5], 26], cmp: [[-2.6, 2.1, 14.2], [-2.6, 1.0, 8.5], 34] };
+const VIEWS = { test: [[3, 6.5, 26], [-3, 1.6, 0], 40], close: [[-4, 3.2, 17], [-7.5, 1.0, 5], 34], top: [[-25, 38, 30], [0, 0, 2], 24], hut: [[-22, 4.2, 12], [-14, 2.0, -4], 34], spr: [[SX + 9.5, 11.2, SZ + 10.5], [SX + 3.9, 0.9, SZ + 0.3], 22], enemy: [[SX + 5.6, 1.9, SZ + 3.2], [SX + 4.4, 1.0, SZ - 0.4], 34], game: [[-12, 15, 23], [-4.4, 0.8, 8.5], 20], sold: [[-4.4, 2.4, 14.5], [-4.4, 1.0, 8.5], 26], cmp: [[-2.6, 2.1, 14.2], [-2.6, 1.0, 8.5], 34] };
 const V = VIEWS[VIEW] || VIEWS.test; cam.position.set(...V[0]); cam.lookAt(...V[1]); const BASE_FOV = V[2];
 const fit = () => { const a = innerWidth / innerHeight; cam.aspect = a; cam.fov = a < 16 / 9 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV) / 2) * (16 / 9) / a)) : BASE_FOV; cam.updateProjectionMatrix(); };
 fit();
@@ -301,13 +315,14 @@ const renderDepth = () => {
 const ui = document.getElementById('ui'), st = document.getElementById('st'), lg = document.getElementById('lg');
 const qs = (o) => { const p = new URLSearchParams(location.search); for (const k in o) { if (o[k] === null) p.delete(k); else p.set(k, o[k]); } return '?' + p.toString(); };
 ui.innerHTML = `<a href="${qs({ mode: 'before' })}" class="${AFTER ? '' : 'on'}">適用前</a><a href="${qs({ mode: 'after' })}" class="${AFTER ? 'on' : ''}">適用後</a>` +
-  ['test', 'close', 'game', 'sold', 'enemy', 'hut', 'top'].map(v => `<a href="${qs({ view: v })}" class="${VIEW === v ? 'on' : ''}">${v}</a>`).join('') + '<button id="dofb"></button>';
+  ['test', 'close', 'game', 'sold', 'enemy', 'spr', 'hut', 'top'].map(v => `<a href="${qs({ view: v })}" class="${VIEW === v ? 'on' : ''}">${v}</a>`).join('') + '<button id="dofb"></button>';
 const dofb = document.getElementById('dofb'); const upd = () => { dofb.textContent = '被写界深度 ' + (DOF ? 'ON' : 'OFF'); dofb.className = DOF ? 'on' : ''; dofPass.enabled = DOF; };
 dofb.onclick = () => { DOF = !DOF; upd(); }; upd();
 lg.textContent = AFTER ? '適用後：中央=新小屋(左奥) / 旧小屋(右奥)・兵士=左から 三面図テクスチャ版 / 新(単色) / 旧' : '適用前：現行シーン（旧小屋・旧兵士・手続き地面）';
 const info = renderer.info;
 if (window.__mix) window.__mix.setTime(0.25);
 if (window.__mix2) window.__mix2.setTime(0.25);
+if (window.__spr) window.__spr(0.25);
 if (STILL) { composer.render(); info.reset(); composer.render(); }
 window.__ready = true; window.__fpsRead = () => st.textContent; window.__stat = () => ({ tris: info.render.triangles, calls: info.render.calls, geo: info.memory.geometries, tex: info.memory.textures });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); dofRT.setSize(innerWidth * DPR, innerHeight * DPR); dofPass.uniforms.asp.value = innerWidth / innerHeight; fit(); });
@@ -317,6 +332,7 @@ const loop = (now) => {
   if (!STILL) { if (rotor) rotor.rotation.y = (T + t) * 25; if (tail) tail.rotation.z = (T + t) * 30; grade.uniforms.t.value = t; }
   if (window.__mix) window.__mix.setTime(STILL ? 0.25 : t);
   if (window.__mix2) window.__mix2.setTime(STILL ? 0.25 : t + 0.5);
+  if (window.__spr) window.__spr(STILL ? 0.25 : t);
   if (DOF) renderDepth();
   info.reset(); composer.render();
   acc += now - last; last = now; n++;
