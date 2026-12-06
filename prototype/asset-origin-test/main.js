@@ -207,6 +207,19 @@ if (AFTER) {
         const phi = Math.atan2(F[0] * R[0] + F[1] * R[1], F[0] * Tw[0] + F[1] * Tw[1]);
         const d = ((Math.round(phi / (Math.PI / 4)) % 8) + 8) % 8; t2.offset.set((d % 4) / 4, 1 - (Math.floor(d / 4) + 1) / 2);
       }; }
+    // Museが描いた歩き（右向き8コマ）。画面の右へ歩いて見せる
+    { const t3 = await new THREE.TextureLoader().loadAsync('./models/enemy_muse_walk_right.png'); t3.colorSpace = THREE.SRGBColorSpace; t3.anisotropy = 4; t3.repeat.set(1 / 8, 1);
+      const bx = SX + 3.0, bz = SZ + 2.4, SZ3 = 2.5;
+      const m3 = new THREE.MeshBasicMaterial({ map: t3, transparent: true, fog: false, depthWrite: false, alphaTest: 0.02, color: 0x93a4cc });
+      const w3 = new THREE.Mesh(new THREE.PlaneGeometry(SZ3, SZ3), m3); w3.renderOrder = 5; scene.add(w3);
+      const sh3 = new THREE.Mesh(new THREE.CircleGeometry(0.45, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false })); sh3.rotation.x = -Math.PI / 2; sh3.scale.set(1, 0.7, 1); scene.add(sh3);
+      window.__spr3 = (t) => {
+        w3.quaternion.copy(cam.quaternion); const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+        const dx = bx - cam.position.x, dz = bz - cam.position.z, L = Math.hypot(dx, dz) || 1, Rx = -dz / L, Rz = dx / L;
+        const u = ((t * 1.1) % 4) - 2, x = bx + Rx * u, z = bz + Rz * u, y = groundH(x, z);
+        w3.position.set(x, y, z).addScaledVector(up, 0.246 * SZ3); sh3.position.set(x, y + 0.03, z);
+        t3.offset.set((Math.floor(t * 8) % 8) / 8, 0);
+      }; }
     window.__spr = (t) => {
       spr.quaternion.copy(cam.quaternion);
       const dx = px - cam.position.x, dz = pz - cam.position.z, L = Math.hypot(dx, dz) || 1;
@@ -338,6 +351,7 @@ if (window.__mix) window.__mix.setTime(0.25);
 if (window.__mix2) window.__mix2.setTime(0.25);
 if (window.__spr) window.__spr(0.25);
 if (window.__spr2) window.__spr2();
+if (window.__spr3) window.__spr3(0.9);
 if (STILL) { composer.render(); info.reset(); composer.render(); }
 window.__ready = true; window.__fpsRead = () => st.textContent; window.__stat = () => ({ tris: info.render.triangles, calls: info.render.calls, geo: info.memory.geometries, tex: info.memory.textures });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); dofRT.setSize(innerWidth * DPR, innerHeight * DPR); dofPass.uniforms.asp.value = innerWidth / innerHeight; fit(); });
@@ -349,6 +363,7 @@ const loop = (now) => {
   if (window.__mix2) window.__mix2.setTime(STILL ? 0.25 : t + 0.5);
   if (window.__spr) window.__spr(STILL ? 0.25 : t);
   if (window.__spr2) window.__spr2();
+  if (window.__spr3) window.__spr3(STILL ? 0.9 : t);
   if (DOF) renderDepth();
   info.reset(); composer.render();
   acc += now - last; last = now; n++;
