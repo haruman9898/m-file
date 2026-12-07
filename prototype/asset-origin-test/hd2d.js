@@ -225,7 +225,7 @@ const BB = { cam: 'near', walk: 'B', rate: 15 };
 const PRESETS = { d3: () => [CFG({ cam: 'near', walk: 'M', world: 'new' }), CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new' })], d3far: () => [CFG({ cam: 'far', walk: 'M', world: 'new' }), CFG({ cam: 'far', walk: 'R', rate: 9.23, world: 'new' })], res: () => [CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new' }), CFG({ cam: 'near', walk: 'B', rate: 15, world: 'new' })], resfar: () => [CFG({ cam: 'far', walk: 'R', rate: 9.23, world: 'new' }), CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new', stage: 0 })], s4: () => [CFG({ stage: 4, cam: 'near', walk: 'B', rate: 15, world: 'new' }), CFG({ stage: 3, cam: 'near', walk: 'B', rate: 15, world: 'new' })], hutcmp: () => [CFG({ cam: 'hut', walk: 'B', rate: 15, world: 'new' }), CFG({ cam: 'hut', walk: 'B', rate: 15 })], stage: () => [CFG({ stage: STAGE }), CFG({ stage: 0 })],
   near: () => [CFG({ cam: 'near' }), CFG()], walk8: () => [CFG({ walk: 8, rate: 12 }), CFG()], ab: () => [CFG(BB), CFG({ cam: 'near' })], heli: () => [CFG({ ...BB, world: 'new' }), CFG(BB)], all: () => [CFG({ ...BB, world: 'new' }), CFG({ cam: 'near' })], both: () => [CFG({ cam: 'near', walk: 8, rate: 12 }), CFG()] };
 const LABELS = { d3: () => ['3Dモデルのまま（近景）', 'スプライト（近景）'], d3far: () => ['3Dモデルのまま（遠景）', 'スプライト（遠景）'], res: () => ['救助隊員（Mixamo歩き・近景）', '敵民兵 B方式（前回）'], resfar: () => ['救助隊員・遠景（段階3）', '救助隊員・素（段階0）'], s4: () => ['段階4：光の筋＋舞う雪', '段階3'], hutcmp: () => ['新小屋（TRELLIS）', '従来の小屋'], stage: () => [`あり：${NAMES[STAGE]}`, '素'], near: () => ['近景（寄って・見下ろし浅く）', '現行（段階3）'], walk8: () => ['歩き8コマ・12fps', '現行 6コマ・8fps'], ab: () => ['B方式（3Dを描いたスプライト 12コマ・5方向）', 'A方式（AIの絵 6コマ）'], heli: () => ['新ヘリ・新小屋（TRELLIS）', '従来のヘリ・小屋'], all: () => ['B方式＋新ヘリ・新小屋', 'A方式＋従来'], both: () => ['近景＋8コマ12fps', '現行（段階3）'] };
-let MODE = P.get('mode') || 'stage';
+let MODE = P.get('mode') || 'd3far';
 function draw(time) {
   if (rotor) rotor.rotation.y = time * 25; if (tail) tail.rotation.z = time * 30; if (rotorN) rotorN.rotation.y = time * 25; shafts.forEach(m => m.material.uniforms.t.value = time); snowM.uniforms.time.value = time;
   const W = innerWidth, H = innerHeight, cf = PRESETS[MODE]();
@@ -239,12 +239,11 @@ function draw(time) {
 }
 const setLabels = () => { const L = LABELS[MODE](); lt.textContent = SPLIT ? (MODE === 'stage' ? L[0] : '左：' + L[0]) : L[0]; rt.textContent = '右：' + L[1]; if (MODE === 'stage') rt.textContent = L[1]; rt.style.display = SPLIT ? '' : 'none'; document.getElementById('div').style.display = SPLIT ? '' : 'none'; };
 setLabels();
-document.getElementById('lg').textContent = '夜の雪原 / 右向き歩行の絵を板に貼って歩かせている（左右比較）';
+document.getElementById('lg').textContent = '夜の雪原：救助隊員を左は3Dのまま、右はスプライトで表示（同じ速さ・同じ向き）';
 const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;left:8px;bottom:44px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;max-width:94vw';
 const btns = [];
 const mkB = (txt, fn) => { const a = document.createElement('button'); a.textContent = txt; a.onclick = () => { fn(); refresh(); }; a.style.cssText = 'background:#000b;color:#dff;border:1px solid #4a6a8a;border-radius:12px;padding:8px 13px;font:inherit'; ui.append(a); return a; };
-for (let i = 0; i <= 4; i++) btns.push(mkB(i === 0 ? '素' : '段階' + i, () => { STAGE = i; MODE = 'stage'; }));
-const mbtn = {}; for (const [m, t] of [['d3', '3D vs スプライト(近)'], ['d3far', '3D vs スプライト(遠)'], ['res', '救助隊員(新)'], ['resfar', '救助隊員 遠景/素'], ['ab', 'A/B：人物'], ['heli', '新旧：ヘリ・小屋'], ['all', 'B+新ヘリ vs 従来'], ['s4', '段階4 vs 3'], ['hutcmp', '小屋の近景'], ['near', '近景'], ['walk8', '8コマ'], ['both', '近景+8コマ']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
+const mbtn = {}; for (const [m, t] of [['d3far', '3D vs スプライト（遠景）'], ['d3', '3D vs スプライト（近景）']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
 const bsplit = mkB('', () => { SPLIT = !SPLIT; });
 const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; bsplit.textContent = SPLIT ? '全画面にする' : '左右比較にする'; setLabels(); };
 const bb = document.createElement('button'); bb.textContent = 'fps計測(8秒)'; bb.style.cssText = 'background:#7a3a1a;color:#fff;border:1px solid #c98;border-radius:12px;padding:6px 12px;font:inherit';
