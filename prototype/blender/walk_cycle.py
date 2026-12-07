@@ -82,7 +82,7 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
         return P, basis3, loc
     def drot(yaw=0, pitch=0, roll=0): return R('Z', yaw) @ R('X', pitch) @ R('Y', roll)
     rad = math.radians; kfs = []
-    plant = {'L': [], 'R': []}
+    plant = {'L': [], 'R': []}; CLAMPS = []
     if mc:
         kl = (l1+l2)/mc['leg']                # 脚長比（足首・腰の変位に掛ける）
         def yaw_of(M): return math.atan2(M[1][0], M[0][0])
@@ -133,13 +133,24 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
             u = (t - off) % 1.0
             if mc:
                 A = rest_ank[sd] + Vector(fr['ank'+sd])*kl; footD = fr['foot'+sd]
-                if A.z > 0.04 or True: pass
+                # --- 足の接地補正: 接地中は 足の横傾き(roll)を消し、足裏(踵/つま先の付け根)の最低点が ちょうど地面(z=0)に来るよう
+                #     足首の高さを調整。遊脚は実測の浮き量(脚長比で縮尺)を保つ。 ---
+                fwd = footD@Vector((0, -1, 0)); sidev = footD@Vector((1, 0, 0))
+                yaw_f = math.atan2(-fwd.x, -fwd.y); pit_f = math.asin(max(-1, min(1, -fwd.z))); rol_f = math.asin(max(-1, min(1, sidev.z)))
+                wc_ = 1.0-smooth((fr['clr'+sd]-0.015)/0.045)           # 1=接地 0=遊脚
+                footD = R('Z', yaw_f) @ R('X', pit_f) @ R('Y', rol_f*(1-wc_))
+                Mf = footD@rest4['foot'+sd].to_3x3()
+                hz = (Mf@Vector((0, 0, 0)) ).z
+                # 足首ローカル(足の立ち姿基準)で 踵(0,+heelb,-ank0) と つま先の付け根(0,-ballf,-ank0) の高さ
+                hp = (footD@Vector((0, heelb, -rest_ank[sd].z))).z; bp = (footD@Vector((0, -ballf, -rest_ank[sd].z))).z
+                A.z = max(0.0, fr['clr'+sd])*kl - min(hp, bp)
             else:
                 ay, az, pit = ankle(u); A = Vector((sx*fx, ay, az)); footD = R('X', pit)
             tb = 'thigh'+sd; sb = 'shin'+sd; fb = 'foot'+sd
             base_t = P['hips'] @ rest4['hips'].inverted() @ rest4[tb]; Hh = base_t.translation
             v = A-Hh; dist = v.length; u_ = v/dist; reach = l1+l2
-            if dist > reach*0.999: dist = reach*0.999; A = Hh+u_*dist; v = A-Hh
+            if dist > reach*0.999:
+                dist = reach*0.999; A = Hh+u_*dist; v = A-Hh; CLAMPS.append((f, sd))
             a = (l1*l1-l2*l2+dist*dist)/(2*dist); h = math.sqrt(max(l1*l1-a*a, 1e-9))
             pole = Vector((sx*0.25, -1.0, 0.0)); perp = pole-u_*pole.dot(u_); perp.normalize()
             K = Hh+u_*a+perp*h
@@ -157,7 +168,7 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
             if 'rest' not in e: e['rest'] = tuple(e.location)
             rp = Vector(e['rest']); gl.append((e, P['gun' if HAS_GUN else 'chest'] @ rest4['gun' if HAS_GUN else 'chest'].inverted() @ rp))
         # --- キーフレーム ---
-        for n in ('hips', 'spine', 'chest', 'neck', 'head') + (('gun',) if HAS_GUN else ()) + ('thighR', 'shinL', 'shinR', 'footL', 'footR'):
+        for n in ('hips', 'spine', 'chest', 'neck', 'head') + (('gun',) if HAS_GUN else ()) + ('thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'):
             b = pb[n]
             prev = b.rotation_euler.copy()
             b.rotation_euler = B3[n].to_euler('XYZ', prev)
@@ -170,6 +181,7 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
     if arm.animation_data and arm.animation_data.action: arm.animation_data.action.name = action_name
     # 診断: 足首の届き具合・接地中の足首の流れ速度（= D / duty時間 に一致すべき）
     mx = max(max(e[1], e[2]) for e in kfs)
+    print('IK clamped frames:', CLAMPS)
     if mc:   # 接地中の足首が後ろへ流れる速さ = 地面の相対速度
         dy = []; dts = 0
         for sd in 'LR':

@@ -33,5 +33,5 @@ co.rotation_euler=(look-co.location).to_track_quat('-Z','Y').to_euler()
 total=N*LOOPS
 for i in range(total):
     f=1+(i%N); sc.frame_set(f)
-    mp.inputs['Location'].default_value=(0, D*i/N, 0)
+    mp.inputs['Location'].default_value=(0, -D*i/N, 0)   # マッピングは座標に加算するので、模様は -location 方向へ動く。キャラは -Y へ進むので模様は +Y へ流す
     sc.render.filepath=f'{OUT}/f{i:03d}.png'; bpy.ops.render.render(write_still=True)

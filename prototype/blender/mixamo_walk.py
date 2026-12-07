@@ -30,6 +30,10 @@ def load(path, frame_range=None):
         for sd, mx in (('L', 'LeftFoot'), ('R', 'RightFoot')):
             fr['ank'+sd] = headpos(mx)-rpos[mx]            # 立ち姿からの足首の変位(世界,m)
             fr['foot'+sd] = pose3(mx) @ rest[mx].inverted()
+            # 足裏の最低高さ(地面からの隙間)。踵は足首から(後ろ4cm,下8.7cm)と見なす。接地=0、遊脚=浮き量
+            sdn = mx[:-4]
+            heel = headpos(mx)+fr['foot'+sd]@Vector((0, 0.04, -0.0873))
+            fr['clr'+sd] = max(0.0, min(heel.z, headpos(sdn+'ToeBase').z, headpos(sdn+'Toe_End').z))
         # 手の位置: 胸(Spine2)に対する位置を、胸の回転変化を打ち消した(=立ち姿基準の)座標で取る
         s2 = fr['chest']; s2h = headpos('Spine2')
         fr['hR'] = s2.inverted() @ (headpos('RightHand')-s2h); fr['hL'] = s2.inverted() @ (headpos('LeftHand')-s2h)
