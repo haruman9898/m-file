@@ -2,6 +2,7 @@
 // 段階1=人物の板（縦の傾きは見下ろし角の半分）＋足元の丸影
 import * as THREE from 'three';
 import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from './addons/utils/SkeletonUtils.js';
 const P = new URLSearchParams(window.__QS ?? location.search);
 let STAGE = parseInt(P.get('stage') ?? '3');
 let SPLIT = P.get('split') !== '0';
@@ -116,6 +117,8 @@ SB.sheet = await TL.loadAsync('./models/militia_b.png'); SB.sheet.colorSpace = T
 const SR = { cell: 256, foot: 190, h: 151, NF: 12, ND: 5, cyc: 1.12, secs: 1.3 };   // 救助隊員（Mixamo Rifle Walk）: 1周期1.12m・1.3秒 → 0.86m/s
 SR.sheet = await TL.loadAsync('./models/rescue_walk_b.png'); SR.sheet.colorSpace = THREE.SRGBColorSpace; SR.sheet.anisotropy = 8; SR.sheetN = await TL.loadAsync('./models/rescue_walk_b_n.png'); SR.sheetN.anisotropy = 8;
 { const QS = HUMAN * SR.cell / SR.h; SR.geo = new THREE.PlaneGeometry(QS, QS); SR.geo.translate(0, QS * (0.5 - (SR.cell - SR.foot) / SR.cell), 0); }
+const SOLD = await GL.loadAsync('./models/soldier_rig.glb');    // 3Dのまま（骨入り・Mixamo歩き・銃付き）。向きは glTF の +Z が正面
+SOLD.scene.traverse(o => { if (o.isMesh) { const m = o.material; if (m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = parseFloat(P.get('em3') || '0.9'); m.color.multiplyScalar(0.8); } if (m.map) m.map.anisotropy = 8; } });
 const clampLit = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse = min(reflectedLight.directDiffuse, vec3(' + (P.get('cl') || '0.3') + ')); reflectedLight.directSpecular = vec3(0.0);'); }; return m; };   // サーチライトなど強い光で人物が真っ白に飛ばないよう、直接光の寄与に上限を付ける
 const sprites = [];
 for (let i = 0; i < NSPR; i++) {
@@ -139,6 +142,8 @@ for (let i = 0; i < NSPR; i++) {
     const mesh = new THREE.Mesh(SR.geo, matBasic); mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.3 });
     const grp = new THREE.Group(); grp.add(mesh); scene.add(grp); sp.v.R = { grp, t, tn, mesh, matBasic, matLit, NF: SR.NF }; }
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02; scene.add(blob); sp.blob = blob;
+  { const g = SkeletonUtils.clone(SOLD.scene), mx = new THREE.AnimationMixer(g), cl = SOLD.animations[0]; mx.clipAction(cl).play();
+    g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } }); g.visible = false; scene.add(g); sp.m3 = { g, mx, dur: cl.duration }; }
   const a = i / NSPR * Math.PI * 2, rad = 6 + (i % 3) * 3; sp.base = new THREE.Vector3(Math.cos(a) * rad + 0.5, 0, Math.sin(a) * rad + 2.5); sprites.push(sp);
 }
 { const R = camRight, T = new THREE.Vector3(Math.sin(AZ), 0, Math.cos(AZ)), n = (a, b, ka, kb) => a.clone().multiplyScalar(ka).addScaledVector(b, kb).normalize();   // T=カメラの方へ
@@ -149,10 +154,18 @@ const NAMES = ['素', '1 板の傾き＋丸影', '2 影・法線', '3 霧・ぼ�
 const DIRQ = Math.PI / 4;
 function place(cfg, time) {
   const stage = cfg.stage, c = CAMS[cfg.cam], lean = stage >= 1 ? c.elev / 2 : c.elev;       // 素=見下ろし角ぶん全部傾く／段階1以降=半分
-  setCam(c); const rate = cfg.rate, useB = cfg.walk === 'B' || cfg.walk === 'R', isR = cfg.walk === 'R';
+  setCam(c); const rate = cfg.rate, useB = cfg.walk === 'B' || cfg.walk === 'R' || cfg.walk === 'M', isR = cfg.walk === 'R' || cfg.walk === 'M', isM = cfg.walk === 'M';
   shafts.forEach(m => m.visible = stage >= 4); snow.visible = stage >= 4;
   heli.visible = hut.visible = cfg.world !== 'new'; heliN.visible = hutN.visible = cfg.world === 'new';
   for (const s of sprites) {
+    s.m3.g.visible = isM;
+    if (isM) {
+      const u = ((time * 0.86 + s.ph * 3) % 8) - 4, x = s.base.x + s.head.x * u, z = s.base.z + s.head.z * u;
+      s.m3.g.position.set(x, 0, z); s.m3.g.rotation.y = Math.atan2(s.head.x, s.head.z);
+      s.m3.mx.setTime((((u + 4) / 1.12) % 1 + 1) % 1 * s.m3.dur * 0.9999);
+      s.m3.g.traverse(o => { if (o.isMesh) o.castShadow = stage >= 2; });
+      s.blob.position.set(x, 0.02, z); s.blob.visible = stage >= 1; s.blob.rotation.z = -Math.atan2(s.head.x, s.head.z);
+    }
     for (const k in s.v) { const v = s.v[k], on = (k == cfg.walk) && !(s.extra && !useB); v.grp.visible = on; if (!on) { v.mesh.castShadow = false; continue; }
       const hv = useB ? s.head : camRight, sf = (rate / v.NF) / (8 / 6);               // 足運びの速さに合わせて進む（1周期あたりの歩幅を一定に）
       const u = isR ? (((time * 0.86 + s.ph * 3) % 8) - 4) : (((time * s.sp * sf + s.ph * 3) % 8) - 4), x = s.base.x + hv.x * u, z = s.base.z + hv.z * u, yaw = Math.atan2(cam.position.x - x, cam.position.z - z);
@@ -209,9 +222,9 @@ function renderPost(x, w, H, time, cfg) {
 }
 const CFG = (o) => Object.assign({ stage: 3, cam: 'far', walk: 6, rate: 8, world: 'old' }, o);
 const BB = { cam: 'near', walk: 'B', rate: 15 };
-const PRESETS = { res: () => [CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new' }), CFG({ cam: 'near', walk: 'B', rate: 15, world: 'new' })], resfar: () => [CFG({ cam: 'far', walk: 'R', rate: 9.23, world: 'new' }), CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new', stage: 0 })], s4: () => [CFG({ stage: 4, cam: 'near', walk: 'B', rate: 15, world: 'new' }), CFG({ stage: 3, cam: 'near', walk: 'B', rate: 15, world: 'new' })], hutcmp: () => [CFG({ cam: 'hut', walk: 'B', rate: 15, world: 'new' }), CFG({ cam: 'hut', walk: 'B', rate: 15 })], stage: () => [CFG({ stage: STAGE }), CFG({ stage: 0 })],
+const PRESETS = { d3: () => [CFG({ cam: 'near', walk: 'M', world: 'new' }), CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new' })], d3far: () => [CFG({ cam: 'far', walk: 'M', world: 'new' }), CFG({ cam: 'far', walk: 'R', rate: 9.23, world: 'new' })], res: () => [CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new' }), CFG({ cam: 'near', walk: 'B', rate: 15, world: 'new' })], resfar: () => [CFG({ cam: 'far', walk: 'R', rate: 9.23, world: 'new' }), CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new', stage: 0 })], s4: () => [CFG({ stage: 4, cam: 'near', walk: 'B', rate: 15, world: 'new' }), CFG({ stage: 3, cam: 'near', walk: 'B', rate: 15, world: 'new' })], hutcmp: () => [CFG({ cam: 'hut', walk: 'B', rate: 15, world: 'new' }), CFG({ cam: 'hut', walk: 'B', rate: 15 })], stage: () => [CFG({ stage: STAGE }), CFG({ stage: 0 })],
   near: () => [CFG({ cam: 'near' }), CFG()], walk8: () => [CFG({ walk: 8, rate: 12 }), CFG()], ab: () => [CFG(BB), CFG({ cam: 'near' })], heli: () => [CFG({ ...BB, world: 'new' }), CFG(BB)], all: () => [CFG({ ...BB, world: 'new' }), CFG({ cam: 'near' })], both: () => [CFG({ cam: 'near', walk: 8, rate: 12 }), CFG()] };
-const LABELS = { res: () => ['救助隊員（Mixamo歩き・近景）', '敵民兵 B方式（前回）'], resfar: () => ['救助隊員・遠景（段階3）', '救助隊員・素（段階0）'], s4: () => ['段階4：光の筋＋舞う雪', '段階3'], hutcmp: () => ['新小屋（TRELLIS）', '従来の小屋'], stage: () => [`あり：${NAMES[STAGE]}`, '素'], near: () => ['近景（寄って・見下ろし浅く）', '現行（段階3）'], walk8: () => ['歩き8コマ・12fps', '現行 6コマ・8fps'], ab: () => ['B方式（3Dを描いたスプライト 12コマ・5方向）', 'A方式（AIの絵 6コマ）'], heli: () => ['新ヘリ・新小屋（TRELLIS）', '従来のヘリ・小屋'], all: () => ['B方式＋新ヘリ・新小屋', 'A方式＋従来'], both: () => ['近景＋8コマ12fps', '現行（段階3）'] };
+const LABELS = { d3: () => ['3Dモデルのまま（近景）', 'スプライト（近景）'], d3far: () => ['3Dモデルのまま（遠景）', 'スプライト（遠景）'], res: () => ['救助隊員（Mixamo歩き・近景）', '敵民兵 B方式（前回）'], resfar: () => ['救助隊員・遠景（段階3）', '救助隊員・素（段階0）'], s4: () => ['段階4：光の筋＋舞う雪', '段階3'], hutcmp: () => ['新小屋（TRELLIS）', '従来の小屋'], stage: () => [`あり：${NAMES[STAGE]}`, '素'], near: () => ['近景（寄って・見下ろし浅く）', '現行（段階3）'], walk8: () => ['歩き8コマ・12fps', '現行 6コマ・8fps'], ab: () => ['B方式（3Dを描いたスプライト 12コマ・5方向）', 'A方式（AIの絵 6コマ）'], heli: () => ['新ヘリ・新小屋（TRELLIS）', '従来のヘリ・小屋'], all: () => ['B方式＋新ヘリ・新小屋', 'A方式＋従来'], both: () => ['近景＋8コマ12fps', '現行（段階3）'] };
 let MODE = P.get('mode') || 'stage';
 function draw(time) {
   if (rotor) rotor.rotation.y = time * 25; if (tail) tail.rotation.z = time * 30; if (rotorN) rotorN.rotation.y = time * 25; shafts.forEach(m => m.material.uniforms.t.value = time); snowM.uniforms.time.value = time;
@@ -231,7 +244,7 @@ const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;lef
 const btns = [];
 const mkB = (txt, fn) => { const a = document.createElement('button'); a.textContent = txt; a.onclick = () => { fn(); refresh(); }; a.style.cssText = 'background:#000b;color:#dff;border:1px solid #4a6a8a;border-radius:12px;padding:8px 13px;font:inherit'; ui.append(a); return a; };
 for (let i = 0; i <= 4; i++) btns.push(mkB(i === 0 ? '素' : '段階' + i, () => { STAGE = i; MODE = 'stage'; }));
-const mbtn = {}; for (const [m, t] of [['res', '救助隊員(新)'], ['resfar', '救助隊員 遠景/素'], ['ab', 'A/B：人物'], ['heli', '新旧：ヘリ・小屋'], ['all', 'B+新ヘリ vs 従来'], ['s4', '段階4 vs 3'], ['hutcmp', '小屋の近景'], ['near', '近景'], ['walk8', '8コマ'], ['both', '近景+8コマ']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
+const mbtn = {}; for (const [m, t] of [['d3', '3D vs スプライト(近)'], ['d3far', '3D vs スプライト(遠)'], ['res', '救助隊員(新)'], ['resfar', '救助隊員 遠景/素'], ['ab', 'A/B：人物'], ['heli', '新旧：ヘリ・小屋'], ['all', 'B+新ヘリ vs 従来'], ['s4', '段階4 vs 3'], ['hutcmp', '小屋の近景'], ['near', '近景'], ['walk8', '8コマ'], ['both', '近景+8コマ']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
 const bsplit = mkB('', () => { SPLIT = !SPLIT; });
 const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; bsplit.textContent = SPLIT ? '全画面にする' : '左右比較にする'; setLabels(); };
 const bb = document.createElement('button'); bb.textContent = 'fps計測(8秒)'; bb.style.cssText = 'background:#7a3a1a;color:#fff;border:1px solid #c98;border-radius:12px;padding:6px 12px;font:inherit';
