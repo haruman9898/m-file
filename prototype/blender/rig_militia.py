@@ -1,6 +1,6 @@
 """TRELLISの敵民兵GLB（身長1に正規化済み・正面-Y）に骨を入れ、AK-47を構えたまま歩かせる。
 実行: bpyenv/bin/python rig_militia.py -- <outdir> <enemy-militia-trellis.glb>"""
-import bpy,sys,math,numpy as np
+import bpy,sys,os,json,math,numpy as np
 from mathutils import Vector
 OUT=sys.argv[sys.argv.index('--')+1]; SRC=sys.argv[sys.argv.index('--')+2]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -118,26 +118,10 @@ for sd,G,Pl in (('R',G_R,P_R),('L',G_L,P_L)):
     c=pb['farm'+sd].constraints.new('IK'); c.target=G; c.chain_count=2; c.pole_target=Pl; c.pole_subtarget=''; c.pole_angle=math.radians(POLE[sd])
     c.use_tail=True
 for b in pb: b.rotation_mode='XYZ'
-N=24; sc=bpy.context.scene; sc.render.fps=24; sc.frame_start=1; sc.frame_end=N+1
-rad=math.radians
-def key(f,t):
-    ph=2*math.pi*t
-    for sd,off in (('L',0),('R',math.pi)):
-        s=math.sin(ph+off); c=math.cos(ph+off)
-        pb['thigh'+sd].rotation_euler[0]=rad(26)*s
-        pb['shin'+sd].rotation_euler[0]=rad(32)*max(0,-c)+rad(4)
-        pb['foot'+sd].rotation_euler[0]=-rad(14)*s
-    bob=-0.03*abs(math.cos(ph))
-    pb['hips'].location[2]=bob
-    pb['hips'].rotation_euler[0]=rad(2)             # 少し前傾
-    pb['head'].rotation_euler[2]=rad(2)*math.sin(ph)
-    for b in pb: b.keyframe_insert('rotation_euler',frame=f)
-    pb['hips'].keyframe_insert('location',frame=f)
-    for e in (G_R,G_L):                              # 銃は胸に付いているので、手の目標も腰の上下に合わせる
-        e.location.z=e['z0']+bob; e.keyframe_insert('location',index=2,frame=f)
-    for e in (P_R,P_L): e.location.z=e['z0']+bob; e.keyframe_insert('location',index=2,frame=f)
-for e in (G_R,G_L,P_R,P_L): e['z0']=e.location.z
-for f in range(N+1): key(f+1,f/N)
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import walk_cycle
+for e in (G_R,G_L,P_R,P_L): e['rest']=tuple(e.location)
+walk_cycle.apply(arm, grips=[G_R,G_L,P_R,P_L], cfg=json.loads(os.environ.get('WALK_CFG','{}')))
 bpy.ops.object.mode_set(mode='OBJECT')
 arm.animation_data.action.name='walk_rifle'
 bpy.ops.object.select_all(action='DESELECT')
