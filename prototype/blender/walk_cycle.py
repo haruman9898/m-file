@@ -87,6 +87,10 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
         kl = (l1+l2)/mc['leg']                # 脚長比（足首・腰の変位に掛ける）
         def yaw_of(M): return math.atan2(M[1][0], M[0][0])
         mean_yaw = {n: sum(yaw_of(mc['frames'][i][n]) for i in range(N))/N for n in ('hips', 'spine', 'chest', 'neck', 'head')} if c.get('mocap_demean', True) else {n: 0 for n in ('hips', 'spine', 'chest', 'neck', 'head')}
+        ka = ((pb['uarmL'].bone.length+pb['farmL'].bone.length)/mc['arm'])     # 腕の長さ比
+        fz = mc['frames'][:N]
+        hmid = [(f_['hR']+f_['hL'])*0.5 for f_ in fz]; mid_mean = sum(hmid, Vector())/N
+        dirs = [(f_['hL']-f_['hR']).normalized() for f_ in fz]; dir_mean = sum(dirs, Vector()).normalized()
         rest_ank = {sd: pb['shin'+sd].bone.tail_local.copy() for sd in 'LR'}
     act_made = False
     for f in range(N+1):
@@ -112,11 +116,18 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
             def dem(n): return R('Z', -mean_yaw[n]) @ fr[n]
             D_h, D_s, D_c, D_n, D_hd = dem('hips'), dem('spine'), dem('chest'), dem('neck'), dem('head')
         P = {}; B3 = {}; L = {}
+        if mc:   # 銃(= gun 骨)は 両手の動きに合わせて 胸に対して動かす
+            q = dir_mean.rotation_difference(dirs[f % N]); Dgun = D_c @ q.to_matrix()
+            gloc = D_c @ ((hmid[f % N]-mid_mean)*ka*c.get('arm_gain', 1.0))
+        else:
+            Dgun = D_c; gloc = None
         def fk(name, D3, par4=None, loc=None):
             Mdes = D3 @ rest4[name].to_3x3()
             P[name], B3[name], L[name] = pose_of(name, Mdes, par4, loc)
         fk('hips', D_h, None, d)
         fk('spine', D_s, P['hips']); fk('chest', D_c, P['spine']); fk('neck', D_n, P['chest']); fk('head', D_hd, P['neck'])
+        HAS_GUN = 'gun' in pb
+        if HAS_GUN: fk('gun', Dgun, P['chest'], gloc)
         # --- 脚（接地固定した足首目標 → 2ボーンIK）---
         for sd, off, sx in (('L', 0.0, 1), ('R', 0.5, -1)):
             u = (t - off) % 1.0
@@ -144,14 +155,15 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
         gl = []
         for e in grips:
             if 'rest' not in e: e['rest'] = tuple(e.location)
-            rp = Vector(e['rest']); gl.append((e, P['chest'] @ rest4['chest'].inverted() @ rp))
+            rp = Vector(e['rest']); gl.append((e, P['gun' if HAS_GUN else 'chest'] @ rest4['gun' if HAS_GUN else 'chest'].inverted() @ rp))
         # --- キーフレーム ---
-        for n in ('hips', 'spine', 'chest', 'neck', 'head', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'):
+        for n in ('hips', 'spine', 'chest', 'neck', 'head') + (('gun',) if HAS_GUN else ()) + ('thighR', 'shinL', 'shinR', 'footL', 'footR'):
             b = pb[n]
             prev = b.rotation_euler.copy()
             b.rotation_euler = B3[n].to_euler('XYZ', prev)
             b.keyframe_insert('rotation_euler', frame=f+1)
         pb['hips'].location = L['hips']; pb['hips'].keyframe_insert('location', frame=f+1)
+        if HAS_GUN: pb['gun'].location = L['gun']; pb['gun'].keyframe_insert('location', frame=f+1)
         for e, pos in gl: e.location = pos; e.keyframe_insert('location', frame=f+1)
         kfs.append((f, P['_errL'], P['_errR'], P['_ankL'], P['_ankR'], d.z))
     bpy.ops.object.mode_set(mode='OBJECT')

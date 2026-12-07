@@ -105,13 +105,17 @@ me2=bpy.data.meshes.new('rifle'); bm.to_mesh(me2); bm.free()
 rif=bpy.data.objects.new('rifle',me2); bpy.context.collection.objects.link(rif)
 for m in (M_METAL,M_WOOD,M_BLACK): rif.data.materials.append(m)
 for p in me2.polygons: p.use_smooth=False
-vg=rif.vertex_groups.new(name='chest'); vg.add(list(range(len(me2.vertices))),1.0,'REPLACE')
+vg=rif.vertex_groups.new(name='gun'); vg.add(list(range(len(me2.vertices))),1.0,'REPLACE')
 rif.parent=arm; mm=rif.modifiers.new('Armature','ARMATURE'); mm.object=arm
 def empty(name,loc):
     e=bpy.data.objects.new(name,None); e.empty_display_size=0.04; bpy.context.collection.objects.link(e); e.location=loc; return e
 G_R=empty('grip_R',(RX,Y(0.32),RZ-0.105)); G_L=empty('grip_L',(RX+0.01,Y(0.50),RZ-0.03))
 POLE=dict(R=float(__import__('os').environ.get('POLE_R','135')),L=float(__import__('os').environ.get('POLE_L','20')))
 P_R=empty('pole_R',(-0.55,-0.10,1.05)); P_L=empty('pole_L',(0.55,-0.10,1.05))
+# 銃用の骨（両手の中点に原点。胸の子。歩き側でここを動かす）
+bpy.context.view_layer.objects.active=arm; bpy.ops.object.mode_set(mode='EDIT')
+_gb=arm.data.edit_bones.new('gun'); _m=(G_R.location+G_L.location)*0.5; _gb.head=_m; _gb.tail=_m+Vector((0,0,0.12)); _gb.roll=0; _gb.parent=arm.data.edit_bones['chest']
+bpy.ops.object.mode_set(mode='OBJECT')
 bpy.context.view_layer.objects.active=arm; bpy.ops.object.mode_set(mode='POSE')
 pb=arm.pose.bones
 for sd,G,Pl in (('R',G_R,P_R),('L',G_L,P_L)):

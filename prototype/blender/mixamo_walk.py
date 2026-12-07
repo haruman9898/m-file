@@ -21,6 +21,7 @@ def load(path, frame_range=None):
     rest = {n: rest3(n) for n in list(MAP.values())+['LeftFoot', 'RightFoot']}
     rpos = {n: W @ pb['mixamorig:'+n].bone.head_local for n in ('Hips', 'LeftFoot', 'RightFoot', 'LeftUpLeg', 'LeftLeg')}
     leg = (rpos['LeftUpLeg']-W@pb['mixamorig:LeftFoot'].bone.head_local).length
+    arml = (W@pb['mixamorig:RightArm'].bone.head_local-W@pb['mixamorig:RightHand'].bone.head_local).length
     frames = []
     for f in range(f0, f1+1):
         sc.frame_set(f); fr = {}
@@ -29,6 +30,9 @@ def load(path, frame_range=None):
         for sd, mx in (('L', 'LeftFoot'), ('R', 'RightFoot')):
             fr['ank'+sd] = headpos(mx)-rpos[mx]            # 立ち姿からの足首の変位(世界,m)
             fr['foot'+sd] = pose3(mx) @ rest[mx].inverted()
+        # 手の位置: 胸(Spine2)に対する位置を、胸の回転変化を打ち消した(=立ち姿基準の)座標で取る
+        s2 = fr['chest']; s2h = headpos('Spine2')
+        fr['hR'] = s2.inverted() @ (headpos('RightHand')-s2h); fr['hL'] = s2.inverted() @ (headpos('LeftHand')-s2h)
         frames.append(fr)
     for o in new: bpy.data.objects.remove(o)
-    return dict(frames=frames, fps=fps, leg=leg, name=path)
+    return dict(frames=frames, fps=fps, leg=leg, arm=arml, name=path)
