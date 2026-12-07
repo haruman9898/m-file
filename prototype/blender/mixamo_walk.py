@@ -39,4 +39,5 @@ def load(path, frame_range=None):
         fr['hR'] = s2.inverted() @ (headpos('RightHand')-s2h); fr['hL'] = s2.inverted() @ (headpos('LeftHand')-s2h)
         frames.append(fr)
     for o in new: bpy.data.objects.remove(o)
+    bpy.data.actions.remove(act)          # 取り込んだ元のアクションがGLBに紛れ込まないよう消す（書き出しで先頭の無関係なアニメになっていた）
     return dict(frames=frames, fps=fps, leg=leg, arm=arml, name=path)

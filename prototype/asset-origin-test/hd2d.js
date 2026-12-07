@@ -5,7 +5,7 @@ import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from './addons/utils/SkeletonUtils.js';
 const P = new URLSearchParams(window.__QS ?? location.search);
 let STAGE = parseInt(P.get('stage') ?? '3');
-let SPLIT = P.get('split') !== '0';
+let SPLIT = P.get('split') !== '0', SOLO = parseInt(P.get('solo') || '0');
 const STILL = (P.has('still') || navigator.webdriver) && !P.has('live');
 const NSPR = parseInt(P.get('n') ?? '8');
 const canvas = document.getElementById('gl');
@@ -142,7 +142,7 @@ for (let i = 0; i < NSPR; i++) {
     const mesh = new THREE.Mesh(SR.geo, matBasic); mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.3 });
     const grp = new THREE.Group(); grp.add(mesh); scene.add(grp); sp.v.R = { grp, t, tn, mesh, matBasic, matLit, NF: SR.NF }; }
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02; scene.add(blob); sp.blob = blob;
-  { const g = SkeletonUtils.clone(SOLD.scene), mx = new THREE.AnimationMixer(g), cl = SOLD.animations[0]; mx.clipAction(cl).play();
+  { const g = SkeletonUtils.clone(SOLD.scene), mx = new THREE.AnimationMixer(g), cl = SOLD.animations.find(a => a.name === 'walk_rifle') || SOLD.animations[SOLD.animations.length - 1]; mx.clipAction(cl).play();
     g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } }); g.visible = false; scene.add(g); sp.m3 = { g, mx, dur: cl.duration }; }
   const a = i / NSPR * Math.PI * 2, rad = 6 + (i % 3) * 3; sp.base = new THREE.Vector3(Math.cos(a) * rad + 0.5, 0, Math.sin(a) * rad + 2.5); sprites.push(sp);
 }
@@ -229,7 +229,7 @@ let MODE = P.get('mode') || 'd3far';
 function draw(time) {
   if (rotor) rotor.rotation.y = time * 25; if (tail) tail.rotation.z = time * 30; if (rotorN) rotorN.rotation.y = time * 25; shafts.forEach(m => m.material.uniforms.t.value = time); snowM.uniforms.time.value = time;
   const W = innerWidth, H = innerHeight, cf = PRESETS[MODE]();
-  const parts = SPLIT ? [[0, W / 2, cf[0]], [W / 2, W / 2, cf[1]]] : [[0, W, cf[0]]];
+  const parts = SPLIT ? [[0, W / 2, cf[0]], [W / 2, W / 2, cf[1]]] : [[0, W, cf[SOLO]]];
   for (const [x, w, cfg] of parts) {
     place(cfg, time); cam.aspect = w / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     if (cfg.stage >= 3) renderPost(x, w, H, time, cfg);
@@ -237,15 +237,16 @@ function draw(time) {
   }
   renderer.setScissorTest(false);
 }
-const setLabels = () => { const L = LABELS[MODE](); lt.textContent = SPLIT ? (MODE === 'stage' ? L[0] : '左：' + L[0]) : L[0]; rt.textContent = '右：' + L[1]; if (MODE === 'stage') rt.textContent = L[1]; rt.style.display = SPLIT ? '' : 'none'; document.getElementById('div').style.display = SPLIT ? '' : 'none'; };
+const setLabels = () => { const L = LABELS[MODE](); lt.textContent = SPLIT ? (MODE === 'stage' ? L[0] : '左：' + L[0]) : L[SOLO]; rt.textContent = '右：' + L[1]; if (MODE === 'stage') rt.textContent = L[1]; rt.style.display = SPLIT ? '' : 'none'; document.getElementById('div').style.display = SPLIT ? '' : 'none'; };
 setLabels();
 document.getElementById('lg').textContent = '夜の雪原：救助隊員を左は3Dのまま、右はスプライトで表示（同じ速さ・同じ向き）';
 const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;left:8px;bottom:44px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;max-width:94vw';
 const btns = [];
 const mkB = (txt, fn) => { const a = document.createElement('button'); a.textContent = txt; a.onclick = () => { fn(); refresh(); }; a.style.cssText = 'background:#000b;color:#dff;border:1px solid #4a6a8a;border-radius:12px;padding:8px 13px;font:inherit'; ui.append(a); return a; };
 const mbtn = {}; for (const [m, t] of [['d3far', '3D vs スプライト（遠景）'], ['d3', '3D vs スプライト（近景）']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
-const bsplit = mkB('', () => { SPLIT = !SPLIT; });
-const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; bsplit.textContent = SPLIT ? '全画面にする' : '左右比較にする'; setLabels(); };
+const bsplit = mkB('', () => { SPLIT = true; });
+const bs0 = mkB('3Dだけ全画面', () => { SPLIT = false; SOLO = 0; }), bs1 = mkB('スプライトだけ全画面', () => { SPLIT = false; SOLO = 1; });
+const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; bsplit.textContent = '左右比較'; bsplit.style.background = SPLIT ? '#2a5a8a' : '#000b'; bs0.style.background = !SPLIT && SOLO === 0 ? '#2a5a8a' : '#000b'; bs1.style.background = !SPLIT && SOLO === 1 ? '#2a5a8a' : '#000b'; setLabels(); };
 const bb = document.createElement('button'); bb.textContent = 'fps計測(8秒)'; bb.style.cssText = 'background:#7a3a1a;color:#fff;border:1px solid #c98;border-radius:12px;padding:6px 12px;font:inherit';
 bb.onclick = () => { bench = { t0: performance.now(), n: 0, worst: 0, last: performance.now(), ft: [] }; bb.textContent = '計測中…'; };
 ui.append(bb); refresh(); if (!STILL) document.body.append(ui);
