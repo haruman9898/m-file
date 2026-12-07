@@ -63,3 +63,14 @@
   接地中は足の横傾き(roll)を消す。確認値: 足裏の最低高さ L/R とも −0.000〜+0.05m（めり込みなし）、IKクランプなし。
 - **確認動画の地面の流れが逆だった**: Blender の Mapping ノードの Location は座標に足されるので、模様は −Location 方向へ動く。
   キャラは −Y へ進むので Location は −Y 向きに増やす。画像の相互相関でも「キャラの進行と逆(右)へ流れる」ことを確認。
+
+## 人物作成の確定手順（Muse と合意, 2026-12-07）
+1. 三面図の生成と切り出し（Muse） 2. TRELLISでGLB化（Muse, 無料枠1日5体前後。背面が黒い場合は正面・側面・背面の複数画像入力）
+3. Mixamoモーション取得（ユーザー: FBX Binary / Without Skin / In Place。**生FBXは再配布禁止 → .gitignore 済み、リポジトリに入れない**）
+4. リグ＋モーション流し込み＋スプライト化（Claude Code）:
+   - `MIXAMO_FBX=… bpyenv/bin/python blender/rig_soldier.py -- <out> <glb>`（民兵は rig_militia.py）
+   - `AMB=1.3 AMBC=0.75,0.8,0.9 SUN=1.6 RIM=0 SAMPLES=40 bpyenv/bin/python blender/militia_sprites.py -- <blend> <out> 384 33 3.06 12 0,1,2,3,4`
+     → 5方向(左は反転)×12コマの色 `sheet.png` と法線 `sheet_n.png`。256px/コマに縮小して models/ へ。
+   - 報告: 歩速と接地が合う移動速度（armature の `walk_speed`/`walk_D`）。
+- 救助隊員 Rifle Walk: **0.86 m/s**（周期 39コマ@30fps=1.3秒, 1周期 1.12m）。スプライトは 12コマ/周期なので
+  1コマ = 周期/12 = 0.108秒。ゲーム側の再生: `frame = floor(phase*12)`, `phase += speed/1.12 * dt`（移動距離に同期させると滑らない）。
