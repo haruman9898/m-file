@@ -40,3 +40,14 @@
 - 足首の届く範囲が脚長で決まるので、歩幅 D を大きくすると膝が伸び切って IK クランプが出る（脚長 0.657m×体格 で D≲0.85）。
 - 手の握りと銃の相対位置は固定。引き金を引く・リロードなどは別アニメ（腕の IK 目標をキーする）で足す。
 - 民兵（AK）用の `rig_militia.py` も同じ walk_cycle を使うように置換済みだが、再生成GLB到着時に再検証する。
+
+## Mixamo 実測モーションの移植（2026-12-07 追加）
+- 入力: Mixamo「Rifle Walk」FBX Binary / Without Skin / In Place（`prototype/mocap/` に置く。**生FBXは再配布禁止なので .gitignore 済み、コミットしない**）。
+- 実行: `MIXAMO_FBX=prototype/mocap/Rifle_Walk.fbx bpyenv/bin/python rig_soldier.py -- <outdir> <glb>`（民兵も `rig_militia.py` で同じ）
+- 仕組み（`blender/mixamo_walk.py` + `walk_cycle.apply(cfg['mocap'])`）:
+  - 腰・背骨(Spine1→spine, Spine2→chest)・首・頭: 各骨の「世界回転の変化量 Δ=R_pose·R_rest⁻¹」をこちらの骨に Δ·R_rest として適用（向きの規約は同じ: 前=-Y, 上=+Z）。腕は移植せず、握り位置IK（胸に追従）のまま。
+  - 脚: 骨の回転は移さず、足首の軌道（立ち姿からの変位）を**脚長比 kl（今回0.74）**で縮尺して2ボーンIKで解く。比例縮尺なので接地固定が保たれ、体型が違っても足が滑らない。足の向きは Mixamo の足の Δ を移す。
+  - 腰の上下・横揺れも kl 倍。ループ継ぎ目（最終=最初）は捨てて 39 コマ/30fps。
+  - 全周期の平均ヨー（銃を肩に構えた体の向き）は取り除き、銃が真正面を向くようにしている（`mocap_demean`）。
+  - 地面速度は接地中の足首の流れから自動算出して armature のカスタムプロパティ `walk_speed`/`walk_D` に保存（今回 0.85 m/s、1周期 1.11m）。確認動画の市松は `render_walk.py ... 0 ...` でこの値を使う。
+- 他のMixamoモーション（走り・警戒歩き・しゃがみ歩き等）も同じ手順で `MIXAMO_FBX` を差し替えるだけ。

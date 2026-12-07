@@ -4,6 +4,8 @@ import bpy,sys,math
 from mathutils import Vector
 a=sys.argv[sys.argv.index('--')+1:]; BL,OUT,CAM,D=a[0],a[1],a[2],float(a[3]); N=int(a[4]) if len(a)>4 else 24; LOOPS=int(a[5]) if len(a)>5 else 2
 bpy.ops.wm.open_mainfile(filepath=BL); sc=bpy.context.scene
+if D<=0: D=float(bpy.data.objects['rig']['walk_D'])      # walk_cycle.apply が書いた1周期の進行距離
+N=sc.frame_end-sc.frame_start if N<=0 else N
 sc.render.engine='CYCLES'; sc.cycles.samples=12; sc.cycles.use_denoising=False; sc.cycles.device='CPU'
 sc.render.resolution_x=640; sc.render.resolution_y=640
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; bg=w.node_tree.nodes['Background']; bg.inputs[0].default_value=(0.03,0.04,0.08,1); bg.inputs[1].default_value=0.7

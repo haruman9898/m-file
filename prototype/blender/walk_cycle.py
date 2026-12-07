@@ -29,8 +29,12 @@ def R(ax, a): return Matrix.Rotation(a, 3, ax)
 def smooth(x): x = max(0.0, min(1.0, x)); return x*x*(3-2*x)
 
 def apply(arm, grips=(), cfg=None, action_name='walk'):
-    c = dict(DEF); c.update(cfg or {}); N = c['N']
-    sc = bpy.context.scene; sc.render.fps = c['fps']; sc.frame_start = 1; sc.frame_end = N+1
+    c = dict(DEF); c.update(cfg or {})
+    mc = c.get('mocap')                       # mixamo_walk.load() の結果。あれば 腰/背骨/頭/足首/足の向き を実測から取る
+    if mc:
+        c['fps'] = mc['fps']; c['N'] = N_mc = len(mc['frames'])-1     # 最終フレームは最初と同じ(ループ)なので捨てる
+    N = c['N']
+    sc = bpy.context.scene; sc.render.fps = int(c['fps']); sc.frame_start = 1; sc.frame_end = N+1
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode='POSE')
     pb = arm.pose.bones
@@ -78,6 +82,12 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
         return P, basis3, loc
     def drot(yaw=0, pitch=0, roll=0): return R('Z', yaw) @ R('X', pitch) @ R('Y', roll)
     rad = math.radians; kfs = []
+    plant = {'L': [], 'R': []}
+    if mc:
+        kl = (l1+l2)/mc['leg']                # 脚長比（足首・腰の変位に掛ける）
+        def yaw_of(M): return math.atan2(M[1][0], M[0][0])
+        mean_yaw = {n: sum(yaw_of(mc['frames'][i][n]) for i in range(N))/N for n in ('hips', 'spine', 'chest', 'neck', 'head')} if c.get('mocap_demean', True) else {n: 0 for n in ('hips', 'spine', 'chest', 'neck', 'head')}
+        rest_ank = {sd: pb['shin'+sd].bone.tail_local.copy() for sd in 'LR'}
     act_made = False
     for f in range(N+1):
         t = (f % N)/N; ph = 2*math.pi*t
@@ -96,6 +106,11 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
         D_s = drot((yaw_h+yaw_c)/2 if False else (yaw_h*0.2+yaw_c*0.5), rad(c['lean']+1.5), -roll_h*0.4)
         D_n = drot(yaw_c*0.7, rad(c['lean']+3.0), -roll_h*0.6)
         D_hd = drot(yaw_c*(1-c['head_stab']), rad(-1.0), -roll_h*0.3)
+        if mc:
+            fr = mc['frames'][f % N]
+            d = Vector(fr['hips_pos'])*kl
+            def dem(n): return R('Z', -mean_yaw[n]) @ fr[n]
+            D_h, D_s, D_c, D_n, D_hd = dem('hips'), dem('spine'), dem('chest'), dem('neck'), dem('head')
         P = {}; B3 = {}; L = {}
         def fk(name, D3, par4=None, loc=None):
             Mdes = D3 @ rest4[name].to_3x3()
@@ -105,8 +120,11 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
         # --- 脚（接地固定した足首目標 → 2ボーンIK）---
         for sd, off, sx in (('L', 0.0, 1), ('R', 0.5, -1)):
             u = (t - off) % 1.0
-            ay, az, pit = ankle(u)
-            A = Vector((sx*fx, ay, az))
+            if mc:
+                A = rest_ank[sd] + Vector(fr['ank'+sd])*kl; footD = fr['foot'+sd]
+                if A.z > 0.04 or True: pass
+            else:
+                ay, az, pit = ankle(u); A = Vector((sx*fx, ay, az)); footD = R('X', pit)
             tb = 'thigh'+sd; sb = 'shin'+sd; fb = 'foot'+sd
             base_t = P['hips'] @ rest4['hips'].inverted() @ rest4[tb]; Hh = base_t.translation
             v = A-Hh; dist = v.length; u_ = v/dist; reach = l1+l2
@@ -118,9 +136,10 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
             r1 = rest4[tb].to_3x3()@Vector((0, 1, 0)); r2 = rest4[sb].to_3x3()@Vector((0, 1, 0))
             fk(tb, r1.rotation_difference(u1).to_matrix() , P['hips'])
             fk(sb, r2.rotation_difference(u2).to_matrix(), P[tb])
-            fk(fb, R('X', pit), P[sb])
+            fk(fb, footD, P[sb])
             ankle_world = P[sb] @ Vector((0, l2, 0)); P['_err'+sd] = (ankle_world-A).length
             P['_ank'+sd] = (ankle_world, u)
+            if A.z < rest_ank[sd].z+0.012 if mc else (u < c['duty']): plant[sd].append((f, A.y, A.z))
         # --- 腕の握り位置(Empty)は胸の動きに追従 ---
         gl = []
         for e in grips:
@@ -139,5 +158,19 @@ def apply(arm, grips=(), cfg=None, action_name='walk'):
     if arm.animation_data and arm.animation_data.action: arm.animation_data.action.name = action_name
     # 診断: 足首の届き具合・接地中の足首の流れ速度（= D / duty時間 に一致すべき）
     mx = max(max(e[1], e[2]) for e in kfs)
-    print('walk_cycle: max IK error %.4f m ; speed %.2f m/s' % (mx, D/k*c['fps']/N))
+    if mc:   # 接地中の足首が後ろへ流れる速さ = 地面の相対速度
+        dy = []; dts = 0
+        for sd in 'LR':
+            pts = {p[0]: p[1] for p in plant[sd]}
+            for f_, y_ in pts.items():
+                f2 = (f_+1) % N
+                if f_ < N and f2 in pts: dy.append(pts[f2]-y_ if f2 != 0 or True else 0)
+        dy = [v for v in dy if abs(v) < 0.1]     # ループの継ぎ目などの外れ値を除く
+        sp = [sum(dy)/len(dy)*c['fps']]
+        speed = sum(sp)/len(sp)
+        arm['walk_speed'] = speed; arm['walk_D'] = speed*N/c['fps']
+        print('walk_cycle(mocap): max IK error %.4f m ; ground speed %.2f m/s ; D=%.3f m ; N=%d @%dfps ; kl=%.3f' % (mx, speed, speed*N/c['fps'], N, c['fps'], kl))
+    else:
+        arm['walk_speed'] = D/k*c['fps']/N; arm['walk_D'] = D/k
+        print('walk_cycle: max IK error %.4f m ; speed %.2f m/s' % (mx, D/k*c['fps']/N))
     return kfs

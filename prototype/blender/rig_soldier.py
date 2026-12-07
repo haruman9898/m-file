@@ -138,7 +138,10 @@ for b in pb: b.rotation_mode='XYZ'
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import walk_cycle
 for e in (G_R,G_L,P_R,P_L): e['rest']=tuple(e.location)
-walk_cycle.apply(arm, grips=[G_R,G_L,P_R,P_L], cfg=json.loads(os.environ.get('WALK_CFG','{}')))
+_cfg=json.loads(os.environ.get('WALK_CFG','{}'))
+if os.environ.get('MIXAMO_FBX'):          # 実測モーション（Mixamo Rifle Walk 等）を移植
+    import mixamo_walk; _cfg['mocap']=mixamo_walk.load(os.environ['MIXAMO_FBX'])
+walk_cycle.apply(arm, grips=[G_R,G_L,P_R,P_L], cfg=_cfg)
 bpy.ops.object.mode_set(mode='OBJECT')
 arm.animation_data.action.name='walk_rifle'
 bpy.ops.object.select_all(action='DESELECT')
