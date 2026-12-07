@@ -15,7 +15,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.5; renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.autoClear = true;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070d18); scene.fog = new THREE.FogExp2(0x0a1424, 0.012);
-scene.add(new THREE.HemisphereLight(0x5a7aaa, 0x10141c, 1.2));
+const hemi = new THREE.HemisphereLight(0x5a7aaa, 0x10141c, 1.2); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0x86a8e0, 3.2); moon.position.set(-14, 20, 8); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
 Object.assign(moon.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 5, far: 60 }); moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.04; scene.add(moon);
 const TL = new THREE.TextureLoader(), GLL = new GLTFLoader();
@@ -187,9 +187,9 @@ const rtT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, sampl
 const post = new THREE.ShaderMaterial({
   uniforms: { tC: { value: null }, tD: { value: null }, invP: { value: new THREE.Matrix4() }, camW: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() }, time: { value: 0 },
     focus: { value: parseFloat(P.get('focus') || '40') }, blur: { value: parseFloat(P.get('blur') || '6') }, fogD: { value: parseFloat(P.get('fog') || '0.09') }, fogK: { value: 0.35 }, moonDir: { value: new THREE.Vector3(-14, 20, 8).normalize() },
-    vig: { value: parseFloat(P.get('vig') || '0.55') }, grain: { value: parseFloat(P.get('grain') || '0.14') } },
+    vig: { value: parseFloat(P.get('vig') || '0.55') }, grain: { value: parseFloat(P.get('grain') || '0.14') }, day: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D tC,tD; uniform mat4 invP,camW; uniform vec2 px; uniform float time,focus,blur,fogD,fogK,vig,grain; uniform vec3 moonDir;
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D tC,tD; uniform mat4 invP,camW; uniform vec2 px; uniform float time,focus,blur,fogD,fogK,vig,grain,day; uniform vec3 moonDir;
   vec3 wpos(vec2 uv,float d){ vec4 n=vec4(uv*2.-1.,d*2.-1.,1.); vec4 v=invP*n; v/=v.w; return (camW*v).xyz; }
   float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float cocAt(vec2 uv){ float d=texture2D(tD,uv).x; if(d>=1.) return blur; vec3 w=wpos(uv,d); float L=length(w-camW[3].xyz); float t=(L-focus)/focus; return blur*clamp(t*t*6.,0.,1.); }   // 注視点（画面中央付近）から離れるほどぼける
@@ -201,9 +201,9 @@ const post = new THREE.ShaderMaterial({
     vec3 P=wpos(vUv,d0); vec3 C=camW[3].xyz; vec3 dir=P-C; float L=length(dir); dir/=max(L,1e-3); if(d0>=1.) L=120.;
     float y0=C.y, y1=C.y+dir.y*L; float dy=y1-y0; float k=fogK; float ex=abs(dy)<1e-3? exp(-k*y0) : (exp(-k*y0)-exp(-k*y1))/(k*dy);
     float tau=fogD*L*ex; float f=1.-exp(-tau);
-    vec3 base=vec3(.05,.085,.15); vec3 moonC=vec3(.32,.43,.62); vec3 fc=mix(base,moonC,pow(max(dot(dir,moonDir),0.),3.)*.8);
+    vec3 base=mix(vec3(.05,.085,.15),vec3(.52,.65,.80),day); vec3 moonC=mix(vec3(.32,.43,.62),vec3(.92,.92,.88),day); vec3 fc=mix(base,moonC,pow(max(dot(dir,moonDir),0.),3.)*.8);
     col=mix(col,fc,clamp(f,0.,.85));
-    vec2 q=vUv-.5; q.x*=px.y/px.x; float v=1.-smoothstep(.28,.75,length(q))*vig; col*=v;
+    vec2 q=vUv-.5; q.x*=px.y/px.x; float v=1.-smoothstep(.28,.75,length(q))*vig; col*=mix(v,1.-(1.-v)*.35,day);
     col*=1.+(hash(vUv/px*.37+fract(time)*91.)-.5)*grain;
     gl_FragColor=vec4(max(col,0.),1.);
     #include <tonemapping_fragment>
@@ -225,6 +225,18 @@ const BB = { cam: 'near', walk: 'B', rate: 15 };
 const PRESETS = { d3: () => [CFG({ cam: 'near', walk: 'M', world: 'new' }), CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new' })], d3far: () => [CFG({ cam: 'far', walk: 'M', world: 'new' }), CFG({ cam: 'far', walk: 'R', rate: 9.23, world: 'new' })], res: () => [CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new' }), CFG({ cam: 'near', walk: 'B', rate: 15, world: 'new' })], resfar: () => [CFG({ cam: 'far', walk: 'R', rate: 9.23, world: 'new' }), CFG({ cam: 'near', walk: 'R', rate: 9.23, world: 'new', stage: 0 })], s4: () => [CFG({ stage: 4, cam: 'near', walk: 'B', rate: 15, world: 'new' }), CFG({ stage: 3, cam: 'near', walk: 'B', rate: 15, world: 'new' })], hutcmp: () => [CFG({ cam: 'hut', walk: 'B', rate: 15, world: 'new' }), CFG({ cam: 'hut', walk: 'B', rate: 15 })], stage: () => [CFG({ stage: STAGE }), CFG({ stage: 0 })],
   near: () => [CFG({ cam: 'near' }), CFG()], walk8: () => [CFG({ walk: 8, rate: 12 }), CFG()], ab: () => [CFG(BB), CFG({ cam: 'near' })], heli: () => [CFG({ ...BB, world: 'new' }), CFG(BB)], all: () => [CFG({ ...BB, world: 'new' }), CFG({ cam: 'near' })], both: () => [CFG({ cam: 'near', walk: 8, rate: 12 }), CFG()] };
 const LABELS = { d3: () => ['3Dモデルのまま（近景）', 'スプライト（近景）'], d3far: () => ['3Dモデルのまま（遠景）', 'スプライト（遠景）'], res: () => ['救助隊員（Mixamo歩き・近景）', '敵民兵 B方式（前回）'], resfar: () => ['救助隊員・遠景（段階3）', '救助隊員・素（段階0）'], s4: () => ['段階4：光の筋＋舞う雪', '段階3'], hutcmp: () => ['新小屋（TRELLIS）', '従来の小屋'], stage: () => [`あり：${NAMES[STAGE]}`, '素'], near: () => ['近景（寄って・見下ろし浅く）', '現行（段階3）'], walk8: () => ['歩き8コマ・12fps', '現行 6コマ・8fps'], ab: () => ['B方式（3Dを描いたスプライト 12コマ・5方向）', 'A方式（AIの絵 6コマ）'], heli: () => ['新ヘリ・新小屋（TRELLIS）', '従来のヘリ・小屋'], all: () => ['B方式＋新ヘリ・新小屋', 'A方式＋従来'], both: () => ['近景＋8コマ12fps', '現行（段階3）'] };
+let DAY = P.get('day') === '1';
+function applyDay() {
+  const d = DAY ? 1 : 0;
+  scene.background = new THREE.Color(DAY ? 0x8fb3d6 : 0x070d18); scene.fog.color.set(DAY ? 0x9db9d4 : 0x0a1424); scene.fog.density = DAY ? 0.004 : 0.012;
+  hemi.color.set(DAY ? 0xcfe3ff : 0x5a7aaa); hemi.groundColor.set(DAY ? 0x8f9aa6 : 0x10141c); hemi.intensity = DAY ? 1.7 : 1.2;
+  moon.color.set(DAY ? 0xfff0d8 : 0x86a8e0); moon.intensity = DAY ? 4.2 : 3.2; renderer.toneMappingExposure = DAY ? 0.8 : 1.5; post.uniforms.fogD.value = DAY ? 0.025 : parseFloat(P.get('fog') || '0.09');
+  scene.traverse(o => { if (o.isSpotLight || o.isPointLight) { if (o.userData.i0 === undefined) o.userData.i0 = o.intensity; o.intensity = DAY ? 0 : o.userData.i0; } });
+  post.uniforms.day.value = d; post.uniforms.grain.value = DAY ? 0.06 : parseFloat(P.get('grain') || '0.14');
+  const upd = (m, k) => { if (m.userData.e0 === undefined) m.userData.e0 = m.emissiveIntensity; m.emissiveIntensity = m.userData.e0 * (DAY ? k : 1); };   // 昼は 焼き込みが暗いスプライトを持ち上げ、3Dは光が当たるので下げる
+  for (const sp of sprites) for (const k in sp.v) upd(sp.v[k].matLit, parseFloat(P.get('dk') || '1.8'));
+  SOLD.scene.traverse(o => { if (o.isMesh && o.material.map) upd(o.material, parseFloat(P.get('d3k') || '0.4')); });
+}
 let MODE = P.get('mode') || 'd3far';
 function draw(time) {
   if (rotor) rotor.rotation.y = time * 25; if (tail) tail.rotation.z = time * 30; if (rotorN) rotorN.rotation.y = time * 25; shafts.forEach(m => m.material.uniforms.t.value = time); snowM.uniforms.time.value = time;
@@ -238,15 +250,16 @@ function draw(time) {
   renderer.setScissorTest(false);
 }
 const setLabels = () => { const L = LABELS[MODE](); lt.textContent = SPLIT ? (MODE === 'stage' ? L[0] : '左：' + L[0]) : L[SOLO]; rt.textContent = '右：' + L[1]; if (MODE === 'stage') rt.textContent = L[1]; rt.style.display = SPLIT ? '' : 'none'; document.getElementById('div').style.display = SPLIT ? '' : 'none'; };
-setLabels();
-document.getElementById('lg').textContent = '夜の雪原：救助隊員を左は3Dのまま、右はスプライトで表示（同じ速さ・同じ向き）';
+applyDay(); setLabels();
+document.getElementById('lg').textContent = '雪原：救助隊員を左は3Dのまま、右はスプライトで表示（同じ速さ・同じ向き）';
 const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;left:8px;bottom:44px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;max-width:94vw';
 const btns = [];
 const mkB = (txt, fn) => { const a = document.createElement('button'); a.textContent = txt; a.onclick = () => { fn(); refresh(); }; a.style.cssText = 'background:#000b;color:#dff;border:1px solid #4a6a8a;border-radius:12px;padding:8px 13px;font:inherit'; ui.append(a); return a; };
 const mbtn = {}; for (const [m, t] of [['d3far', '3D vs スプライト（遠景）'], ['d3', '3D vs スプライト（近景）']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
+const bday = mkB('', () => { DAY = !DAY; applyDay(); });
 const bsplit = mkB('', () => { SPLIT = true; });
 const bs0 = mkB('3Dだけ全画面', () => { SPLIT = false; SOLO = 0; }), bs1 = mkB('スプライトだけ全画面', () => { SPLIT = false; SOLO = 1; });
-const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; bsplit.textContent = '左右比較'; bsplit.style.background = SPLIT ? '#2a5a8a' : '#000b'; bs0.style.background = !SPLIT && SOLO === 0 ? '#2a5a8a' : '#000b'; bs1.style.background = !SPLIT && SOLO === 1 ? '#2a5a8a' : '#000b'; setLabels(); };
+const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; bday.textContent = DAY ? '夜にする' : '昼にする'; bsplit.textContent = '左右比較'; bsplit.style.background = SPLIT ? '#2a5a8a' : '#000b'; bs0.style.background = !SPLIT && SOLO === 0 ? '#2a5a8a' : '#000b'; bs1.style.background = !SPLIT && SOLO === 1 ? '#2a5a8a' : '#000b'; setLabels(); };
 const bb = document.createElement('button'); bb.textContent = 'fps計測(8秒)'; bb.style.cssText = 'background:#7a3a1a;color:#fff;border:1px solid #c98;border-radius:12px;padding:6px 12px;font:inherit';
 bb.onclick = () => { bench = { t0: performance.now(), n: 0, worst: 0, last: performance.now(), ft: [] }; bb.textContent = '計測中…'; };
 ui.append(bb); refresh(); if (!STILL) document.body.append(ui);
