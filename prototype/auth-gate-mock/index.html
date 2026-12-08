@@ -9,39 +9,46 @@
 :root{--bg:#0a0f17;--pn:#121a27;--pn2:#1a2536;--tx:#dde7f3;--dim:#8497ae;--am:#f0b94a;--rd:#ff5d4f;--gn:#5fd38a;--cy:#5cc8ff;--ln:#26364d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.45 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-#app{display:flex;flex-direction:column;height:100dvh;max-width:900px;margin:0 auto}
-#hud{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--pn);border-bottom:1px solid var(--ln);min-height:44px}
+#app{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,38vw,380px);grid-template-rows:auto minmax(0,1fr);height:100dvh;margin:0 auto}
+#hud{grid-column:1/3}#cvw{grid-column:1;grid-row:2}#panel{grid-column:2;grid-row:2}#info{display:none!important}
+@media (orientation:portrait){#app{display:flex;flex-direction:column}#panel{max-height:44dvh}#cvw{min-height:180px}}
+.rot{display:none;position:fixed;left:0;right:0;bottom:0;background:#f0b94a;color:#000;font-size:12px;text-align:center;padding:3px;z-index:30}
+@media (orientation:portrait){.rot{display:block}}
+#hud{display:flex;align-items:center;gap:8px;padding:3px 8px;background:var(--pn);border-bottom:1px solid var(--ln);min-height:40px}
 #hud .ph{font-weight:700;font-size:13px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#timer{font:700 22px/1 ui-monospace,Menlo,monospace;min-width:92px;text-align:center;padding:4px 6px;border-radius:6px;background:#0007}
+#timer{font:700 20px/1 ui-monospace,Menlo,monospace;min-width:92px;text-align:center;padding:4px 6px;border-radius:6px;background:#0007}
 #timer.over{color:var(--rd);animation:pulse .8s infinite}
 @keyframes pulse{50%{background:#ff5d4f33}}
 .gauge{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--dim)}
 .gauge .segs{display:flex;gap:2px}.gauge i{width:14px;height:8px;background:#26364d;border-radius:2px;display:block;position:relative;overflow:hidden}
 .gauge i b{position:absolute;left:0;top:0;bottom:0;background:var(--am)}
 .gauge.hot i b{background:var(--rd)}
-.hb{width:44px;height:44px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);border-radius:8px;font-size:18px}
+.hb{width:38px;height:38px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);border-radius:8px;font-size:18px}
 #info{background:#0d1522;border-bottom:1px solid var(--ln);padding:4px 8px;font-size:11px;line-height:1.4;color:#b9c8dc;display:none}
 #info b{color:var(--am)}
 #cvw{position:relative;flex:1;min-height:180px;background:#05090f}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#radio{position:absolute;left:6px;right:6px;top:6px;pointer-events:none;font-size:12px;display:flex;flex-direction:column;gap:2px}
+#radio{position:absolute;left:6px;right:6px;top:6px;pointer-events:none;font-size:11px;display:flex;flex-direction:column;gap:2px}
 #radio div{background:#000a;border-left:3px solid var(--cy);padding:2px 8px;border-radius:3px;animation:fade 9s forwards}
 #radio div.w{border-color:var(--am)}#radio div.r{border-color:var(--rd)}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
 #hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;pointer-events:none;font-size:12px;color:var(--am);text-shadow:0 0 4px #000}
-#panel{background:var(--pn);border-top:1px solid var(--ln);padding:4px 8px 8px;max-height:44dvh;overflow:auto;-webkit-overflow-scrolling:touch}
+#panel{background:var(--pn);border-left:1px solid var(--ln);padding:4px 8px 8px;overflow:auto;-webkit-overflow-scrolling:touch}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
 button.b{min-height:42px;padding:4px 8px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);border-radius:8px;font-size:13px;flex:1 1 auto}
 button.b:active{filter:brightness(1.4)}
 button.b[disabled]{opacity:.35}
 button.b.am{border-color:var(--am);color:var(--am)}button.b.rd{border-color:var(--rd);color:var(--rd)}button.b.gn{border-color:var(--gn);color:var(--gn)}button.b.on{background:#2a4a6e;border-color:var(--cy)}
+.tip{font-size:11px;color:#9fb3cc;line-height:1.4}.tip b{color:var(--am)}
 .sec{font-size:11px;color:var(--dim);margin:6px 0 2px;letter-spacing:.05em}
 .chip{flex:1 1 22%;min-width:76px;padding:3px 6px;border:1px solid var(--ln);background:var(--pn2);border-radius:8px;font-size:11px;line-height:1.3}
 .chip.sel{border-color:var(--cy);background:#1d3a57}.chip.dn{opacity:.5;border-color:var(--rd)}
 .chip .n{font-weight:700;font-size:12px}.pips{letter-spacing:2px;color:var(--gn)}
 .ev{font-size:12px;border-left:3px solid var(--ln);padding:1px 8px;margin:2px 0}
 .ev.m{border-color:var(--gn)}.ev.p{border-color:var(--am)}.ev.d{border-color:var(--rd)}
-.cand{border:1px solid var(--ln);border-radius:8px;padding:4px 8px;margin:4px 0;background:var(--pn2);font-size:12px}
+.cand{border:2px solid var(--ln);border-radius:8px;padding:4px 8px;margin:4px 0;background:var(--pn2);font-size:12px}.cand.sel{border-color:var(--cy);background:#1d3a57}
+.stick{position:sticky;bottom:-8px;background:var(--pn);padding:4px 0 6px;margin-top:4px;border-top:1px solid var(--ln)}
+.bar{height:7px;background:#26364d;border-radius:4px;overflow:hidden;margin:3px 0}.bar b{display:block;height:100%;background:var(--gn)}
 .cand .h{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .prog{height:6px;background:#26364d;border-radius:3px;overflow:hidden;margin:4px 0}.prog b{display:block;height:100%;background:var(--cy)}
 .scr{position:fixed;inset:0;background:#0a0f17ee;z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px}
@@ -70,7 +77,7 @@ table.t{border-collapse:collapse;width:100%;font-size:12px}table.t td,table.t th
   <div id="cvw"><canvas id="cv"></canvas><div id="radio"></div><div id="hint"></div></div>
   <div id="panel"></div>
 </div>
-<div id="scr"></div>
+<div id="scr"></div><div class="rot">横画面でのプレイを想定しています（端末を横にしてください）</div>
 
 <script>
 'use strict';
@@ -83,11 +90,13 @@ const TMETA=[
  ['stretcherCrew',2,'担架に必要な隊員数','#7'],
  ['heliWarn',70,'機体損傷 警告（%）','#8'],
  ['heliLoss',100,'機体損傷 離陸不能（%）','#8'],
- ['authTimeScale',1,'認証の手順時間の倍率（標準で約30〜45秒）','#14'],
+ ['authTimeScale',1,'呼びかけ1回の所要時間の倍率','#14'],
  ['alertStepSec',10,'認証中の待機で警戒+1段階になる秒数','#15'],
  ['alertMax',5,'警戒度の最大段階','#15'],
- ['skipTime',0.4,'簡易手順：所要時間の短縮率','#16'],
- ['skipDetect',0.3,'簡易手順：罠・誤認の検出率低下','#16'],
+ ['localizeTau',24,'自動測位が絞れる時間の目安（秒）。小さいほど早い','#14'],
+ ['echoFloor',40,'偽の信号源の円が絞れる下限（m）','mock'],
+ ['survWalkProb',0.6,'要救助者が歩ける確率（ランダム時）','mock'],
+ ['survWalkSpeed',1.2,'歩ける要救助者の速度 m/s','mock'],
  ['actAlert',0.2,'認証操作1回あたりの警戒加算（段階）','mock'],
  ['qLimit',2,'本人確認の質問回数の上限','mock'],
  ['trapProb',0.4,'罠の確率（ランダム選択時）','mock'],
@@ -165,11 +174,11 @@ function codeText(c,rec){ // 測位レベルごとの識別符号の読み
     if(c.off>=0)code[c.off]=(code[c.off]+3)%10;
     return 'K-'+code.map((v,i)=>{ if(c.level===1&&!c.shown.includes(i))return '?'; if(c.unread===i&&c.level<3)return '?'; return v}).join('-');
   }
-  return 'K-'+c.echo.map((v,i)=>{ if(c.level===1)return '?'; return v<0?'?':(v===rec.code[i]?(v+1)%10:v)}).join('-');
+  return 'K-'+c.echo.map((v,i)=>{ return v<0?'?':(v===rec.code[i]?(v+1)%10:v)}).join('-');
 }
 
 /* ================= 全体状態 ================= */
-const S={phase:'title',force:'random',equip:new Set(),seed:1,scn:null,A:null,G:null,paused:false,speed:1,
+const S={phase:'title',force:'random',survMode:'random',equip:new Set(),seed:1,scn:null,A:null,G:null,paused:false,speed:1,
   clock:{},decisions:{auth:0,ground:0},radioLog:[],result:null,landed:null};
 let AC=null,AU=null,muted=false;
 
@@ -210,51 +219,49 @@ function say(who,text,cls){
   S.radioLog.push({t:S.G?S.G.t:(S.A?S.A.t:0),who,text});
   if(HEADLESS())return;
   const d=document.createElement('div');d.className=cls||'';d.innerHTML='<b>'+who+'</b> '+text;const r=$('#radio');r.appendChild(d);
-  while(r.children.length>3)r.removeChild(r.firstChild);setTimeout(()=>d.remove(),9100);sfxRadio();
+  while(r.children.length>2)r.removeChild(r.firstChild);setTimeout(()=>d.remove(),9100);sfxRadio();
 }
 
 /* ================= フェーズ3：認証ゲート ================= */
+// ヘリは上空を自動で旋回し、全地点を自動測位する。各地点は確信度サークル（半径）を持ち、
+// 時間とともに「対象のいる地点」の円ほど狭まる（偽の反射は下限で止まり揺れる）。
+// プレイヤーは地点を選んで呼びかけ（合言葉・質問）、本人確認の材料を足して降りる地点を決める。
+const lvlOf=r=>r<=14?3:r<=26?2:r<=48?1:0;
+const confOf=c=>clamp((RADII[0]-c.r)/(RADII[0]-9),0,1);
 function startAuth(){
   const scn=S.scn;
-  S.A={t:0,alert:0.3,evid:[],passAsked:false,qAsked:[],busy:null,simple:false,
-    heli:{x:200,y:200,ax:200,ay:200},cands:scn.cands,ang:0,steps:0};
+  scn.cands.forEach((c,i)=>{c.r=RADII[0];c.level=0;c.tau=T.localizeTau*(.8+scn.pickT[i%4]*.5);c.passDone=false;c.q=[];c.sum=[]});
+  S.A={t:0,alert:0.3,busy:null,sel:0,qAsked:0,ang:0,heli:{x:200,y:200},cands:scn.cands};
   S.clock.auth={game:0,wall:performance.now()};
-  say('灯台','エンジェル1、信号受信。三つの発信源あり。確認して降りる場所を決めろ。');
+  say('灯台','エンジェル1、信号受信。三つの発信源あり。旋回しながら絞り込め。');
 }
-function authDur(base){return base*T.authTimeScale*(S.A.simple?1-T.skipTime:1)}
+function candTarget(c,t,i){
+  const w=Math.sin(t*.9+i*2.3);
+  if(c.isSrc)return 9+(RADII[0]-9)*Math.exp(-t/c.tau)+w*1.2;
+  return T.echoFloor+(RADII[0]-T.echoFloor)*Math.exp(-t/(c.tau*1.3))+w*3.5;
+}
 function authBusy(label,dur,done){S.A.busy={label,left:dur,dur,done};S.decisions.auth++}
-function addEv(txt,cls){S.A.evid.push({t:S.A.t,txt,cls})}
-function simpleMask(out){ // 簡易手順：罠の食い違いを取りこぼす
-  if(S.scn.trap&&S.A.simple&&out!=='exact'&&S.scn.R()<T.skipDetect)return 'exact';return out}
-function doPass(){
-  const A=S.A;if(A.busy||A.passAsked)return;A.passAsked=true;
-  authBusy('合言葉を送信',authDur(4),()=>{
-    const out=simpleMask(S.scn.pass);A.alert=Math.min(T.alertMax,A.alert+T.actAlert*.6);
-    const tx=pick(S.scn.R,POOL.pass[out]);say('要救助者?',tx,out==='exact'?'':'w');
-    addEv('合言葉「'+REC.pass+'」→ 返答 '+tx.replace(/[「」]/g,'')+' ＝ '+OUTJ[out],OUTC[out]);
+function callArea(ci,kind){ // kind: 'pass' | 0,1,2（質問）
+  const A=S.A,c=A.cands[ci];if(A.busy)return false;
+  if(kind==='pass'){if(c.passDone)return false;c.passDone=true}
+  else{if(c.q.includes(kind)||A.qAsked>=T.qLimit)return false;c.q.push(kind);A.qAsked++}
+  const label=(kind==='pass'?'合言葉':'質問「'+REC.qs[kind].q+'」')+' → '+c.id;
+  authBusy(label,T.authTimeScale*(kind==='pass'?4:5),()=>{
+    A.alert=Math.min(T.alertMax,A.alert+T.actAlert*(kind==='pass'?.6:.8));
+    const nm=kind==='pass'?'合言葉':REC.qs[kind].q;
+    if(!c.isSrc){const tx='（応答なし）';say(c.id+'地点',tx,'w');c.sum.push({txt:nm+'：応答なし',cls:'p'});return}
+    const out=kind==='pass'?S.scn.pass:S.scn.q[kind];
+    const tx=kind==='pass'?pick(S.scn.R,POOL.pass[out]):pick(S.scn.R,POOL.q[kind][out]);
+    say(c.id+'地点',tx,out==='exact'?'':'w');
+    c.sum.push({txt:nm+'：'+OUTJ[out],cls:OUTC[out]});
   });
-}
-function doQ(i){
-  const A=S.A;if(A.busy||A.qAsked.includes(i)||A.qAsked.length>=T.qLimit)return;A.qAsked.push(i);
-  authBusy('質問：'+REC.qs[i].q,authDur(5),()=>{
-    const out=simpleMask(S.scn.q[i]);A.alert=Math.min(T.alertMax,A.alert+T.actAlert*.8);
-    const tx=pick(S.scn.R,POOL.q[i][out]);say('要救助者?',tx,out==='exact'?'':'w');
-    addEv(REC.qs[i].q+'（記録：'+REC.qs[i].rec+'）→ '+tx.replace(/[「」]/g,'')+' ＝ '+OUTJ[out],OUTC[out]);
-  });
-}
-function doPos(ci){
-  const A=S.A,c=A.cands[ci];if(A.busy||c.level>=3)return;
-  authBusy(c.id+'へ移動して測位',authDur(6.5),()=>{
-    c.level++;A.alert=Math.min(T.alertMax,A.alert+T.actAlert*1.8);A.heli.ax=c.x+30;A.heli.ay=c.y;
-    addEv('測位'+c.id+' Lv'+c.level+'：識別符号 '+codeText(c,REC)+(c.level>=1?(c.unstable?'／信号 揺れあり':'／信号 安定'):''),'');
-  });
-  A.heli.ax=c.x;A.heli.ay=c.y; // 移動開始
+  return true;
 }
 function stepAuth(dt){
   const A=S.A;A.t+=dt;S.clock.auth.game+=dt;
   A.alert=Math.min(T.alertMax,A.alert+dt/T.alertStepSec);
-  A.ang+=dt*1.1;
-  const k=1-Math.exp(-dt*1.6);A.heli.x+=(A.heli.ax-A.heli.x)*k;A.heli.y+=(A.heli.ay-A.heli.y)*k;
+  A.ang+=dt*.5;
+  A.cands.forEach((c,i)=>{const k=1-Math.exp(-dt*2);c.r+=(candTarget(c,A.t,i)-c.r)*k;c.level=lvlOf(c.r)});
   if(A.busy){A.busy.left-=dt;if(A.busy.left<=0){const b=A.busy;A.busy=null;b.done();sfxBeep(660);if(!HEADLESS())renderPanel()}}
 }
 
@@ -276,9 +283,10 @@ function startGround(cand){
   // 要救助者：認証の精度が低いほど離れた場所に降りる／別の信号源に降りると遠い
   if(!G.noSurv){
     let dd;const a=R()*Math.PI*2;
-    if(cand.isSrc){const rr=RADII[cand.level];dd=clamp(rr*(.45+R()*.55),26,rr+4)}
-    else{const src=A.cands[scn.src];dd=clamp(Math.hypot(src.x-cand.x,src.y-cand.y)*.65,110,150)}
-    G.surv={type:'surv',x:Math.cos(a)*dd,y:Math.sin(a)*dd,treated:false,treatP:0,aboard:false,carriedBy:null,hp:1,nm:'要救助者'};
+    if(cand.isSrc){const rr=RADII[cand.level];dd=Math.max(40,rr*(.45+R()*.55))}
+    else{const src=A.cands[scn.src];dd=clamp(Math.hypot(src.x-cand.x,src.y-cand.y)*.45,95,115)}
+    const mode=S.survMode==='walk'?'walk':S.survMode==='down'?'down':(R()<T.survWalkProb?'walk':'down');
+    G.surv={type:'surv',mode,x:Math.cos(a)*dd,y:Math.sin(a)*dd,treated:mode==='walk',treatP:0,aboard:false,carriedBy:null,hp:2,nm:'要救助者',startT:3+R()*3};
     G.cas.push(G.surv);
   }
   // 敵：警戒度が初期の数・距離・速度・状態に効く
@@ -304,7 +312,13 @@ const G_=()=>S.G;
 function setOrder(m,o){ if(m.order.k==='carry')breakGroup(m.order.grp); m.order=o; S.decisions.ground++}
 function breakGroup(g){ if(!g||g.dead)return;g.dead=true;if(g.cas.carriedBy===g.crew)g.cas.carriedBy=null;g.crew.forEach(c=>{if(c.order.grp===g)c.order={k:'idle'}});const G=G_();G.groups=G.groups.filter(x=>x!==g)}
 function treatTime(m){return T.treatSec*(G_().gear.med?.62:1)}
-function visible(G,e){if(Math.hypot(e.x,e.y)<24)return true;for(const m of G.mem)if(mAlive(m)&&Math.hypot(m.x-e.x,m.y-e.y)<m.rng)return true;return false}
+const FANH=Math.PI/4;
+function memSight(m,x,y){const dx=x-m.x,dy=y-m.y,d=Math.hypot(dx,dy),o=m.order;
+  if(o.k==='watch'&&o.face!==undefined){let a=Math.atan2(dx,-dy)-o.face;a=Math.atan2(Math.sin(a),Math.cos(a));return d<=(Math.abs(a)<=FANH?m.rng*1.35:m.rng*.7)}
+  return d<=m.rng}
+function visible(G,e){if(Math.hypot(e.x,e.y)<24)return true;for(const m of G.mem)if(mAlive(m)&&memSight(m,e.x,e.y))return true;return false}
+function sightEnemy(G,m){let b=null,bd=1e9;for(const e of G.enemies){const d=Math.hypot(e.x-m.x,e.y-m.y);if(d<bd&&d<=m.rng*1.2&&memSight(m,e.x,e.y)&&(!G.hold||d<18)){bd=d;b=e}}return b}
+function hurtSurv(G){const sv=G.surv;sv.hp--;if(sv.hp<=0){sv.mode='down';sv.treated=false;sv.treatP=0;say('要救助者','…足が…！ 動けない…！','r')}else say('要救助者','うっ…！','w')}
 function nearestEnemy(G,m,r){let b=null,bd=r;for(const e of G.enemies){const d=Math.hypot(e.x-m.x,e.y-m.y);if(d<bd){bd=d;b=e}}return b}
 function noiseAt(G,x,y){for(const e of G.enemies){if(e.st==='patrol'&&Math.hypot(e.x-x,e.y-y)<T.noiseRange){e.st='alert';e.t=.6+G.R()*.8}}}
 function hurtMember(G,m){
@@ -325,19 +339,20 @@ function stepGround(dt){
   for(const m of G.mem){
     if(!mAlive(m))continue;const o=m.order;m.busy=null;
     if(o.k==='move'||o.k==='watch'){const r=moveToward(m,o.x,o.y,memSpeed(m),dt);
-      if(r>=.5)m.face=Math.atan2(o.x-m.x,-(o.y-m.y));
-      else{if(o.k==='watch')m.face=Math.atan2(o.fx-m.x,-(o.fy-m.y));else m.order={k:'idle'}}}
+      if(r>=.5&&o.k==='move')m.face=Math.atan2(o.x-m.x,-(o.y-m.y));
+      else if(o.k==='watch')m.face=o.face;
+      else if(r<.5)m.order={k:'idle'}}
     else if(o.k==='treat'){const t=o.target;
       if(Math.hypot(m.x-t.x,m.y-t.y)>3)moveToward(m,t.x,t.y,memSpeed(m),dt);
       else{m.busy='treat';t.treatP+=dt/treatTime(m)*(G.mem.some(x=>x!==m&&x.order.k==='treat'&&x.order.target===t&&Math.hypot(x.x-t.x,x.y-t.y)<=3)?1.6:1);
-        if(t.treatP>=1){t.treated=true;t.treatP=1;m.order={k:'idle'};say(m.call,t.type==='surv'?'止血した。運べる。':'処置完了。',''+'')}}}
+        if(t.treatP>=1){t.treated=true;t.mode='down';t.treatP=1;m.order={k:'idle'};say(m.call,t.type==='surv'?'止血した。運べる。':'処置完了。',''+'')}}}
     // 射撃（処置中・搬送中は撃てない。射撃抑制中は至近のみ）
     const hauling=o.k==='carry'&&o.grp&&o.grp.ph==='haul'&&o.grp.crew.length<T.stretcherCrew;
     const busy=m.busy==='treat'||(o.k==='carry'&&o.grp&&o.grp.ph==='haul')||hauling;
     m.fireT-=dt;
     if(!busy&&m.fireT<=0){
-      const e=nearestEnemy(G,m,G.hold?18:m.rng);
-      if(e&&(visible(G,e))){
+      const e=sightEnemy(G,m);
+      if(e){
         m.fireT=1.05+G.R()*.3;const p=T.memHit*(m.role==='watch'?1.5:1)*(m.hp<m.maxhp?.75:1);
         G.tracers.push({x1:m.x,y1:m.y,x2:e.x,y2:e.y,left:.12});
         const dd=Math.hypot(m.x,m.y);sfxShot(dd);noiseAt(G,m.x,m.y);
@@ -360,6 +375,8 @@ function stepGround(dt){
       if(Math.hypot(lead.x,lead.y)<6.5){cas.aboard=true;cas.carriedBy=null;g.dead=true;G.groups=G.groups.filter(x=>x!==g);g.crew.forEach(c=>c.order={k:'idle'});say(lead.call,cas.type==='surv'?'対象、ヘリに収容した。':'収容した。','')}
     }
   }
+  // 要救助者（歩ける場合は、ヘリに気づいて歩いてくる）
+  {const sv=G.surv;if(sv&&sv.mode==='walk'&&!sv.aboard&&G.t>=sv.startT){moveToward(sv,0,0,T.survWalkSpeed,dt);if(Math.hypot(sv.x,sv.y)<6.5){sv.aboard=true;say('要救助者','乗せてくれ…助かった。','')}}}
   // 敵
   for(const e of G.enemies.slice()){
     const hd=Math.hypot(e.x,e.y);
@@ -370,11 +387,12 @@ function stepGround(dt){
     else{
       // 標的：最も近い隊員またはヘリ
       let tg=HELI,td=hd;for(const m of G.mem)if(mAlive(m)){const d=Math.hypot(m.x-e.x,m.y-e.y);if(d<td){td=d;tg=m}}
+      {const sv=G.surv;if(sv&&sv.mode==='walk'&&!sv.aboard&&G.t>=sv.startT){const d=Math.hypot(sv.x-e.x,sv.y-e.y);if(d<td){td=d;tg=sv}}}
       if(smoke){const s=G.smokes[0];if(Math.hypot(s.x-e.x,s.y-e.y)<70){moveToward(e,s.x,s.y,e.sp*.6,dt)}}
       if(td<=T.engageRange){e.st='shoot';e.fireT-=dt;
         if(e.fireT<=0){e.fireT=1.1+G.R()*.6;
           let p=T.enemyHit*(1+.7*(1-td/T.engageRange))*(1+T.riskGrow*G.wasRisk*.6)*(smoke?.3:1);
-          if(G.R()<p){if(tg===HELI){G.heliDmg+=T.heliHit;if(G.heliDmg>=T.heliWarn&&!G.lastWarn){G.lastWarn=true;say('パイロット','機体が持たない！ 長くは飛べん！','r')}if(G.heliDmg>=T.heliLoss){G.over=true;G.fail='heli';return}}else hurtMember(G,tg)}
+          if(G.R()<p){if(tg===HELI){G.heliDmg+=T.heliHit;if(G.heliDmg>=T.heliWarn&&!G.lastWarn){G.lastWarn=true;say('パイロット','機体が持たない！ 長くは飛べん！','r')}if(G.heliDmg>=T.heliLoss){G.over=true;G.fail='heli';return}}else if(tg===G.surv)hurtSurv(G);else hurtMember(G,tg)}
           G.tracers.push({x1:e.x,y1:e.y,x2:tg.x,y2:tg.y,left:.1,e:1});sfxShot(hd)}
       }else{e.st='approach';moveToward(e,tg.x,tg.y,e.sp,dt)}
     }
@@ -437,11 +455,14 @@ function screenTitle(){
   setPhase('title');audioScene('idle');
   showScr(`<h1>灯台飛行隊<br><small style="font-size:13px;color:var(--dim)">認証ゲート＋全体テンポ確認モック（図形のみ）</small></h1>
   <p>夜の村。負傷した味方から救難信号が入った。<b style="color:var(--am)">本物か罠か</b>を確かめながら、どこまで確かめてから降りるかを決め、着陸して連れ帰る。1ミッション通し遊べる。</p>
+  <h2>要救助者</h2>
+  <div class="row"><button class="b on" data-sm="random">ランダム</button><button class="b" data-sm="walk">歩ける（ヘリへ歩いてくる）</button><button class="b" data-sm="down">動けない（運ぶ）</button></div>
   <h2>シナリオ</h2>
   <div class="row"><button class="b on" data-f="random">ランダム</button><button class="b" data-f="real">本物（検証用）</button><button class="b" data-f="trap">罠（検証用）</button></div>
   <div class="row"><button class="b gn" id="go" style="min-height:56px;font-size:16px">▶ 音を有効にして開始</button></div>
   <p style="font-size:11px;color:var(--dim)">スマホは最初のタップで音が有効になります（iPhoneはマナースイッチがオンだと鳴りません）。右上の⚙で調整値、🔊でミュート。</p>`);
   scr.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.force=b.dataset.f;scr.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b))});
+  scr.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{S.survMode=b.dataset.sm;scr.querySelectorAll('[data-sm]').forEach(x=>x.classList.toggle('on',x===b))});
   $('#go').onclick=()=>{audioInit();S.seed=(Math.random()*1e9)|0;S.decisions={auth:0,ground:0};S.clock={};S.radioLog=[];S.result=null;S.G=null;screenBrief()};
 }
 const EQUIP=[['sensor','警戒センサー','使い捨て。サークルの方位分解能と距離精度が上がる（一定時間）'],['smoke','遠隔スモーク','使い捨て。指定地点に煙幕。敵の射撃と注意をそらす'],['kit','救難信号キット','使い捨て。置いていく隊員の手がかりが出やすくなる（結果表示のみ）'],
@@ -466,7 +487,6 @@ function screenBrief(){
 function enterAuth(){
   startAuth();setPhase('auth');audioScene('fly');
   S.paused=false;
-  $('#info').innerHTML=`<b>記録</b> 合言葉「${REC.pass}」→「${REC.reply}」／識別符号 <b>K-${REC.code.join('-')}</b>／`+REC.qs.map(q=>q.q.replace('左腕の古傷の原因','傷の原因')+'：'+q.rec).join('／');
   renderPanel();
 }
 
@@ -478,27 +498,25 @@ function renderPanel(){
   else p.innerHTML='';
 }
 function panelAuth(p){
-  const A=S.A,b=A.busy,qLeft=T.qLimit-A.qAsked.length;
-  let h='';
-  h+=b?`<div class="sec">実行中：${b.label}</div><div class="prog"><b style="width:${(1-b.left/b.dur)*100}%"></b></div>`:`<div class="sec">無線の確認</div>`;
-  h+=`<div class="row"><button class="b ${A.simple?'am on':''}" data-a="simple">簡易手順 ${A.simple?'ON':'OFF'}<br><small>時間−${Math.round(T.skipTime*100)}%／罠検出−${Math.round(T.skipDetect*100)}%</small></button></div>`;
-  h+=`<div class="row"><button class="b" data-a="pass" ${b||A.passAsked?'disabled':''}>合言葉を送る</button></div>`;
-  h+=`<div class="row">`+REC.qs.map((q,i)=>`<button class="b" data-a="q${i}" ${b||A.qAsked.includes(i)||qLeft<=0?'disabled':''}>質問：${q.q}${A.qAsked.includes(i)?' ✓':''}</button>`).join('')+`</div><div class="sec">質問できる回数 残り ${qLeft}／${T.qLimit}</div>`;
-  h+=`<div class="sec">信号源（移動して測位するほど絞れるが、警戒度も上がる）</div>`;
-  A.cands.forEach((c,i)=>{h+=`<div class="cand"><div class="h"><span><b>${c.id}</b> 誤差半径 ${RADII[c.level]}m　強度 ${'●'.repeat(Math.round(c.strength*5))}${'○'.repeat(5-Math.round(c.strength*5))}<br>識別符号 <b>${codeText(c,REC)}</b>${c.level>=1?'　'+(c.unstable?'揺れあり':'安定'):''}</span><button class="b" style="flex:0 0 auto;min-width:112px" data-a="p${i}" ${b||c.level>=3?'disabled':''}>測位 Lv${c.level}/3</button></div></div>`});
-  h+=`<div class="sec">確認の記録（原因は表示されません）</div>`;
-  h+=A.evid.length?A.evid.map(e=>`<div class="ev ${e.cls}">${e.txt}</div>`).join(''):'<div class="ev" style="color:var(--dim)">まだ何も確認していない</div>';
-  h+=`<div class="sec">判断（いつでも）</div><div class="row"><button class="b am" data-a="land">急いで切り上げて着陸へ</button><button class="b rd" data-a="abort">中止して帰投</button></div>`;
+  const A=S.A,b=A.busy,qLeft=T.qLimit-A.qAsked,c0=A.cands[A.sel];
+  let h=`<div class="tip"><b>やること：</b>ヘリが旋回しながら<b>自動で測位</b>中（円が小さい＝確度が高い）。地点を選んで<b>呼びかけ</b>、記録と照合し、<b>降りる地点を決める</b>。上空が長いほど<b>警戒度↑ → 地上の敵が多く・近く・速く</b>なる。</div>`;
+  h+=`<div class="tip" style="margin-top:3px;padding:3px 6px;background:#0d1522;border-radius:6px"><b>記録</b> 合言葉「${REC.pass}」→「${REC.reply}」／識別符号 <b>K-${REC.code.join('-')}</b><br>`+REC.qs.map(q=>q.q+'：'+q.rec).join('／')+`</div>`;
+  A.cands.forEach((c,i)=>{const cf=Math.round(confOf(c)*100);
+    h+=`<div class="cand ${A.sel===i?'sel':''}" data-a="sel:${i}"><b>${c.id}</b>　確度 <b id="cf${i}">${cf}%</b>（半径<span id="cr${i}">${Math.round(c.r)}</span>m）<span id="cs${i}">${c.level>=1?'　信号 '+(c.unstable?'揺れ':'安定'):''}</span><div class="bar"><b id="cb${i}" style="width:${cf}%"></b></div>識別符号 <b id="cd${i}">${codeText(c,REC)}</b>${c.sum.length?'<br>'+c.sum.map(e=>`<span class="ev ${e.cls}" style="display:inline-block;margin:1px 4px 1px 0">${e.txt}</span>`).join(''):''}</div>`});
+  h+=b?`<div class="sec">通信中：${b.label}</div><div class="prog"><b style="width:${(1-b.left/b.dur)*100}%"></b></div>`:`<div class="sec">${c0.id} に呼びかける（上のカードで地点を選ぶ）</div>`;
+  h+=`<div class="row"><button class="b" data-a="pass" ${b||c0.passDone?'disabled':''} style="flex:1 1 45%">合言葉${c0.passDone?' ✓':''}</button>`+
+    REC.qs.map((q,i)=>`<button class="b" data-a="q${i}" ${b||c0.q.includes(i)||qLeft<=0?'disabled':''} style="flex:1 1 45%">質問：${q.q.replace('左腕の古傷の原因','傷の原因')}${c0.q.includes(i)?' ✓':''}</button>`).join('')+`</div>`;
+  h+=`<div class="tip">呼びかけ＝選んだ地点が本当の信号源なら返答が届き、記録と<b>一致／一部相違／相違</b>で見分ける（信号源でなければ応答なし）。合言葉は約4秒、質問は約5秒。質問は全体で残り <b>${qLeft}</b> 回。</div>`;
+  h+=`<div class="stick"><div class="row"><button class="b gn" data-a="land" style="flex:1.6">${c0.id} に降りる<br><small id="lzl">確度${Math.round(confOf(c0)*100)}%・警戒${A.alert.toFixed(1)}を地上へ</small></button><button class="b rd" data-a="abort" style="flex:1">中止して帰投</button></div></div>`;
   p.innerHTML=h;
 }
 $('#panel').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
   if(S.phase==='auth'){
-    if(a==='simple')S.A.simple=!S.A.simple;
-    else if(a==='pass')doPass();
-    else if(a[0]==='q')doQ(+a[1]);
-    else if(a[0]==='p')doPos(+a[1]);
-    else if(a==='land')screenLZ();
+    if(a.startsWith('sel:'))S.A.sel=+a.slice(4);
+    else if(a==='pass')callArea(S.A.sel,'pass');
+    else if(a[0]==='q')callArea(S.A.sel,+a[1]);
+    else if(a==='land')land(S.A.sel);
     else if(a==='abort')endAuthAbort();
     renderPanel();
   }else groundClick(a,b);
@@ -506,14 +524,6 @@ $('#panel').addEventListener('click',e=>{
 function endAuthAbort(){
   S.clock.auth.wallEnd=(performance.now()-S.clock.auth.wall)/1000;
   S.G=null;say('灯台','了解。中止して帰投せよ。無事を祈る。');finish('abortAuth');screenResult();
-}
-function screenLZ(){
-  const A=S.A;S.paused=true;
-  showScr(`<h1>どこに降りるか</h1><p>降りる場所＝<b>どの信号源を信じるか</b>。誤差が大きいほど対象から離れて降りる可能性がある。ここで認証は終了、警戒度 <b>${A.alert.toFixed(1)}</b> が地上へ引き継がれる。</p>`+
-   A.cands.map((c,i)=>`<div class="cand"><div class="h"><span><b>${c.id}</b> 誤差半径 ${RADII[c.level]}m<br>識別符号 ${codeText(c,REC)}　強度 ${'●'.repeat(Math.round(c.strength*5))}</span><button class="b gn" style="flex:0 0 auto;min-width:96px" data-l="${i}">${c.id}に降りる</button></div></div>`).join('')+
-   `<div class="row"><button class="b" id="back">戻って確認を続ける</button></div>`);
-  scr.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>land(+b.dataset.l));
-  $('#back').onclick=()=>{hideScr();S.paused=false};
 }
 function land(ci){
   const A=S.A,c=A.cands[ci];S.clock.auth.wallEnd=(performance.now()-S.clock.auth.wall)/1000;
@@ -523,68 +533,81 @@ function land(ci){
   const al=A.alert;
   if(G.trap){say('エンジェル1','…待ち伏せだ！ 囲まれている！','r');sfxBeep(300)}
   else say('灯台',al<1.5?'周囲は静かだ。':al<3.5?'周辺の巡回が増えている。急げ。':'敵はこちらに気づいている。短く済ませろ。',al>=3.5?'r':'w');
-  S.paused=true;S.placing=true;S.fastT=0;
   setHint('配置を決めて「展開開始」を押すと時間が流れ始めます');
 }
 
-/* ---- 地上パネル ---- */
+/* ---- 地上パネル（状況表示と全体操作。隊員への指示はマップ上の長押しメニュー） ---- */
+function ordLabel(m){const o=m.order;if(!mAlive(m))return '行動不能・要収容';
+  return o.k==='move'?'移動中':o.k==='watch'?'警戒':o.k==='treat'?(m.busy?'処置中':'処置へ向かう'):o.k==='carry'?(o.grp&&o.grp.ph==='haul'?'搬送中':'迎えに向かう'):'待機'}
 function panelGround(p){
   const G=S.G;if(!G)return;let h='';
-  h+=`<div class="row">`+G.mem.map(m=>{const st=!mAlive(m)?'行動不能':m.hp<m.maxhp?'負傷':'無傷';const o=m.order;
-    const lab=!mAlive(m)?'要収容':o.k==='move'?'移動中':o.k==='watch'?'警戒':o.k==='treat'?(m.busy?'処置中':'処置へ'):o.k==='carry'?(o.grp&&o.grp.ph==='haul'?'搬送中':'迎え中'):'待機';
-    const near=Math.hypot(m.x,m.y)<=10&&mAlive(m)?' ⌂':'';
-    return `<div class="chip ${G.sel.has(m.id)?'sel':''} ${mAlive(m)?'':'dn'}" data-a="s:${m.id}"><div class="n" style="color:${m.col}">${m.nm}${near}</div><span class="pips">${'■'.repeat(m.hp)}${'□'.repeat(m.maxhp-m.hp)}</span> ${st}<br>${lab}</div>`}).join('')+`</div>`;
-  const ns=G.sel.size;
+  h+=`<div class="tip"><b>操作：</b>隊員を<b>長押し</b> → 指を動かして<b>コマンドを選ぶ</b> → 離して決定。</div>`;
+  h+=G.mem.map(m=>`<div class="chip" style="margin:3px 0;min-height:0;display:flex;gap:6px;align-items:center;${mAlive(m)?'':'opacity:.55;border-color:var(--rd)'}"><b style="color:${m.col};min-width:92px">${m.nm}${mAlive(m)&&Math.hypot(m.x,m.y)<=10?' ⌂':''}</b><span class="pips">${'■'.repeat(m.hp)}${'□'.repeat(m.maxhp-m.hp)}</span><span style="color:var(--dim)">${ordLabel(m)}</span></div>`).join('');
+  const sv=G.surv;
+  if(sv)h+=`<div class="chip" style="margin:3px 0;min-height:0"><b style="color:#ffb347">要救助者</b> ${sv.aboard?'収容済み':sv.mode==='walk'?'歩いてヘリへ向かっている':sv.treated?'処置済み（運べる）':'動けない（要処置）'}</div>`;
   h+=`<div class="row">
-   <button class="b" data-a="move" ${ns?'':'disabled'}>移動</button>
-   <button class="b" data-a="watch" ${ns?'':'disabled'}>警戒向き</button>
-   <button class="b" data-a="treat" ${ns&&G.surv&&!G.surv.treated?'':'disabled'}>処置${G.surv&&G.surv.treated?'済':''}</button>
-   <button class="b" data-a="stretch" ${ns===T.stretcherCrew?'':'disabled'}>担架(${T.stretcherCrew}人)</button>
-   <button class="b" data-a="solo" ${ns===1?'':'disabled'}>抱える(1人)</button></div>`;
-  h+=`<div class="row">
-   <button class="b ${G.hold?'on':''}" data-a="hold">射撃抑制${G.hold?' ON':''}</button>
+   <button class="b ${G.hold?'on':''}" data-a="hold" style="flex:1 1 100%;text-align:left">射撃抑制 ${G.hold?'ON':'OFF'}<br><small style="color:var(--dim)">ONだと近づかれるまで撃たない。撃つと音で敵が集まる</small></button>
    ${G.items.sensor?`<button class="b ${G.sensorT>0?'on':''}" data-a="sensor" ${G.sensorT>0?'disabled':''}>センサー${G.sensorT>0?'作動中':''}</button>`:''}
    ${G.items.smoke>0?`<button class="b" data-a="smoke">スモーク</button>`:''}
    ${G.items.kit?`<button class="b" disabled>信号キット</button>`:''}
-   <button class="b ${G.dbg?'on':''}" data-a="dbg">敵表示(検証)</button></div>`;
-  h+=`<div class="row">`+(S.placing?`<button class="b gn" data-a="start" style="min-height:52px;font-size:16px">▶ 展開開始（時間が流れ始める）</button>`:
+   <button class="b ${G.dbg?'on':''}" data-a="dbg">敵表示(検証)</button><button class="b" data-a="help">操作説明</button></div>`;
+  h+=`<div class="row">`+(S.placing?`<button class="b gn" data-a="start" style="min-height:50px;font-size:15px">▶ 展開開始（時間が流れ始める）</button>`:
    `<button class="b ${S.paused?'am on':''}" data-a="pause" style="flex:1.2">${S.paused?'▶ 再開':'⏸ ポーズ'}</button><button class="b" data-a="spd" style="flex:.6">×${S.speed}</button><button class="b am" data-a="takeoff" style="flex:1.4">離陸判断</button>`)+`</div>`;
   p.innerHTML=h;
 }
-function groundClick(a,b){
+function groundClick(a){
   const G=S.G;if(!G||G.over)return;
-  if(a.startsWith('s:')){const id=a.slice(2),m=G.mem.find(x=>x.id===id);if(!mAlive(m))return;if(G.sel.has(id))G.sel.delete(id);else G.sel.add(id);G.pending=null;setHint('')}
-  else if(a==='move'||a==='watch'){G.pending={k:a,step:0};setHint(a==='move'?'移動先をタップ':'警戒位置をタップ→次に向きをタップ')}
-  else if(a==='smoke'){G.pending={k:'smoke'};setHint('スモークを置く場所をタップ')}
+  if(a==='smoke'){G.pending={k:'smoke'};setHint('スモークを置く場所をタップ')}
   else if(a==='sensor'){G.sensorT=T.sensorSec;S.decisions.ground++;say('エンジェル1','警戒センサー作動。','')}
   else if(a==='hold'){G.hold=!G.hold;S.decisions.ground++;say('エンジェル・リーダー',G.hold?'射撃やめ。やり過ごす。':'射撃自由。','w')}
   else if(a==='dbg'){G.dbg=!G.dbg}
-  else if(a==='treat'){const t=G.surv;if(!t)return;[...G.sel].forEach(id=>{const m=G.mem.find(x=>x.id===id);setOrder(m,{k:'treat',target:t});say(m.call,pick(G.R,m.tone),'')})}
-  else if(a==='stretch'||a==='solo'){
-    const crew=[...G.sel].map(id=>G.mem.find(x=>x.id===id)).filter(mAlive);
-    if(!crew.length||(a==='stretch'&&crew.length<T.stretcherCrew))return;
-    const el=G.cas.filter(c=>!c.aboard&&!c.carriedBy&&c.treated&&!G.groups.some(g=>g.cas===c));
-    if(!el.length){setHint(G.surv&&!G.surv.treated?'先に要救助者の処置が必要':'運べる対象がいない');return}
-    const lead=crew[0];el.sort((x,y)=>Math.hypot(x.x-lead.x,x.y-lead.y)-Math.hypot(y.x-lead.x,y.y-lead.y));
-    const cas=el.find(c=>c.type==='surv')||el[0]; // 要救助者を優先、いなければ最寄りの行動不能者
-    const g={cas,crew,ph:'go'};G.groups.push(g);crew.forEach(m=>{if(m.order.k==='carry')breakGroup(m.order.grp);m.order={k:'carry',grp:g}});S.decisions.ground++;
-    say(lead.call,a==='stretch'?'担架で行く。':'抱えて運ぶ。','');
-  }
+  else if(a==='help'){S.paused=true;showHelp()}
   else if(a==='start'){S.placing=false;S.paused=false;setHint('');setPhase('ground');say('エンジェル・リーダー','展開開始。');showHelp()}
   else if(a==='pause'){S.paused=!S.paused}
   else if(a==='spd'){S.speed=S.speed===1?2:1}
   else if(a==='takeoff'){S.paused=true;screenTakeoff()}
   renderPanel();
 }
+/* ---- 隊員への指示（長押しメニューの中身） ---- */
+const carryTargets=G=>G.cas.filter(c=>!c.aboard&&!c.carriedBy&&c.treated&&c.mode!=='walk'&&!G.groups.some(g=>g.cas===c));
+function findPartner(G,m){return G.mem.filter(x=>x!==m&&mAlive(x)&&x.order.k!=='carry').sort((a,b)=>(a.role==='watch')-(b.role==='watch')||Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y))[0]||null}
+function memCmds(m){
+  const G=S.G,sv=G.surv,tg=carryTargets(G),pt=findPartner(G,m);
+  const canTreat=!!sv&&sv.mode==='down'&&!sv.treated&&!sv.aboard;
+  return[{id:'move',label:'移動',sub:'行き先をタップ',en:true},
+   {id:'watch',label:'警戒',sub:'向きをスワイプ',en:true},
+   {id:'treat',label:'処置',sub:canTreat?'対象へ行き止血':'対象は不要',en:canTreat},
+   {id:'stretch',label:'担架',sub:pt?'＋'+pt.call+'と2人':'相方なし',en:tg.length>0&&!!pt},
+   {id:'solo',label:'抱える',sub:'1人・撃てず遅い',en:tg.length>0},
+   {id:'stop',label:'待機',sub:'指示を解除',en:true}];
+}
+function startCarry(crew){
+  const G=S.G;if(!crew.length)return false;const lead=crew[0],el=carryTargets(G);if(!el.length)return false;
+  el.sort((x,y)=>Math.hypot(x.x-lead.x,x.y-lead.y)-Math.hypot(y.x-lead.x,y.y-lead.y));
+  const cas=el.find(c=>c.type==='surv')||el[0];
+  const g={cas,crew,ph:'go'};G.groups.push(g);crew.forEach(m=>{if(m.order.k==='carry')breakGroup(m.order.grp);m.order={k:'carry',grp:g}});S.decisions.ground++;
+  say(lead.call,crew.length>=T.stretcherCrew?'担架で行く。':'抱えて運ぶ。','');return true;
+}
+function execCmd(m,id){
+  const G=S.G;if(!mAlive(m))return;
+  if(id==='move'){G.pending={k:'move',m};setHint(m.nm+'：移動先をタップ')}
+  else if(id==='watch'){G.aim={m,ang:m.face,drag:false};setHint(m.nm+'：画面をスワイプして警戒の向きを変え、離して決定')}
+  else if(id==='treat'&&G.surv){setOrder(m,{k:'treat',target:G.surv});say(m.call,pick(G.R,m.tone),'')}
+  else if(id==='stretch'){const pt=findPartner(G,m);if(pt)startCarry([m,pt])}
+  else if(id==='solo'){startCarry([m])}
+  else if(id==='stop'){setOrder(m,{k:'idle'})}
+  renderPanel();
+}
 function showHelp(){
-  showScr(`<h1>地上フェーズ</h1><ul>
-  <li>隊員を選んで指示（移動／警戒／処置／搬送）。ポーズ中も指示できる。</li>
-  <li>手順：<b>処置</b>（運べる状態にする）→ <b>担架(2人)</b>か<b>抱えて(1人・撃てず遅い)</b>で運ぶ → ヘリ近く(⌂)で全員そろったら<b>離陸判断</b>。</li>
+  showScr(`<h1>地上フェーズの操作</h1><ul>
+  <li><b>隊員を長押し</b>すると、周りにコマンドが円形に出る。<b>指をつけたままコマンドまで動かし、離すと決定</b>（中央で離すとキャンセル）。</li>
+  <li><b>移動</b>：行き先をタップ。<b>警戒</b>：扇形が出る。スワイプで向きを変え、離して決定。扇の中は遠くまで見えて撃つが、背後は近くしか見えない。</li>
+  <li><b>処置</b>：動けない要救助者を、運べる状態にする（止血）。<b>担架</b>：2人で安定して運ぶ。<b>抱える</b>：1人で運ぶが、遅く、撃てない。歩ける対象には不要。倒れた隊員も運ぶ対象になる。</li>
+  <li><b>射撃抑制</b>：撃つと音で敵が集まる。ONだと近づかれるまで撃たずにやり過ごす。</li>
   <li><b>赤い弧＝音感知サークル</b>。ヘリの周りで、敵が来る<b>方角</b>が反応する。<b>波が細かい＝早く着く</b>、<b>太い＝数が多い</b>。霧の外は見えないが音では分かる。</li>
-  <li>撃つと敵が集まる。「射撃抑制」でやり過ごせるが、近づかれたら撃ち合いになる。</li>
-  <li>時計が赤くなってからは敵が増え続ける。</li></ul>
-  <div class="row"><button class="b gn" id="okh" style="min-height:52px">了解</button></div>`);
-  S.paused=true;$('#okh').onclick=()=>{hideScr();S.paused=false;renderPanel()};
+  <li>時計が赤くなってからは敵が増え続ける。全員がヘリ近く(⌂)に揃ったら<b>離陸判断</b>。</li></ul>
+  <div class="row"><button class="b gn" id="okh" style="min-height:50px">了解</button></div>`);
+  S.paused=true;$('#okh').onclick=()=>{hideScr();S.paused=S.placing?true:false;renderPanel()};
 }
 function screenTakeoff(){
   const G=S.G,r=roster(G),left=r.mem.filter(x=>!x.aboard).map(x=>x.m.call),survLeft=G.surv&&!G.surv.aboard;
@@ -651,97 +674,151 @@ $('#bTune').onclick=()=>{
 };
 $('#bSnd').onclick=()=>{audioInit();muted=!muted;$('#bSnd').textContent=muted?'🔇':'🔊';if(muted)audioScene('off');else audioScene(S.phase==='auth'?'fly':'ground')};
 
-/* ---- 入力（地上マップのタップ） ---- */
+/* ---- 入力 ---- */
 let view={sc:1,cx:0,cy:0};
+const UI={press:null,ring:null,timer:0};
+const FAN=Math.PI/4; // 警戒の扇：左右45°
+function ptr(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function toW(px,py){return{x:(px-view.cx)/view.sc,y:(py-view.cy)/view.sc}}
+function openRing(){
+  const pr=UI.press,G=S.G;if(!pr||!G)return;
+  const items=memCmds(pr.m),n=items.length,cx=clamp(pr.px,92,W-92),cy=clamp(pr.py,92,H-92),R=78;
+  items.forEach((it,i)=>{it.ang=-Math.PI/2+i*Math.PI*2/n;it.x=cx+Math.cos(it.ang)*R;it.y=cy+Math.sin(it.ang)*R});
+  UI.ring={m:pr.m,cx,cy,items,hi:-1};if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+}
+function ringHi(x,y){
+  const rg=UI.ring;const dx=x-rg.cx,dy=y-rg.cy;if(Math.hypot(dx,dy)<34)return -1;
+  const a=Math.atan2(dy,dx);let best=-1,bd=9;
+  rg.items.forEach((it,i)=>{if(!it.en)return;let d=Math.abs(Math.atan2(Math.sin(a-it.ang),Math.cos(a-it.ang)));if(d<bd){bd=d;best=i}});
+  return bd<Math.PI/rg.items.length+.25?best:-1;
+}
 cv.addEventListener('pointerdown',e=>{
-  audioInit();const G=S.G;if(S.phase!=='ground'&&S.phase!=='place')return;if(!G)return;
-  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-view.cx)/view.sc,y=(e.clientY-r.top-view.cy)/view.sc;
+  audioInit();const q=ptr(e);
+  if(S.phase==='auth'){ // 地点をマップ上でも選べる
+    const sc=Math.min(W,H)/400,wx=(q.x-(W-400*sc)/2)/sc,wy=(q.y-(H-400*sc)/2)/sc;let bi=-1,bd=60;
+    S.A.cands.forEach((c,i)=>{const d=Math.hypot(c.x-wx,c.y-wy);if(d<bd){bd=d;bi=i}});if(bi>=0){S.A.sel=bi;renderPanel()}return}
+  const G=S.G;if(!G||(S.phase!=='ground'&&S.phase!=='place'))return;
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(G.aim){G.aim.drag=true;const m=G.aim.m;G.aim.ang=Math.atan2(q.x-(view.cx+m.x*view.sc),-(q.y-(view.cy+m.y*view.sc)));return}
   const pd=G.pending;
-  if(pd){
-    if(pd.k==='move'){[...G.sel].forEach(id=>{const m=G.mem.find(q=>q.id===id);setOrder(m,{k:'move',x,y});});[...G.sel].slice(0,1).forEach(id=>{const m=G.mem.find(q=>q.id===id);say(m.call,pick(G.R,m.tone),'')});G.pending=null;setHint('')}
-    else if(pd.k==='watch'){
-      if(pd.step===0){pd.x=x;pd.y=y;pd.step=1;setHint('向く方向をタップ')}
-      else{[...G.sel].forEach(id=>{const m=G.mem.find(q=>q.id===id);setOrder(m,{k:'watch',x:pd.x,y:pd.y,fx:x,fy:y})});G.pending=null;setHint('')}}
-    else if(pd.k==='smoke'){G.smokes.push({x,y,left:T.smokeSec});G.items.smoke--;S.decisions.ground++;say('エンジェル1','スモーク展開。','');G.pending=null;setHint('')}
-    renderPanel();return;
-  }
-  // 隊員をタップで選択
-  let best=null,bd=22/view.sc;for(const m of G.mem){const d=Math.hypot(m.x-x,m.y-y);if(d<bd&&mAlive(m)){bd=d;best=m}}
-  if(best){if(G.sel.has(best.id))G.sel.delete(best.id);else G.sel.add(best.id);renderPanel()}
+  if(pd){const w=toW(q.x,q.y);
+    if(pd.k==='move'){setOrder(pd.m,{k:'move',x:w.x,y:w.y});say(pd.m.call,pick(G.R,pd.m.tone),'')}
+    else if(pd.k==='smoke'){G.smokes.push({x:w.x,y:w.y,left:T.smokeSec});G.items.smoke--;S.decisions.ground++;say('エンジェル1','スモーク展開。','')}
+    G.pending=null;setHint('');renderPanel();return}
+  let best=null,bd=30;for(const m of G.mem){if(!mAlive(m))continue;const d=Math.hypot(view.cx+m.x*view.sc-q.x,view.cy+m.y*view.sc-q.y);if(d<bd){bd=d;best=m}}
+  if(best){UI.press={m:best,px:view.cx+best.x*view.sc,py:view.cy+best.y*view.sc,x0:q.x,y0:q.y};clearTimeout(UI.timer);UI.timer=setTimeout(openRing,280)}
 });
+cv.addEventListener('pointermove',e=>{
+  const q=ptr(e),G=S.G;
+  if(UI.ring){UI.ring.hi=ringHi(q.x,q.y);return}
+  if(G&&G.aim&&G.aim.drag){const m=G.aim.m;G.aim.ang=Math.atan2(q.x-(view.cx+m.x*view.sc),-(q.y-(view.cy+m.y*view.sc)));return}
+  if(UI.press&&Math.hypot(q.x-UI.press.x0,q.y-UI.press.y0)>16){clearTimeout(UI.timer);UI.press=null}
+});
+function endPress(e,cancel){
+  clearTimeout(UI.timer);const G=S.G;
+  if(UI.ring){const rg=UI.ring;UI.ring=null;UI.press=null;if(!cancel&&rg.hi>=0&&rg.items[rg.hi].en)execCmd(rg.m,rg.items[rg.hi].id);return}
+  if(G&&G.aim&&G.aim.drag){const a=G.aim;G.aim=null;if(!cancel){setOrder(a.m,{k:'watch',x:a.m.x,y:a.m.y,face:a.ang});a.m.face=a.ang;setHint('')}renderPanel();return}
+  if(UI.press&&!cancel)setHint('長押しでコマンドメニュー');
+  UI.press=null;
+}
+cv.addEventListener('pointerup',e=>endPress(e,false));
+cv.addEventListener('pointercancel',e=>endPress(e,true));
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---- 描画 ---- */
 const trees=(()=>{const R=rng(77),a=[];for(let i=0;i<70;i++)a.push([R()*400,R()*400,6+R()*9]);return a})();
 const houses=[[150,170,26,16],[175,205,20,14],[230,165,24,16],[250,205,22,14],[205,240,28,16],[120,225,18,14],[285,250,22,14]];
+const mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
 function drawAuth(t){
   const A=S.A;const sc=Math.min(W,H)/400,ox=(W-400*sc)/2,oy=(H-400*sc)/2;
   ctx.fillStyle='#0c1624';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
   ctx.fillStyle='#10202f';ctx.fillRect(0,0,400,400);
   trees.forEach(([x,y,r])=>{if(y<110||x<50||x>350||y>330){ctx.fillStyle='#0b2218';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}});
   houses.forEach(([x,y,w,h])=>{ctx.fillStyle='#31465e';ctx.fillRect(x,y,w,h);ctx.fillStyle='#e8c46a55';ctx.fillRect(x+3,y+3,4,4)});
-  A.cands.forEach(c=>{
-    const r=RADII[c.level],pulse=(t*.8+c.x/99)%1;
-    ctx.strokeStyle='#ff5d4f';ctx.lineWidth=1.4/sc*1.2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.arc(c.x,c.y,r,0,7);ctx.stroke();ctx.setLineDash([]);
-    ctx.globalAlpha=.5*(1-pulse);ctx.beginPath();ctx.arc(c.x,c.y,r*(.3+.7*pulse),0,7);ctx.stroke();ctx.globalAlpha=1;
-    ctx.fillStyle='#ffd0cb';ctx.beginPath();ctx.arc(c.x,c.y,3,0,7);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold '+(15)+'px sans-serif';ctx.fillText(c.id,c.x+6,c.y-r-4);
+  // ヘリは作戦エリアの周囲を自動で旋回し、順に各地点を測位する
+  const ha=A.ang,hx=200+Math.cos(ha)*165,hy=200+Math.sin(ha)*165;
+  ctx.strokeStyle='#5cc8ff33';ctx.lineWidth=1.2;ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(200,200,165,0,7);ctx.stroke();ctx.setLineDash([]);
+  const scanI=Math.floor(A.t/2.2)%3,sc0=A.cands[scanI];
+  A.cands.forEach((c,i)=>{
+    const cf=confOf(c),col=mix([255,93,79],[95,211,138],cf),css=`rgb(${col[0]},${col[1]},${col[2]})`;
+    ctx.setLineDash([3,5]);ctx.strokeStyle='#8497ae66';ctx.lineWidth=1;ctx.beginPath();ctx.arc(c.x,c.y,RADII[0],0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=`rgba(${col[0]},${col[1]},${col[2]},.16)`;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.fill();
+    ctx.strokeStyle=css;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.stroke();
+    if(A.sel===i){ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2.4;ctx.setLineDash([2,3]);ctx.beginPath();ctx.arc(c.x,c.y,c.r+7,0,7);ctx.stroke();ctx.setLineDash([])}
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(c.x,c.y,2.5,0,7);ctx.fill();
+    ctx.font='bold 17px sans-serif';ctx.fillText(c.id,c.x+8,c.y-c.r-4);ctx.font='12px sans-serif';ctx.fillStyle=css;ctx.fillText(Math.round(cf*100)+'%',c.x+8+16,c.y-c.r-4);
   });
-  // ヘリ
-  const hx=A.heli.x+Math.cos(A.ang)*22,hy=A.heli.y+Math.sin(A.ang)*22;
-  ctx.strokeStyle='#5cc8ff55';ctx.lineWidth=1;ctx.beginPath();ctx.arc(A.heli.x,A.heli.y,22,0,7);ctx.stroke();
-  ctx.save();ctx.translate(hx,hy);ctx.rotate(A.ang+Math.PI/2);ctx.fillStyle='#5cc8ff';ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(-5,6);ctx.fill();ctx.restore();
-  ctx.strokeStyle='#cfefff';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx-9*Math.cos(t*30),hy-9*Math.sin(t*30));ctx.lineTo(hx+9*Math.cos(t*30),hy+9*Math.sin(t*30));ctx.stroke();
+  // 測位ビーム
+  const g=ctx.createLinearGradient(hx,hy,sc0.x,sc0.y);g.addColorStop(0,'rgba(92,200,255,.5)');g.addColorStop(1,'rgba(92,200,255,.05)');
+  ctx.strokeStyle=g;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(sc0.x,sc0.y);ctx.stroke();
+  ctx.save();ctx.translate(hx,hy);ctx.rotate(ha+Math.PI);ctx.fillStyle='#5cc8ff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(-6,7);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#cfefff';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx-10*Math.cos(t*30),hy-10*Math.sin(t*30));ctx.lineTo(hx+10*Math.cos(t*30),hy+10*Math.sin(t*30));ctx.stroke();
   ctx.restore();
-  ctx.fillStyle='#8497ae';ctx.font='11px sans-serif';ctx.fillText('村・森（簡易表示）／赤い円＝信号源の推定範囲',8,H-8);
+  ctx.fillStyle='#8497ae';ctx.font='11px sans-serif';ctx.fillText('実線の円＝現在の確信度サークル（小さいほど確か）／点線＝最初の誤差',8,H-8);
 }
-function worldView(){const sc=Math.min(W,H)/2/130;view={sc,cx:W/2,cy:H/2}}
+function worldView(){const sc=Math.min(W,H)/2/125;view={sc,cx:W/2,cy:H/2}}
 let fogC=null;
+function wedge(c,x,y,r,face,half){c.beginPath();c.moveTo(x,y);c.arc(x,y,r,face-Math.PI/2-half,face-Math.PI/2+half);c.closePath()}
 function drawGround(t){
   const G=S.G;worldView();const {sc,cx,cy}=view,X=x=>cx+x*sc,Y=y=>cy+y*sc;
   ctx.fillStyle='#16222f';ctx.fillRect(0,0,W,H);
-  // 地面と木
   ctx.fillStyle='#1c2c3d';trees.forEach(([x,y,r])=>{const wx=(x-200)*0.9,wy=(y-200)*0.9;if(Math.abs(wx)<135&&Math.abs(wy)<135&&Math.hypot(wx,wy)>20){ctx.beginPath();ctx.arc(X(wx),Y(wy),r*sc*.7,0,7);ctx.fill();}});
-  // 経路表示
+  // 指示の経路
   ctx.lineWidth=1.2;
-  for(const m of G.mem){if(!mAlive(m))continue;const o=m.order;let tx=null;if(o.k==='move'||o.k==='watch'){tx=[o.x,o.y]}else if(o.k==='treat'){tx=[o.target.x,o.target.y]}else if(o.k==='carry'&&o.grp){tx=o.grp.ph==='go'?[o.grp.cas.x,o.grp.cas.y]:[0,0]}
+  for(const m of G.mem){if(!mAlive(m))continue;const o=m.order;let tx=null;if(o.k==='move'){tx=[o.x,o.y]}else if(o.k==='treat'){tx=[o.target.x,o.target.y]}else if(o.k==='carry'&&o.grp){tx=o.grp.ph==='go'?[o.grp.cas.x,o.grp.cas.y]:[0,0]}
     if(tx){ctx.strokeStyle=m.col+'88';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(m.x),Y(m.y));ctx.lineTo(X(tx[0]),Y(tx[1]));ctx.stroke();ctx.setLineDash([])}}
   // ヘリ
   ctx.fillStyle='#2b3b50';ctx.beginPath();ctx.arc(X(0),Y(0),9*sc,0,7);ctx.fill();ctx.strokeStyle='#5cc8ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(0),Y(0),10*sc,0,7);ctx.stroke();
   ctx.strokeStyle='#cfefff';const ra=t*28;ctx.beginPath();ctx.moveTo(X(0)+Math.cos(ra)*8*sc,Y(0)+Math.sin(ra)*8*sc);ctx.lineTo(X(0)-Math.cos(ra)*8*sc,Y(0)-Math.sin(ra)*8*sc);ctx.stroke();
-  // 要救助者（信号は常に分かる）
-  for(const c of G.cas){if(c.aboard)continue;const x=X(c.x),y=Y(c.y);ctx.fillStyle=c.type==='surv'?(c.treated?'#7dffa8':'#ffb347'):'#ff8080';ctx.fillRect(x-4,y-1.5,8,3);ctx.fillRect(x-1.5,y-4,3,8);
-    if(c.type==='surv'&&!c.treated&&c.treatP>0){ctx.fillStyle='#000a';ctx.fillRect(x-12,y+7,24,4);ctx.fillStyle='#7dffa8';ctx.fillRect(x-12,y+7,24*c.treatP,4)}
-    if(c.type==='surv'&&!c.carriedBy&&Math.hypot(c.x,c.y)>60){ctx.fillStyle='#ffb347';ctx.font='10px sans-serif';ctx.fillText('信号',x+6,y-6)}}
-  // 隊員の視界（霧）
-  if(!fogC||fogC.width!==Math.round(W)||fogC.height!==Math.round(H)){fogC=document.createElement('canvas');fogC.width=Math.round(W);fogC.height=Math.round(H)}const fog=fogC;const f=fog.getContext('2d');f.globalCompositeOperation='source-over';f.clearRect(0,0,W,H);f.fillStyle='rgba(4,8,14,.72)';f.fillRect(0,0,W,H);f.globalCompositeOperation='destination-out';
-  for(const m of G.mem){if(!mAlive(m))continue;const g=f.createRadialGradient(X(m.x),Y(m.y),m.rng*sc*.6,X(m.x),Y(m.y),m.rng*sc);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=g;f.beginPath();f.arc(X(m.x),Y(m.y),m.rng*sc,0,7);f.fill()}
-  const g2=f.createRadialGradient(X(0),Y(0),12*sc,X(0),Y(0),30*sc);g2.addColorStop(0,'rgba(0,0,0,1)');g2.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=g2;f.beginPath();f.arc(X(0),Y(0),30*sc,0,7);f.fill();
-  ctx.drawImage(fog,0,0,W,H);
-  // スモーク
+  // 霧（警戒中の隊員は扇の向きに遠くまで見える）
+  if(!fogC||fogC.width!==Math.round(W)||fogC.height!==Math.round(H)){fogC=document.createElement('canvas');fogC.width=Math.round(W);fogC.height=Math.round(H)}
+  const f=fogC.getContext('2d');f.globalCompositeOperation='source-over';f.clearRect(0,0,W,H);f.fillStyle='rgba(4,8,14,.72)';f.fillRect(0,0,W,H);f.globalCompositeOperation='destination-out';
+  const hole=(x,y,r,face,half)=>{const g=f.createRadialGradient(x,y,r*.6,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=g;f.save();if(half){wedge(f,x,y,r,face,half);f.clip()}else{f.beginPath();f.arc(x,y,r,0,7)}f.fill();f.restore()};
+  for(const m of G.mem){if(!mAlive(m))continue;const w=m.order.k==='watch'&&m.order.face!==undefined;
+    if(w){hole(X(m.x),Y(m.y),m.rng*.7*sc,0,0);hole(X(m.x),Y(m.y),m.rng*1.35*sc,m.order.face,FAN)}else hole(X(m.x),Y(m.y),m.rng*sc,0,0)}
+  hole(X(0),Y(0),30*sc,0,0);
+  ctx.drawImage(fogC,0,0,W,H);
+  // 警戒の扇
+  for(const m of G.mem){if(!mAlive(m)||m.order.k!=='watch')continue;ctx.fillStyle=m.col+'1f';ctx.strokeStyle=m.col+'88';ctx.lineWidth=1;wedge(ctx,X(m.x),Y(m.y),m.rng*1.35*sc,m.order.face,FAN);ctx.fill();ctx.stroke()}
+  if(G.aim){const m=G.aim.m;ctx.fillStyle='#ffffff30';ctx.strokeStyle='#fff';ctx.lineWidth=1.5;wedge(ctx,X(m.x),Y(m.y),m.rng*1.35*sc,G.aim.ang,FAN);ctx.fill();ctx.stroke()}
   for(const s of G.smokes){ctx.fillStyle='rgba(210,220,235,'+(.25*Math.min(1,s.left/3))+')';ctx.beginPath();ctx.arc(X(s.x),Y(s.y),24*sc,0,7);ctx.fill()}
-  // 音感知サークル
   drawSoundRing(G,t,X,Y,sc);
+  // 要救助者（霧の上に描く。画面外なら縁に方向を表示）
+  for(const c of G.cas){if(c.aboard)continue;let x=X(c.x),y=Y(c.y);const isS=c.type==='surv',col=isS?(c.mode==='walk'?'#7dffa8':c.treated?'#7dffa8':'#ffb347'):'#ff8080';
+    const out=x<10||y<10||x>W-10||y>H-10;
+    if(out){const ang=Math.atan2(y-H/2,x-W/2),ex=clamp(x,16,W-16),ey=clamp(y,16,H-16);ctx.save();ctx.translate(ex,ey);ctx.rotate(ang);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,6);ctx.lineTo(-6,-6);ctx.fill();ctx.restore();ctx.fillStyle=col;ctx.font='10px sans-serif';ctx.fillText(isS?'要救助者':c.nm,clamp(ex-16,2,W-60),clamp(ey+(ey<30?18:-8),10,H-4));continue}
+    ctx.fillStyle=col;ctx.fillRect(x-5,y-2,10,4);ctx.fillRect(x-2,y-5,4,10);ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();
+    ctx.font='10px sans-serif';ctx.fillText(isS?(c.mode==='walk'?'要救助者(歩行)':c.treated?'要救助者(処置済)':'要救助者(要処置)'):c.nm,x+11,y-6);
+    if(isS&&!c.treated&&c.treatP>0){ctx.fillStyle='#000a';ctx.fillRect(x-12,y+10,24,4);ctx.fillStyle='#7dffa8';ctx.fillRect(x-12,y+10,24*c.treatP,4)}}
   // 敵
   for(const e of G.enemies){const vis=visible(G,e);if(!vis&&!G.dbg)continue;
     ctx.strokeStyle=vis?'#ff6a5c':'#ffffff66';ctx.fillStyle=vis?(e.st==='shoot'?'#ff3b30':e.st==='approach'?'#ff8a5c':e.st==='alert'?'#ffd166':'#c0a060'):'transparent';ctx.lineWidth=1.3;
     ctx.beginPath();ctx.arc(X(e.x),Y(e.y),3.6*Math.max(1,sc*.8),0,7);if(vis)ctx.fill();ctx.stroke();}
   // 隊員
   for(const m of G.mem){const x=X(m.x),y=Y(m.y);
-    if(!mAlive(m)){ctx.strokeStyle='#ff5d4f';ctx.beginPath();ctx.moveTo(x-4,y-4);ctx.lineTo(x+4,y+4);ctx.moveTo(x+4,y-4);ctx.lineTo(x-4,y+4);ctx.stroke();continue}
-    ctx.fillStyle=m.col;ctx.beginPath();ctx.arc(x,y,5.5,0,7);ctx.fill();
-    const fx=Math.sin(m.face),fy=-Math.cos(m.face);ctx.strokeStyle=m.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+fx*12,y+fy*12);ctx.stroke();
-    if(G.sel.has(m.id)){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke()}
-    if(m.hp<m.maxhp){ctx.fillStyle='#ff5d4f';ctx.fillRect(x-5,y-11,10,2)}
-    if(m.busy==='treat'){ctx.fillStyle='#7dffa8';ctx.font='10px sans-serif';ctx.fillText('処置',x+8,y-6)}
-    ctx.fillStyle='#000';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillText(m.id,x,y+3);ctx.textAlign='left'}
-  // 射線
+    if(!mAlive(m)){ctx.strokeStyle='#ff5d4f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5);ctx.stroke();continue}
+    ctx.fillStyle=m.col;ctx.beginPath();ctx.arc(x,y,6.5,0,7);ctx.fill();
+    const fx=Math.sin(m.face),fy=-Math.cos(m.face);ctx.strokeStyle=m.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+fx*13,y+fy*13);ctx.stroke();
+    if(m.hp<m.maxhp){ctx.fillStyle='#ff5d4f';ctx.fillRect(x-5,y-12,10,2)}
+    if(m.busy==='treat'){ctx.fillStyle='#7dffa8';ctx.font='10px sans-serif';ctx.fillText('処置中',x+9,y-6)}
+    ctx.fillStyle='#000';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText(m.id,x,y+3.5);ctx.textAlign='left'}
   for(const s of G.tracers){ctx.strokeStyle=s.e?'#ff8a5c':'#fff2a8';ctx.lineWidth=1;ctx.globalAlpha=Math.min(1,s.left*8);ctx.beginPath();ctx.moveTo(X(s.x1),Y(s.y1));ctx.lineTo(X(s.x2),Y(s.y2));ctx.stroke();ctx.globalAlpha=1}
-  if(G.pending&&G.pending.k==='watch'&&G.pending.step===1){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(G.pending.x),Y(G.pending.y),4,0,7);ctx.fill()}
-  // 配置中の表示
-  if(S.placing){ctx.fillStyle='#000a';ctx.fillRect(0,H-26,W,22);ctx.fillStyle='#ffd166';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('停止中：配置・指示を出してから展開開始',W/2,H-10);ctx.textAlign='left'}
-  if(S.paused&&!S.placing){ctx.fillStyle='#ffd166';ctx.font='bold 13px sans-serif';ctx.fillText('ポーズ中（指示を出せる）',8,H-10)}
-  // 方位
+  // 状態表示
+  if(S.placing){ctx.fillStyle='#000a';ctx.fillRect(0,H-26,W,22);ctx.fillStyle='#ffd166';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('停止中：隊員を長押しして配置・指示 → 右の「展開開始」',W/2,H-10);ctx.textAlign='left'}
+  else if(S.paused){ctx.fillStyle='#ffd166';ctx.font='bold 13px sans-serif';ctx.fillText('ポーズ中（指示を出せる）',8,H-10)}
   ctx.fillStyle='#8497ae';ctx.font='10px sans-serif';ctx.fillText('N',W-14,12);
+  // 長押しメニュー
+  const rg=UI.ring;if(rg){
+    ctx.fillStyle='#0008';ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#ffffff55';ctx.lineWidth=1;ctx.beginPath();ctx.arc(rg.cx,rg.cy,78,0,7);ctx.stroke();
+    ctx.fillStyle=rg.m.col;ctx.beginPath();ctx.arc(rg.cx,rg.cy,12,0,7);ctx.fill();ctx.fillStyle='#000';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(rg.m.id,rg.cx,rg.cy+4);
+    rg.items.forEach((it,i)=>{const hi=rg.hi===i;
+      ctx.fillStyle=!it.en?'#1a2230':hi?'#2f7fb8':'#223249';ctx.strokeStyle=!it.en?'#3a4658':hi?'#bfe6ff':'#5a7396';ctx.lineWidth=hi?3:1.5;
+      ctx.beginPath();ctx.arc(it.x,it.y,hi?35:31,0,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle=it.en?'#fff':'#6b7a90';ctx.font='bold 13px sans-serif';ctx.fillText(it.label,it.x,it.y+1);ctx.font='9px sans-serif';ctx.fillStyle=it.en?'#bcd':'#5b6a80';ctx.fillText(it.sub.slice(0,9),it.x,it.y+13)});
+    ctx.textAlign='left';
+    if(rg.hi>=0){const it=rg.items[rg.hi];ctx.fillStyle='#000c';ctx.fillRect(rg.cx-110,rg.cy+98,220,22);ctx.fillStyle='#ffd166';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('離すと決定：'+it.label+'（'+it.sub+'）',rg.cx,rg.cy+113);ctx.textAlign='left'}
+  }
 }
 // 音感知サークル：方位=赤い弧／波の細かさ=最も近い敵の到達までの短さ／太さ=その方位の数
 function drawSoundRing(G,t,X,Y,sc){
@@ -779,22 +856,30 @@ function frame(now){
     const G=S.G,tm=$('#timer');tm.textContent=mmss(G.t);tm.classList.toggle('over',G.t>T.groundTimer);
     segs($('#gHeli'),5,G.heliDmg/20,G.heliDmg>=T.heliWarn);
   }
-  if(S.phase==='auth'&&S.A.busy)updateBusy();
+  if(S.phase==='auth'){if(S.A.busy)updateBusy();updateAuthLive(now)}
   if(S.phase==='ground')renderPanelThrottle(now);
   if(W>0){ctx.clearRect(0,0,W,H);if(S.phase==='auth')drawAuth(t);else if(S.G&&(S.phase==='ground'||S.phase==='place'||S.phase==='takeoff'||S.phase==='result'))drawGround(t);else{ctx.fillStyle='#0b121c';ctx.fillRect(0,0,W,H)}}
   requestAnimationFrame(frame);
 }
 let lastPanel=0;
 let lastSig='';
-function groundSig(){const G=S.G;if(!G)return '';return [S.paused,S.placing,S.speed,G.hold,G.sensorT>0,G.items.smoke,G.dbg,[...G.sel].join(''),G.surv&&G.surv.treated,G.mem.map(m=>m.hp+m.order.k+(m.busy||'')+(m.order.grp?m.order.grp.ph:'')+(Math.hypot(m.x,m.y)<=10?1:0)).join('|')].join(',')}
+function groundSig(){const G=S.G;if(!G)return '';return [S.paused,S.placing,S.speed,G.hold,G.sensorT>0,G.items.smoke,G.dbg,G.surv&&(G.surv.treated+''+G.surv.mode+G.surv.aboard),G.mem.map(m=>m.hp+m.order.k+(m.busy||'')+(m.order.grp?m.order.grp.ph:'')+(Math.hypot(m.x,m.y)<=10?1:0)).join('|')].join(',')}
 function renderPanelThrottle(now){if(now-lastPanel>200){lastPanel=now;if(S.phase==='ground'){const g=groundSig();if(g!==lastSig){lastSig=g;renderPanel()}}}}
+let lastLive=0;
+function updateAuthLive(now){
+  if(now-lastLive<250)return;lastLive=now;const A=S.A;
+  A.cands.forEach((c,i)=>{const cf=Math.round(confOf(c)*100),set=(id,v)=>{const e=document.getElementById(id);if(e&&e.textContent!==v)e.textContent=v};
+    set('cf'+i,cf+'%');set('cr'+i,String(Math.round(c.r)));set('cd'+i,codeText(c,REC));set('cs'+i,c.level>=1?'　信号 '+(c.unstable?'揺れ':'安定'):'');
+    const b=document.getElementById('cb'+i);if(b)b.style.width=cf+'%'});
+  const l=document.getElementById('lzl');if(l)l.textContent='確度'+Math.round(confOf(A.cands[A.sel])*100)+'%・警戒'+A.alert.toFixed(1)+'を地上へ';
+}
 function updateBusy(){const b=S.A.busy;if(!b)return;const p=$('#panel .prog b');if(p)p.style.width=(1-b.left/b.dur)*100+'%'}
 
 resize();screenTitle();requestAnimationFrame(frame);
 
 /* ---- テスト用API（検証・ボット用。通常プレイでは使わない） ---- */
-window.MOCK={S,T,TMETA,makeScn,startAuth,doPass,doQ,doPos,stepAuth,startGround,stepGround,groundClick,roster,finish,mAlive,setOrder,G_,say,
-  addCarry(a,ids){const G=S.G;G.sel=new Set(ids);groundClick(a,{})}};
+window.MOCK={S,T,TMETA,makeScn,startAuth,callArea,stepAuth,land,startGround,stepGround,roster,finish,mAlive,setOrder,say,memCmds,execCmd,startCarry,findPartner,carryTargets,confOf,
+  order(id,o){const G=S.G;setOrder(G.mem.find(m=>m.id===id),o)}};
 </script>
 </body>
 </html>
