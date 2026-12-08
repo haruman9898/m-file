@@ -9,9 +9,11 @@
 :root{--bg:#0a0f17;--pn:#121a27;--pn2:#1a2536;--tx:#dde7f3;--dim:#8497ae;--am:#f0b94a;--rd:#ff5d4f;--gn:#5fd38a;--cy:#5cc8ff;--ln:#26364d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.45 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-#app{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,38vw,380px);grid-template-rows:auto minmax(0,1fr);height:100dvh;margin:0 auto}
-#hud{grid-column:1/3}#cvw{grid-column:1;grid-row:2}#panel{grid-column:2;grid-row:2}#info{display:none!important}
-@media (orientation:portrait){#app{display:flex;flex-direction:column}#panel{max-height:44dvh}#cvw{min-height:180px}}
+#app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100dvh;margin:0 auto;position:relative}
+#hud{grid-column:1;grid-row:1}#cvw{grid-column:1;grid-row:2}#info{display:none!important}
+#panel{position:absolute;right:6px;top:46px;bottom:6px;width:clamp(230px,29vw,290px);background:rgba(14,21,32,.84);border:1px solid var(--ln);border-radius:10px;z-index:5;backdrop-filter:blur(2px)}
+body.nopanel #panel{display:none}
+@media (orientation:portrait){#app{display:flex;flex-direction:column}#panel{position:static;width:auto;max-height:44dvh;border-radius:0;background:var(--pn)}body.nopanel #panel{display:block}#cvw{min-height:180px}#bPanel{display:none}}
 .rot{display:none;position:fixed;left:0;right:0;bottom:0;background:#f0b94a;color:#000;font-size:12px;text-align:center;padding:3px;z-index:30}
 @media (orientation:portrait){.rot{display:block}}
 #hud{display:flex;align-items:center;gap:8px;padding:3px 8px;background:var(--pn);border-bottom:1px solid var(--ln);min-height:40px}
@@ -32,8 +34,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 #radio div{background:#000a;border-left:3px solid var(--cy);padding:2px 8px;border-radius:3px;animation:fade 9s forwards}
 #radio div.w{border-color:var(--am)}#radio div.r{border-color:var(--rd)}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
+#ctl{position:absolute;left:6px;bottom:6px;display:flex;gap:6px;z-index:4;flex-wrap:wrap;max-width:70%}
+#ctl button{min-height:40px;padding:4px 12px;border:1px solid var(--ln);background:rgba(14,21,32,.85);color:var(--tx);border-radius:20px;font-size:12px}
+#ctl button.on{background:#2a4a6e;border-color:var(--cy)}#ctl button.go{background:#1f5a3a;border-color:var(--gn);color:#fff;font-size:15px;min-height:46px}
 #hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;pointer-events:none;font-size:12px;color:var(--am);text-shadow:0 0 4px #000}
-#panel{background:var(--pn);border-left:1px solid var(--ln);padding:4px 8px 8px;overflow:auto;-webkit-overflow-scrolling:touch}
+#panel{padding:4px 8px 8px;overflow:auto;-webkit-overflow-scrolling:touch}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
 button.b{min-height:42px;padding:4px 8px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);border-radius:8px;font-size:13px;flex:1 1 auto}
 button.b:active{filter:brightness(1.4)}
@@ -70,11 +75,13 @@ table.t{border-collapse:collapse;width:100%;font-size:12px}table.t td,table.t th
     <div id="timer" style="display:none">00:00</div>
     <div class="gauge" id="gAlert"><span>警戒度</span><div class="segs"></div></div>
     <div class="gauge" id="gHeli" style="display:none"><span>機体損傷</span><div class="segs"></div></div>
+    <button class="hb" id="bPause" style="display:none" aria-label="ポーズ">⏸</button><button class="hb" id="bTake" style="display:none;width:auto;padding:0 10px;color:var(--am);border-color:var(--am);font-size:13px">離陸判断</button>
+    <button class="hb" id="bPanel" aria-label="パネル">▤</button>
     <button class="hb" id="bTune" aria-label="調整値">⚙</button>
     <button class="hb" id="bSnd" aria-label="音">🔊</button>
   </div>
   <div id="info"></div>
-  <div id="cvw"><canvas id="cv"></canvas><div id="radio"></div><div id="hint"></div></div>
+  <div id="cvw"><canvas id="cv"></canvas><div id="ctl"></div><div id="radio"></div><div id="hint"></div></div>
   <div id="panel"></div>
 </div>
 <div id="scr"></div><div class="rot">横画面でのプレイを想定しています（端末を横にしてください）</div>
@@ -443,6 +450,8 @@ function setPhase(p){
   const names={title:'',brief:'ブリーフィング',auth:'フェーズ3：認証ゲート（上空待機）',lz:'着陸地点の選択',place:'フェーズ4：着陸・展開（配置）',ground:'フェーズ5：収容',takeoff:'離陸',result:'結果'};
   $('#phase').textContent=names[p]||'';
   $('#timer').style.display=(p==='ground'||p==='place')?'':'none';
+  $('#bPause').style.display=$('#bTake').style.display=(p==='ground')?'':'none';$('#bPause').textContent='⏸';
+  document.body.classList.toggle('nopanel',p==='place'||p==='ground');
   $('#gHeli').style.display=(p==='ground'||p==='place')?'':'none';
   $('#info').style.display=p==='auth'?'block':'none';
   resize();renderPanel();
@@ -492,7 +501,7 @@ function enterAuth(){
 
 /* ---- 認証パネル ---- */
 function renderPanel(){
-  const p=$('#panel');
+  const p=$('#panel');p.style.bottom=S.phase==='auth'?'6px':'auto';
   if(S.phase==='auth'){panelAuth(p)}
   else if(S.phase==='place'||S.phase==='ground'){panelGround(p)}
   else p.innerHTML='';
@@ -501,9 +510,8 @@ function panelAuth(p){
   const A=S.A,b=A.busy,qLeft=T.qLimit-A.qAsked,c0=A.cands[A.sel];
   let h=`<div class="tip"><b>やること：</b>ヘリが旋回しながら<b>自動で測位</b>中（円が小さい＝確度が高い）。地点を選んで<b>呼びかけ</b>、記録と照合し、<b>降りる地点を決める</b>。上空が長いほど<b>警戒度↑ → 地上の敵が多く・近く・速く</b>なる。</div>`;
   h+=`<div class="tip" style="margin-top:3px;padding:3px 6px;background:#0d1522;border-radius:6px"><b>記録</b> 合言葉「${REC.pass}」→「${REC.reply}」／識別符号 <b>K-${REC.code.join('-')}</b><br>`+REC.qs.map(q=>q.q+'：'+q.rec).join('／')+`</div>`;
-  A.cands.forEach((c,i)=>{const cf=Math.round(confOf(c)*100);
-    h+=`<div class="cand ${A.sel===i?'sel':''}" data-a="sel:${i}"><b>${c.id}</b>　確度 <b id="cf${i}">${cf}%</b>（半径<span id="cr${i}">${Math.round(c.r)}</span>m）<span id="cs${i}">${c.level>=1?'　信号 '+(c.unstable?'揺れ':'安定'):''}</span><div class="bar"><b id="cb${i}" style="width:${cf}%"></b></div>識別符号 <b id="cd${i}">${codeText(c,REC)}</b>${c.sum.length?'<br>'+c.sum.map(e=>`<span class="ev ${e.cls}" style="display:inline-block;margin:1px 4px 1px 0">${e.txt}</span>`).join(''):''}</div>`});
-  h+=b?`<div class="sec">通信中：${b.label}</div><div class="prog"><b style="width:${(1-b.left/b.dur)*100}%"></b></div>`:`<div class="sec">${c0.id} に呼びかける（上のカードで地点を選ぶ）</div>`;
+  h+=`<div class="tip" style="margin-top:4px">マップ上の地点（円）をタップで選択。各地点の確度・識別符号・返答の結果は円の横に表示。</div>`;
+  h+=b?`<div class="sec">通信中：${b.label}</div><div class="prog"><b style="width:${(1-b.left/b.dur)*100}%"></b></div>`:`<div class="sec">選択中：<b style="color:var(--cy)">${c0.id}</b> に呼びかける</div>`;
   h+=`<div class="row"><button class="b" data-a="pass" ${b||c0.passDone?'disabled':''} style="flex:1 1 45%">合言葉${c0.passDone?' ✓':''}</button>`+
     REC.qs.map((q,i)=>`<button class="b" data-a="q${i}" ${b||c0.q.includes(i)||qLeft<=0?'disabled':''} style="flex:1 1 45%">質問：${q.q.replace('左腕の古傷の原因','傷の原因')}${c0.q.includes(i)?' ✓':''}</button>`).join('')+`</div>`;
   h+=`<div class="tip">呼びかけ＝選んだ地点が本当の信号源なら返答が届き、記録と<b>一致／一部相違／相違</b>で見分ける（信号源でなければ応答なし）。合言葉は約4秒、質問は約5秒。質問は全体で残り <b>${qLeft}</b> 回。</div>`;
@@ -539,20 +547,21 @@ function land(ci){
 /* ---- 地上パネル（状況表示と全体操作。隊員への指示はマップ上の長押しメニュー） ---- */
 function ordLabel(m){const o=m.order;if(!mAlive(m))return '行動不能・要収容';
   return o.k==='move'?'移動中':o.k==='watch'?'警戒':o.k==='treat'?(m.busy?'処置中':'処置へ向かう'):o.k==='carry'?(o.grp&&o.grp.ph==='haul'?'搬送中':'迎えに向かう'):'待機'}
+function renderCtl(){
+  const c=$('#ctl'),G=S.G;if(!(S.phase==='ground'||S.phase==='place')||!G){c.innerHTML='';return}
+  c.innerHTML=(S.placing?`<button class="go" data-a="start">▶ 展開開始（時間が流れ始める）</button>`:'')+
+   `<button class="${G.hold?'on':''}" data-a="hold">射撃抑制 ${G.hold?'ON':'OFF'}</button>`+
+   (G.items.sensor?`<button class="${G.sensorT>0?'on':''}" data-a="sensor" ${G.sensorT>0?'disabled':''}>センサー${G.sensorT>0?'作動中':''}</button>`:'')+
+   (G.items.smoke>0?`<button data-a="smoke">スモーク</button>`:'')+
+   `<button data-a="help">？</button>`;
+}
+$('#ctl').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;groundClick(b.dataset.a)});
 function panelGround(p){
-  const G=S.G;if(!G)return;let h='';
-  h+=`<div class="tip"><b>操作：</b>隊員を<b>長押し</b> → 指を動かして<b>コマンドを選ぶ</b> → 離して決定。</div>`;
-  h+=G.mem.map(m=>`<div class="chip" style="margin:3px 0;min-height:0;display:flex;gap:6px;align-items:center;${mAlive(m)?'':'opacity:.55;border-color:var(--rd)'}"><b style="color:${m.col};min-width:92px">${m.nm}${mAlive(m)&&Math.hypot(m.x,m.y)<=10?' ⌂':''}</b><span class="pips">${'■'.repeat(m.hp)}${'□'.repeat(m.maxhp-m.hp)}</span><span style="color:var(--dim)">${ordLabel(m)}</span></div>`).join('');
+  const G=S.G;if(!G)return;let h='';renderCtl();
+  h+=G.mem.map(m=>`<div class="chip" style="margin:2px 0;min-height:0;padding:2px 6px;font-size:11px;display:flex;gap:5px;align-items:center;${mAlive(m)?'':'opacity:.55;border-color:var(--rd)'}"><b style="color:${m.col};min-width:82px">${m.nm}${mAlive(m)&&Math.hypot(m.x,m.y)<=10?' ⌂':''}</b><span class="pips">${'■'.repeat(m.hp)}${'□'.repeat(m.maxhp-m.hp)}</span><span style="color:var(--dim)">${ordLabel(m)}</span></div>`).join('');
   const sv=G.surv;
   if(sv)h+=`<div class="chip" style="margin:3px 0;min-height:0"><b style="color:#ffb347">要救助者</b> ${sv.aboard?'収容済み':sv.mode==='walk'?'歩いてヘリへ向かっている':sv.treated?'処置済み（運べる）':'動けない（要処置）'}</div>`;
-  h+=`<div class="row">
-   <button class="b ${G.hold?'on':''}" data-a="hold" style="flex:1 1 100%;text-align:left">射撃抑制 ${G.hold?'ON':'OFF'}<br><small style="color:var(--dim)">ONだと近づかれるまで撃たない。撃つと音で敵が集まる</small></button>
-   ${G.items.sensor?`<button class="b ${G.sensorT>0?'on':''}" data-a="sensor" ${G.sensorT>0?'disabled':''}>センサー${G.sensorT>0?'作動中':''}</button>`:''}
-   ${G.items.smoke>0?`<button class="b" data-a="smoke">スモーク</button>`:''}
-   ${G.items.kit?`<button class="b" disabled>信号キット</button>`:''}
-   <button class="b ${G.dbg?'on':''}" data-a="dbg">敵表示(検証)</button><button class="b" data-a="help">操作説明</button></div>`;
-  h+=`<div class="row">`+(S.placing?`<button class="b gn" data-a="start" style="min-height:50px;font-size:15px">▶ 展開開始（時間が流れ始める）</button>`:
-   `<button class="b ${S.paused?'am on':''}" data-a="pause" style="flex:1.2">${S.paused?'▶ 再開':'⏸ ポーズ'}</button><button class="b" data-a="spd" style="flex:.6">×${S.speed}</button><button class="b am" data-a="takeoff" style="flex:1.4">離陸判断</button>`)+`</div>`;
+  h+=`<div class="row"><button class="b ${G.dbg?'on':''}" data-a="dbg" style="min-height:36px">敵表示(検証)</button><button class="b" data-a="spd" style="min-height:36px">速度 ×${S.speed}</button></div>`;
   p.innerHTML=h;
 }
 function groundClick(a){
@@ -663,6 +672,9 @@ function screenResult(){
 }
 
 /* ---- 調整値パネル ---- */
+$('#bPanel').onclick=()=>{document.body.classList.toggle('nopanel');resize()};
+$('#bPause').onclick=()=>{if(S.phase==='ground'){S.paused=!S.paused;$('#bPause').textContent=S.paused?'▶':'⏸';renderPanel()}};
+$('#bTake').onclick=()=>{if(S.phase==='ground'){S.paused=true;screenTakeoff()}};
 $('#bTune').onclick=()=>{
   const was=S.paused;S.paused=true;
   showScr(`<h1>調整値</h1><p style="font-size:12px">数字は仕様書v0.2 §10 の番号。変更はこのブラウザに保存され、次のミッション開始から効きます。</p><div class="tune">`+
@@ -678,11 +690,14 @@ $('#bSnd').onclick=()=>{audioInit();muted=!muted;$('#bSnd').textContent=muted?'�
 let view={sc:1,cx:0,cy:0};
 const UI={press:null,ring:null,timer:0};
 const FAN=Math.PI/4; // 警戒の扇：左右45°
+const portrait=()=>innerHeight>innerWidth;
+function panelW(){if(portrait()||document.body.classList.contains('nopanel'))return 0;const p=$('#panel');return p&&p.offsetWidth&&S.phase!=='title'&&S.phase!=='brief'?p.offsetWidth+10:0}
+function authXf(){const pw=panelW(),sc=Math.min(W-pw,H)/330;return{sc,ox:(W-pw)/2-200*sc,oy:H/2-205*sc}}
 function ptr(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function toW(px,py){return{x:(px-view.cx)/view.sc,y:(py-view.cy)/view.sc}}
 function openRing(){
   const pr=UI.press,G=S.G;if(!pr||!G)return;
-  const items=memCmds(pr.m),n=items.length,cx=clamp(pr.px,92,W-92),cy=clamp(pr.py,92,H-92),R=78;
+  const items=memCmds(pr.m),n=items.length,cx=clamp(pr.px,92,W-panelW()-92),cy=clamp(pr.py,92,H-92),R=78;
   items.forEach((it,i)=>{it.ang=-Math.PI/2+i*Math.PI*2/n;it.x=cx+Math.cos(it.ang)*R;it.y=cy+Math.sin(it.ang)*R});
   UI.ring={m:pr.m,cx,cy,items,hi:-1};if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
 }
@@ -695,7 +710,7 @@ function ringHi(x,y){
 cv.addEventListener('pointerdown',e=>{
   audioInit();const q=ptr(e);
   if(S.phase==='auth'){ // 地点をマップ上でも選べる
-    const sc=Math.min(W,H)/400,wx=(q.x-(W-400*sc)/2)/sc,wy=(q.y-(H-400*sc)/2)/sc;let bi=-1,bd=60;
+    const xf=authXf(),wx=(q.x-xf.ox)/xf.sc,wy=(q.y-xf.oy)/xf.sc;let bi=-1,bd=60;
     S.A.cands.forEach((c,i)=>{const d=Math.hypot(c.x-wx,c.y-wy);if(d<bd){bd=d;bi=i}});if(bi>=0){S.A.sel=bi;renderPanel()}return}
   const G=S.G;if(!G||(S.phase!=='ground'&&S.phase!=='place'))return;
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -730,7 +745,7 @@ const trees=(()=>{const R=rng(77),a=[];for(let i=0;i<70;i++)a.push([R()*400,R()*
 const houses=[[150,170,26,16],[175,205,20,14],[230,165,24,16],[250,205,22,14],[205,240,28,16],[120,225,18,14],[285,250,22,14]];
 const mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
 function drawAuth(t){
-  const A=S.A;const sc=Math.min(W,H)/400,ox=(W-400*sc)/2,oy=(H-400*sc)/2;
+  const A=S.A;const {sc,ox,oy}=authXf();
   ctx.fillStyle='#0c1624';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
   ctx.fillStyle='#10202f';ctx.fillRect(0,0,400,400);
   trees.forEach(([x,y,r])=>{if(y<110||x<50||x>350||y>330){ctx.fillStyle='#0b2218';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}});
@@ -746,7 +761,10 @@ function drawAuth(t){
     ctx.strokeStyle=css;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.stroke();
     if(A.sel===i){ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2.4;ctx.setLineDash([2,3]);ctx.beginPath();ctx.arc(c.x,c.y,c.r+7,0,7);ctx.stroke();ctx.setLineDash([])}
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(c.x,c.y,2.5,0,7);ctx.fill();
-    ctx.font='bold 17px sans-serif';ctx.fillText(c.id,c.x+8,c.y-c.r-4);ctx.font='12px sans-serif';ctx.fillStyle=css;ctx.fillText(Math.round(cf*100)+'%',c.x+8+16,c.y-c.r-4);
+    const lines=[[c.id+'  確度 '+Math.round(cf*100)+'%'+(c.level>=1?(c.unstable?'  信号:揺れ':'  信号:安定'):''),css],['識別符号 '+codeText(c,REC),'#dfe9f6']].concat(c.sum.map(e=>[e.txt,e.cls==='m'?'#7dffa8':e.cls==='d'?'#ff8d82':'#ffd166']));
+    ctx.font='bold 11px sans-serif';const lw=Math.max(...lines.map(l=>ctx.measureText(l[0]).width))+8,lh=13.5,lx=c.x+c.r*.72+6,ly=c.y-c.r*.72-6-lines.length*lh;
+    ctx.fillStyle=A.sel===i?'rgba(20,50,80,.92)':'rgba(8,14,22,.82)';ctx.strokeStyle=A.sel===i?'#5cc8ff':'#35485f';ctx.lineWidth=1;ctx.fillRect(lx,ly,lw,lines.length*lh+4);ctx.strokeRect(lx,ly,lw,lines.length*lh+4);
+    lines.forEach((l,k)=>{ctx.fillStyle=l[1];ctx.fillText(l[0],lx+4,ly+11+k*lh)});
   });
   // 測位ビーム
   const g=ctx.createLinearGradient(hx,hy,sc0.x,sc0.y);g.addColorStop(0,'rgba(92,200,255,.5)');g.addColorStop(1,'rgba(92,200,255,.05)');
@@ -754,9 +772,9 @@ function drawAuth(t){
   ctx.save();ctx.translate(hx,hy);ctx.rotate(ha+Math.PI);ctx.fillStyle='#5cc8ff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(-6,7);ctx.fill();ctx.restore();
   ctx.strokeStyle='#cfefff';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx-10*Math.cos(t*30),hy-10*Math.sin(t*30));ctx.lineTo(hx+10*Math.cos(t*30),hy+10*Math.sin(t*30));ctx.stroke();
   ctx.restore();
-  ctx.fillStyle='#8497ae';ctx.font='11px sans-serif';ctx.fillText('実線の円＝現在の確信度サークル（小さいほど確か）／点線＝最初の誤差',8,H-8);
+  ctx.fillStyle='#8497ae';ctx.font='11px sans-serif';ctx.fillText('実線の円＝確信度サークル（小さいほど確か）',8,H-8);
 }
-function worldView(){const sc=Math.min(W,H)/2/125;view={sc,cx:W/2,cy:H/2}}
+function worldView(){const pw=panelW(),sc=Math.min(W-pw,H)/2/108;view={sc,cx:(W-pw)/2,cy:H/2}}
 let fogC=null;
 function wedge(c,x,y,r,face,half){c.beginPath();c.moveTo(x,y);c.arc(x,y,r,face-Math.PI/2-half,face-Math.PI/2+half);c.closePath()}
 function drawGround(t){
@@ -822,7 +840,7 @@ function drawGround(t){
 }
 // 音感知サークル：方位=赤い弧／波の細かさ=最も近い敵の到達までの短さ／太さ=その方位の数
 function drawSoundRing(G,t,X,Y,sc){
-  const sens=G.sensorT>0,NS=sens?16:8,R0=Math.min(W,H)*.36,range=sens?200:150,etaMax=60;
+  const sens=G.sensorT>0,NS=sens?16:8,R0=Math.min(W-panelW(),H)*.36,range=sens?200:150,etaMax=60;
   const cnt=new Array(NS).fill(0),dmin=new Array(NS).fill(1e9);
   for(const e of G.enemies){const d=Math.hypot(e.x,e.y);if(d>range||d<1)continue;const b=(Math.atan2(e.x,-e.y)+Math.PI*2)%(Math.PI*2),k=Math.floor(b/(Math.PI*2)*NS)%NS;cnt[k]++;if(d<dmin[k])dmin[k]=d}
   ctx.strokeStyle='#5cc8ff33';ctx.lineWidth=1;ctx.beginPath();ctx.arc(X(0),Y(0),R0,0,7);ctx.stroke();
@@ -879,6 +897,7 @@ resize();screenTitle();requestAnimationFrame(frame);
 
 /* ---- テスト用API（検証・ボット用。通常プレイでは使わない） ---- */
 window.MOCK={S,T,TMETA,makeScn,startAuth,callArea,stepAuth,land,startGround,stepGround,roster,finish,mAlive,setOrder,say,memCmds,execCmd,startCarry,findPartner,carryTargets,confOf,
+  get view(){return view},
   order(id,o){const G=S.G;setOrder(G.mem.find(m=>m.id===id),o)}};
 </script>
 </body>
