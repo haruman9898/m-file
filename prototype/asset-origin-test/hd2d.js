@@ -7,7 +7,8 @@ const P = new URLSearchParams(window.__QS ?? location.search);
 let STAGE = parseInt(P.get('stage') ?? '3');
 let SPLIT = P.get('split') !== '0', SOLO = parseInt(P.get('solo') || '0');
 const STILL = (P.has('still') || navigator.webdriver) && !P.has('live');
-const NSPR = parseInt(P.get('n') ?? '8');
+const NSPR = parseInt(P.get('n') ?? '50');   // 作っておく人数（表示数は CNT で切り替え）
+let CNT = parseInt(P.get('cnt') ?? '8');
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, parseFloat(P.get('dpr') || '2'))); renderer.setSize(innerWidth, innerHeight, false);
@@ -144,7 +145,7 @@ for (let i = 0; i < NSPR; i++) {
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02; scene.add(blob); sp.blob = blob;
   { const g = SkeletonUtils.clone(SOLD.scene), mx = new THREE.AnimationMixer(g), cl = SOLD.animations.find(a => a.name === 'walk_rifle') || SOLD.animations[SOLD.animations.length - 1]; mx.clipAction(cl).play();
     g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } }); g.visible = false; scene.add(g); sp.m3 = { g, mx, dur: cl.duration }; }
-  const a = i / NSPR * Math.PI * 2, rad = 6 + (i % 3) * 3; sp.base = new THREE.Vector3(Math.cos(a) * rad + 0.5, 0, Math.sin(a) * rad + 2.5); sprites.push(sp);
+  const a = i < 8 ? i / 8 * Math.PI * 2 : (i * 2.399963), rad = i < 8 ? 6 + (i % 3) * 3 : 3 + ((i * 37) % 100) / 100 * 11; sp.base = new THREE.Vector3(Math.cos(a) * rad + 0.5, 0, Math.sin(a) * rad + 2.5); sprites.push(sp);
 }
 { const R = camRight, T = new THREE.Vector3(Math.sin(AZ), 0, Math.cos(AZ)), n = (a, b, ka, kb) => a.clone().multiplyScalar(ka).addScaledVector(b, kb).normalize();   // T=カメラの方へ
   const heads = [R, R, R, R, T, T.clone().negate(), n(R, T, -1, 1), n(R, T, 1, -1)];
@@ -157,7 +158,8 @@ function place(cfg, time) {
   setCam(c); const rate = cfg.rate, useB = cfg.walk === 'B' || cfg.walk === 'R' || cfg.walk === 'M', isR = cfg.walk === 'R' || cfg.walk === 'M', isM = cfg.walk === 'M';
   shafts.forEach(m => m.visible = stage >= 4); snow.visible = stage >= 4;
   heli.visible = hut.visible = cfg.world !== 'new'; heliN.visible = hutN.visible = cfg.world === 'new';
-  for (const s of sprites) {
+  for (const [si, s] of sprites.entries()) {
+    if (si >= CNT) { s.m3.g.visible = false; for (const k in s.v) { s.v[k].grp.visible = false; s.v[k].mesh.castShadow = false; } s.blob.visible = false; continue; }
     s.m3.g.visible = isM;
     if (isM) {
       const u = ((time * 0.86 + s.ph * 3) % 8) - 4, x = s.base.x + s.head.x * u, z = s.base.z + s.head.z * u;
@@ -256,10 +258,12 @@ const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;lef
 const btns = [];
 const mkB = (txt, fn) => { const a = document.createElement('button'); a.textContent = txt; a.onclick = () => { fn(); refresh(); }; a.style.cssText = 'background:#000b;color:#dff;border:1px solid #4a6a8a;border-radius:12px;padding:8px 13px;font:inherit'; ui.append(a); return a; };
 const mbtn = {}; for (const [m, t] of [['d3far', '3D vs スプライト（遠景）'], ['d3', '3D vs スプライト（近景）']]) mbtn[m] = mkB(t, () => { MODE = m; SPLIT = true; });
+const cbtn = {}; for (const c of [8, 20, 30, 50]) cbtn[c] = mkB(c + '人', () => { CNT = c; });
 const bday = mkB('', () => { DAY = !DAY; applyDay(); });
 const bsplit = mkB('', () => { SPLIT = true; });
 const bs0 = mkB('3Dだけ全画面', () => { SPLIT = false; SOLO = 0; }), bs1 = mkB('スプライトだけ全画面', () => { SPLIT = false; SOLO = 1; });
-const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; bday.textContent = DAY ? '夜にする' : '昼にする'; bsplit.textContent = '左右比較'; bsplit.style.background = SPLIT ? '#2a5a8a' : '#000b'; bs0.style.background = !SPLIT && SOLO === 0 ? '#2a5a8a' : '#000b'; bs1.style.background = !SPLIT && SOLO === 1 ? '#2a5a8a' : '#000b'; setLabels(); };
+const refresh = () => { btns.forEach((b, i) => b.style.background = (MODE === 'stage' && i === STAGE) ? '#2a5a8a' : '#000b'); for (const m in mbtn) mbtn[m].style.background = MODE === m ? '#2a5a8a' : '#000b'; for (const c in cbtn) cbtn[c].style.background = CNT == c ? '#2a5a8a' : '#000b';
+  bday.textContent = DAY ? '夜にする' : '昼にする'; bsplit.textContent = '左右比較'; bsplit.style.background = SPLIT ? '#2a5a8a' : '#000b'; bs0.style.background = !SPLIT && SOLO === 0 ? '#2a5a8a' : '#000b'; bs1.style.background = !SPLIT && SOLO === 1 ? '#2a5a8a' : '#000b'; setLabels(); };
 const bb = document.createElement('button'); bb.textContent = 'fps計測(8秒)'; bb.style.cssText = 'background:#7a3a1a;color:#fff;border:1px solid #c98;border-radius:12px;padding:6px 12px;font:inherit';
 bb.onclick = () => { bench = { t0: performance.now(), n: 0, worst: 0, last: performance.now(), ft: [] }; bb.textContent = '計測中…'; };
 ui.append(bb); refresh(); if (!STILL) document.body.append(ui);
@@ -267,4 +271,4 @@ let bench = null;
 addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight, false));
 if (STILL) { draw(parseFloat(P.get('t') || '1.3')); draw(parseFloat(P.get('t') || '1.3')); window.__stats = { calls: renderer.info.render.calls }; window.__ready = true; }
 else (function loop() { const now = performance.now(); draw((now - T0) / 1000); frames++;
-  if (bench) { const dt = now - bench.last; bench.last = now; bench.ft.push(dt); if (now - bench.t0 > 8000) { const f = bench.ft.slice(5).sort((a, b) => a - b), avg = f.reduce((a, b) => a + b, 0) / f.length, p99 = f[Math.floor(f.length * 0.99)]; const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); document.getElementById('lg').textContent = `【計測結果】段階${STAGE}${SPLIT ? '(左右比較=2回描画)' : ''} / 平均 ${(1000 / avg).toFixed(1)} fps / 最も遅い1% ${(1000 / p99).toFixed(1)} fps / 解像度 ${innerWidth}x${innerHeight} x${renderer.getPixelRatio()} / ${ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?'}`; bb.textContent = 'fps計測(8秒)'; bench = null; } } if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; st.textContent = `${fps.toFixed(0)} fps`; } requestAnimationFrame(loop); })();
+  if (bench) { const dt = now - bench.last; bench.last = now; bench.ft.push(dt); if (now - bench.t0 > 8000) { const f = bench.ft.slice(5).sort((a, b) => a - b), avg = f.reduce((a, b) => a + b, 0) / f.length, p99 = f[Math.floor(f.length * 0.99)]; const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); document.getElementById('lg').textContent = `【計測結果】${SPLIT ? '左右比較' : (SOLO ? 'スプライト' : '3D')}・${DAY ? '昼' : '夜'}・${CNT}人・${MODE === 'd3' ? '近景' : '遠景'} / 段階${STAGE}${SPLIT ? '(左右比較=2回描画)' : ''} / 平均 ${(1000 / avg).toFixed(1)} fps / 最も遅い1% ${(1000 / p99).toFixed(1)} fps / 解像度 ${innerWidth}x${innerHeight} x${renderer.getPixelRatio()} / ${ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?'}`; bb.textContent = 'fps計測(8秒)'; bench = null; } } if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; st.textContent = `${fps.toFixed(0)} fps`; } requestAnimationFrame(loop); })();
