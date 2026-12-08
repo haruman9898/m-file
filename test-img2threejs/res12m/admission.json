@@ -1,0 +1,14 @@
+{
+  "admitted": true,
+  "reasons": [],
+  "provenance": {
+    "viewpoint": "reference",
+    "sourcePath": "/home/user/m-file/test-img2threejs/res12m/refs/res12m-front-quarter.png",
+    "width": 1920,
+    "height": 1280,
+    "foregroundCoverage": 0.4261,
+    "largestComponentFraction": 1.0,
+    "pHash": 18288466117826236416,
+    "duplicateOfHash": null
+  }
+}
