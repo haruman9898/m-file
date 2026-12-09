@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>灯台飛行隊 地上フェーズ：イベント駆動ポーズ モック</title>
+<meta name="claude:search" content="救出ヘリゲームの地上フェーズ最小モック。2班に指示し、時間は流れ続け、判断が必要な瞬間にだけ自動でポーズする方式を試す。">
+<style>
+:root{--bg:#0a0f17;--pn:#121a27;--pn2:#1a2536;--tx:#dde7f3;--dim:#8497ae;--am:#f0b94a;--rd:#ff5d4f;--gn:#5fd38a;--cy:#5cc8ff;--ln:#26364d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.45 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100dvh;position:relative}
+#hud{display:flex;align-items:center;gap:10px;padding:4px 8px;background:var(--pn);border-bottom:1px solid var(--ln);min-height:44px}
+#hud .lbl:first-child{flex:1}#bar{width:100%;height:14px;background:#26364d;border-radius:7px;position:relative;overflow:hidden}
+#bar b{position:absolute;left:0;top:0;bottom:0;background:var(--cy);border-radius:7px}
+#bar b.over{background:var(--rd)}
+#bar i{position:absolute;top:0;bottom:0;width:3px;background:#fff;opacity:.85}
+#bar u{position:absolute;top:0;bottom:0;width:2px;background:#0008;left:100%}
+.lbl{font-size:10px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+.pips{display:flex;gap:2px}.pips s{display:block;width:12px;height:9px;border-radius:2px;background:#26364d}.pips s.on{background:var(--am)}.pips.hot s.on{background:var(--rd)}
+.hb{height:38px;min-width:38px;padding:0 10px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);border-radius:8px;font-size:13px;font-family:inherit}
+.hb.go{background:#1f5a3a;border-color:var(--gn);color:#fff}
+#cvw{position:relative;flex:1;min-height:0;background:#05090f}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#log{position:absolute;left:6px;top:6px;max-width:44%;pointer-events:none;font-size:11px;display:flex;flex-direction:column;gap:2px;z-index:3}
+#log div{background:#000b;border-left:3px solid var(--cy);padding:2px 8px;border-radius:3px;animation:fade 7s forwards}
+#log div.w{border-color:var(--am)}#log div.r{border-color:var(--rd)}#log div.g{border-color:var(--gn)}
+@keyframes fade{0%,82%{opacity:1}100%{opacity:0}}
+#ctl{position:absolute;left:6px;bottom:6px;display:flex;gap:6px;z-index:4;flex-wrap:wrap;max-width:62%}
+.b{min-height:42px;padding:6px 12px;border:1px solid var(--ln);background:rgba(26,37,54,.92);color:var(--tx);border-radius:10px;font-size:13px;font-family:inherit}
+.b.on{background:#2a4a6e;border-color:var(--cy)}.b.gn{background:#1f5a3a;border-color:var(--gn);color:#fff}.b.rd{background:#4a1e1c;border-color:var(--rd)}
+.b small{display:block;color:var(--dim);font-size:10px}
+#card{position:absolute;right:6px;top:6px;bottom:6px;width:min(290px,38vw);background:rgba(14,21,32,.94);border:1px solid var(--am);border-radius:12px;padding:10px;z-index:6;display:none;flex-direction:column;gap:7px;overflow:auto}
+#card .tt{font-weight:800;color:var(--am);font-size:14px}#card .ms{font-size:12px}#card .hn{font-size:11px;color:var(--dim)}
+#card .b{text-align:left}
+#scr .scr{position:absolute;inset:0;background:rgba(5,9,15,.95);z-index:20;overflow:auto}
+#scr .in{max-width:720px;margin:0 auto;padding:14px 16px 30px}
+#scr h1{font-size:20px;margin:6px 0}#scr h2{font-size:14px;color:var(--am);margin:12px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.big{font-size:26px;font-weight:800}
+.rot{display:none;position:fixed;left:0;right:0;bottom:0;background:#f0b94a;color:#000;font-size:12px;text-align:center;padding:3px;z-index:30}
+@media (orientation:portrait){.rot{display:block}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <div class="lbl">経過<div id="bar"><b id="barb"></b><u></u></div></div>
+  <div class="lbl">機体<div class="pips" id="hp"></div></div>
+  <div class="lbl">要救助者<div id="sv" style="font-size:12px;color:var(--tx)">—</div></div>
+  <button class="hb" id="bPause">⏸</button>
+  <button class="hb go" id="bTake">離陸</button>
+ </div>
+ <div id="cvw"><canvas id="cv"></canvas><div id="log"></div><div id="ctl"></div><div id="card"></div></div>
+ <div id="scr"></div>
+</div>
+<div class="rot">横向きでのプレイを想定しています</div>
+<script>
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+/* 調整値 */
+const T={timer:60,memSpeed:3.8,carry2:2.2,carry1:1.4,pickSec:3,enemySpeed:2.4,engage:36,enemyHit:.2,heliHit:4,rngR:42,rngG:58,hitR:.22,hitG:.32,
+  spawn0:6,spawnMin:2.8,over:.55,reach:100,view:112,pauseGap:7};
+const H={x:0,y:0};
+let S={phase:'title',G:null,sel:'R',seed:1};
+const toast=(t,c)=>{const d=document.createElement('div');d.className=c||'';d.textContent=t;$('#log').appendChild(d);setTimeout(()=>d.remove(),7200)};
+
+/* ================= 初期化 ================= */
+function newGame(seed){
+  const R=rng(seed),a=R()*Math.PI*2,d=70+R()*28;
+  const G={R,t:0,over:false,fail:null,paused:false,card:null,kills:0,dmg:0,hurt:0,flags:{},last:{},pauseT:[],pauses:0,sTake:false,
+    surv:{x:Math.cos(a)*d,y:Math.sin(a)*d,aboard:false,carried:null,hp:2},
+    sq:{R:{id:'R',name:'救出班',col:'#ffd166',x:-12,y:7,mem:[{hp:2},{hp:2}],order:{k:'idle'},fireT:[0,.3],kills:0},
+        G:{id:'G',name:'警戒班',col:'#f4a6ff',x:12,y:7,mem:[{hp:2},{hp:2}],order:{k:'idle'},fireT:[.1,.5],kills:0}},
+    enemies:[],tracers:[],nextSpawn:4,watch:null,dir:a};
+  for(let i=0;i<2;i++)spawn(G,100+R()*8);
+  return G;
+}
+function spawn(G,r){const R=G.R,a=R()*Math.PI*2;G.enemies.push({x:Math.cos(a)*r,y:Math.sin(a)*r,fireT:.8+R(),sp:T.enemySpeed*(.9+R()*.2)})}
+const alive=sq=>sq.mem.filter(m=>m.hp>0).length;
+const carrying=sq=>sq.order.k==='fetch'&&sq.order.ph==='haul'&&alive(sq)>0;
+
+/* ================= シミュレーション ================= */
+function moveTo(o,tx,ty,sp){const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);if(d<.01)return 0;const s=Math.min(d,sp);o.x+=dx/d*s;o.y+=dy/d*s;return d-s}
+function nearestEnemy(G,p,r){let b=null,bd=r;for(const e of G.enemies){const d=dist(e,p);if(d<bd){bd=d;b=e}}return b}
+function step(dt){
+  const G=S.G;if(G.over||G.paused)return;G.t+=dt;
+  for(const sq of Object.values(G.sq)){
+    const n=alive(sq),o=sq.order;
+    if(!n){if(o.k==='fetch'&&G.surv.carried===sq)G.surv.carried=null;sq.order={k:'idle'};continue}
+    if(o.k==='move'){if(moveTo(sq,o.x,o.y,T.memSpeed*dt)<.3)sq.order={k:'idle'}}
+    else if(o.k==='fetch'){
+      if(o.ph==='go'){if(moveTo(sq,G.surv.x,G.surv.y,T.memSpeed*dt)<2.5){o.ph='pick';o.t=T.pickSec;toast('救出班：要救助者に到着。収容中…','g')}}
+      else if(o.ph==='pick'){o.t-=dt;if(o.t<=0){o.ph='haul';G.surv.carried=sq;toast('救出班：運搬開始','g')}}
+      else if(o.ph==='haul'){const sp=(n>=2?T.carry2:T.carry1)*dt;if(moveTo(sq,0,0,sp)<4){G.surv.aboard=true;G.surv.carried=null;sq.order={k:'idle'};toast('要救助者を機内へ','g')}}
+    }
+    if(G.surv.carried===sq){G.surv.x=sq.x;G.surv.y=sq.y}
+    // 射撃（運搬中・収容中は撃てない）
+    if(!carrying(sq)&&o.ph!=='pick'){
+      sq.mem.forEach((m,i)=>{if(m.hp<=0)return;sq.fireT[i]-=dt;if(sq.fireT[i]>0)return;
+        const e=nearestEnemy(G,sq,sq.id==='G'?T.rngG:T.rngR);if(!e)return;sq.fireT[i]=1.1+G.R()*.4;
+        const p=(sq.id==='G'?T.hitG:T.hitR)*(o.k==='move'?.6:1);
+        G.tracers.push({x1:sq.x,y1:sq.y,x2:e.x,y2:e.y,l:.1,c:'#9fffc4'});
+        if(G.R()<p){G.enemies.splice(G.enemies.indexOf(e),1);G.kills++;sq.kills++}})}
+  }
+  // 敵
+  for(const e of G.enemies.slice()){
+    let tg=H,td=dist(e,H);for(const sq of Object.values(G.sq)){if(!alive(sq))continue;const d=dist(e,sq);if(d<td){td=d;tg=sq}}
+    if(td>T.engage)moveTo(e,tg.x,tg.y,e.sp*dt);
+    else{e.fireT-=dt;if(e.fireT<=0){e.fireT=1.2+G.R()*.5;G.tracers.push({x1:e.x,y1:e.y,x2:tg.x,y2:tg.y,l:.1,c:'#ff8d82'});
+      if(G.R()<T.enemyHit*(1+.5*(1-td/T.engage))){
+        if(tg===H){G.dmg+=T.heliHit;if(G.dmg>=100){G.over=true;G.fail='heli'}}
+        else{const ms=tg.mem.filter(m=>m.hp>0),m=ms[Math.floor(G.R()*ms.length)];m.hp--;G.hurt++;if(m.hp<=0){G.flags.down=tg.name;toast(tg.name+'の隊員が倒れた','r')}else toast(tg.name+'が被弾','w')}}}}}
+  G.tracers=G.tracers.filter(t=>(t.l-=dt)>0);
+  // 増援
+  G.nextSpawn-=dt;if(G.nextSpawn<=0){const k=Math.max(T.spawnMin,T.spawn0-G.t*.06)*(G.t>T.timer?T.over:1);G.nextSpawn=k;const n=G.t>T.timer?2:1+(G.R()<.35?1:0);for(let i=0;i<n;i++)spawn(G,100+G.R()*10)}
+  // 6秒後の結果まとめ
+  if(G.watch&&G.t-G.watch.t>=6){const w=G.watch;G.watch=null;const k=G.kills-w.k,h=G.hurt-w.h;
+    toast('この6秒：撃破 '+(k?'●'.repeat(Math.min(k,8)):'なし')+'／被弾 '+(h?'✕'.repeat(Math.min(h,6)):'なし'),h?'w':'g')}
+  checkEvents(G);
+}
+
+/* ================= イベント駆動ポーズ ================= */
+const dirOf=(x,y)=>{const a=Math.atan2(y,x),n=['東','南東','南','南西','西','北西','北','北東'];return n[((Math.round(a/(Math.PI/4))%8)+8)%8]};
+function cd(G,k,sec){if(G.last[k]!==undefined&&G.t-G.last[k]<sec)return false;G.last[k]=G.t;return true}
+function threat(G,p,r){const near=G.enemies.filter(e=>dist(e,p)<r);if(!near.length)return null;const c=near.reduce((a,e)=>({x:a.x+e.x/near.length,y:a.y+e.y/near.length}),{x:0,y:0});return{n:near.length,x:c.x,y:c.y,dir:dirOf(c.x-p.x,c.y-p.y)}}
+function checkEvents(G){
+  const R=G.sq.R,Gd=G.sq.G,cool=G.pauseT.length&&G.t-G.pauseT[G.pauseT.length-1]<T.pauseGap;
+  if(G.flags.down){const who=G.flags.down;G.flags.down=null;
+    return pause('down','🔴 '+who+'の隊員が倒れた','1人が行動不能。班の速度・火力が落ちる。',who==='救出班'?[
+      ['警戒班：救出班の援護に向かう',()=>go(Gd,R.x,R.y)]]:[['警戒班：ヘリの近くへ戻る',()=>go(Gd,2,3)]],{at:G.sq[who==='救出班'?'R':'G']})}
+  if(G.surv.aboard&&!G.flags.ready){G.flags.ready=1;
+    return pause('ready','✅ 要救助者を収容した','離陸できる。警戒班がヘリから離れていると置いていくことになる。',[
+      ['警戒班：ヘリへ呼び戻す',()=>go(Gd,2,3)],['離陸する',()=>takeoff()]])}
+  if(G.t>=T.timer&&!G.flags.late){G.flags.late=1;return pause('late','⏱ 60秒経過','ここから敵の増援が加速する。','')}
+  if(G.dmg>=50&&!G.flags.warn){G.flags.warn=1;return pause('warn','⚠ 機体の損傷が大きい','これ以上は持たない。決断を。','')}
+  if(cool)return;
+  if(!G.flags.first){const t=[H,R,Gd].map(p=>threat(G,p,95)).find(x=>x);if(t){G.flags.first=1;
+    return pause('first','👁 敵を発見：'+t.dir+'から接近','まだ遠い。警戒班をどこに置く？',[
+      ['警戒班：敵の方向へ前進',()=>go(Gd,t.x*.45,t.y*.45)],['警戒班：ヘリ周辺で待ち構える',()=>go(Gd,Math.cos(Math.atan2(t.y,t.x))*14,Math.sin(Math.atan2(t.y,t.x))*14)]],{at:t})}}
+  if(carrying(R)){const t=threat(G,R,52);if(t&&cd(G,'carry',20))
+    return pause('carry','🔴 運搬中の救出班に敵が接近（'+t.dir+'）','運搬中は撃てない。援護を回すか、そのまま走り抜けるか。',[
+      ['警戒班：救出班の援護に向かう',()=>go(Gd,R.x+t.x*.0,R.y)],['そのまま進む',()=>{}]],{at:t})}
+  const th=threat(G,H,46);if(th&&dist(Gd,H)>40&&alive(Gd)&&cd(G,'heli',16))
+    return pause('heli','🟠 ヘリに敵が接近（'+th.dir+'）','警戒班が離れている。',[['警戒班：ヘリへ戻る',()=>go(Gd,Math.cos(Math.atan2(th.y,th.x))*10,Math.sin(Math.atan2(th.y,th.x))*10)]],{at:th})
+}
+function go(sq,x,y){if(!alive(sq))return;if(sq.order.k==='fetch'&&S.G.surv.carried===sq)S.G.surv.carried=null;sq.order={k:'move',x,y};toast(sq.name+'：移動','')}
+function pause(kind,title,hint,opts,extra){const G=S.G;G.paused=true;G.pauseT.push(G.t);G.pauses++;G.card={kind,title,hint,opts:opts||[],extra:extra||{}};renderUI()}
+function resume(){const G=S.G;if(!G||G.over)return;G.paused=false;G.card=null;G.watch={t:G.t,k:G.kills,h:G.hurt};renderUI()}
+function takeoff(){const G=S.G;G.over=true;G.sTake=true}
+
+/* ================= 画面 ================= */
+const cv=$('#cv'),ctx=cv.getContext('2d');let W=0,H_=0,DPR=1,V={sc:1,cx:0,cy:0};
+function resize(){const r=$('#cvw').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2.5);W=r.width;H_=r.height;cv.width=W*DPR;cv.height=H_*DPR;layout()}
+function layout(){const cw=S.G&&S.G.card?Math.min(290,W*.38)+12:0;V={sc:Math.min(W-cw,H_)/2/T.view,cx:(W-cw)/2,cy:H_/2}}
+addEventListener('resize',resize);
+const P=(x,y)=>({x:V.cx+x*V.sc,y:V.cy+y*V.sc});
+function arrow(x1,y1,x2,y2,c){const a=P(x1,y1),b=P(x2,y2),ang=Math.atan2(b.y-a.y,b.x-a.x);ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-10*Math.cos(ang-.45),b.y-10*Math.sin(ang-.45));ctx.lineTo(b.x-10*Math.cos(ang+.45),b.y-10*Math.sin(ang+.45));ctx.fill()}
+function draw(t){
+  const G=S.G;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#070d14';ctx.fillRect(0,0,W,H_);if(!G)return;
+  const c=P(0,0);
+  ctx.strokeStyle='#1c2a3a';ctx.lineWidth=1;for(const r of [40,80,T.view]){ctx.beginPath();ctx.arc(c.x,c.y,r*V.sc,0,7);ctx.stroke()}
+  // 要救助者
+  const sv=G.surv,sp=P(sv.x,sv.y);if(!sv.aboard){ctx.fillStyle='#ffb35c';ctx.beginPath();ctx.ellipse(sp.x,sp.y,7,3.5,.4,0,7);ctx.fill();
+    ctx.strokeStyle='#ffb35c88';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sp.x,sp.y,11+Math.sin(t*4)*2,0,7);ctx.stroke()}
+  // ヘリ
+  ctx.fillStyle='#2b3b52';ctx.beginPath();ctx.arc(c.x,c.y,9,0,7);ctx.fill();ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,9,0,7);ctx.stroke();
+  ctx.fillStyle='#5cc8ff';ctx.font='bold 10px sans-serif';ctx.fillText('H',c.x-3,c.y+4);
+  // 移動先
+  for(const sq of Object.values(G.sq)){const o=sq.order;if(o.k==='move'){const m=P(o.x,o.y),s=P(sq.x,sq.y);ctx.strokeStyle=sq.col+'88';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(m.x,m.y,6,0,7);ctx.stroke()}
+    if(o.k==='fetch'&&o.ph==='go'){const m=P(G.surv.x,G.surv.y),s=P(sq.x,sq.y);ctx.strokeStyle=sq.col+'88';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.setLineDash([])}}
+  // 敵
+  for(const e of G.enemies){const p=P(e.x,e.y);ctx.fillStyle='#ff5d4f';ctx.beginPath();ctx.moveTo(p.x,p.y-6);ctx.lineTo(p.x+5,p.y+4);ctx.lineTo(p.x-5,p.y+4);ctx.fill()}
+  // 班
+  for(const sq of Object.values(G.sq)){const p=P(sq.x,sq.y),n=alive(sq);
+    if(S.sel===sq.id){ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,17+Math.sin(t*5),0,7);ctx.stroke();ctx.setLineDash([])}
+    sq.mem.forEach((m,i)=>{const ox=(i?7:-7);ctx.globalAlpha=m.hp>0?1:.35;ctx.fillStyle=sq.col;ctx.beginPath();ctx.arc(p.x+ox,p.y,m.hp>0?6:4,0,7);ctx.fill();ctx.globalAlpha=1;
+      ctx.fillStyle='#0008';ctx.fillRect(p.x+ox-6,p.y+9,12,3);ctx.fillStyle=m.hp>=2?'#5fd38a':m.hp===1?'#f0b94a':'#555';ctx.fillRect(p.x+ox-6,p.y+9,Math.max(0,m.hp)*6,3)});
+    ctx.fillStyle=sq.col;ctx.font='bold 11px sans-serif';ctx.fillText(sq.name+(carrying(sq)?'（運搬中）':sq.order.ph==='pick'?'（収容中）':''),p.x-22,p.y-12);
+    if(sq.order.ph==='pick'){ctx.strokeStyle=sq.col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,13,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-sq.order.t/T.pickSec));ctx.stroke()}
+    if(carrying(sq)){const s2=P(G.surv.x,G.surv.y);ctx.fillStyle='#ffb35c';ctx.beginPath();ctx.ellipse(s2.x,s2.y+14,6,3,0,0,7);ctx.fill()}}
+  for(const tr of G.tracers){const a=P(tr.x1,tr.y1),b=P(tr.x2,tr.y2);ctx.strokeStyle=tr.c;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+  // ポーズ時：脅威の矢印
+  if(G.card&&G.card.extra.at){const at=G.card.extra.at;if(at.n!==undefined){const base=at.id?at:null;ctx.save();const p=P(at.x,at.y);ctx.strokeStyle='#ff5d4f';ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(p.x,p.y,18+Math.sin(t*6)*3,0,7);ctx.stroke();ctx.restore()}
+    else if(at.mem){const p=P(at.x,at.y);ctx.strokeStyle='#ff5d4f';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,22+Math.sin(t*6)*3,0,7);ctx.stroke()}}
+  if(G.paused){ctx.fillStyle='rgba(240,185,74,.9)';ctx.font='bold 13px sans-serif';ctx.fillText('⏸ 停止中',10,H_-58)}
+}
+function renderUI(){
+  const G=S.G;if(!G)return;layout();
+  // HUD
+  const f=G.t/(T.timer*1.5);$('#barb').style.width=clamp(f,0,1)*100+'%';$('#barb').className=G.t>T.timer?'over':'';
+  $('#bar').querySelector('u').style.left=(1/1.5*100)+'%';
+  $('#bar').querySelectorAll('i').forEach(e=>e.remove());G.pauseT.forEach(pt=>{const i=document.createElement('i');i.style.left=clamp(pt/(T.timer*1.5),0,1)*100+'%';$('#bar').appendChild(i)});
+  const hp=$('#hp');if(!hp.children.length)for(let i=0;i<5;i++)hp.appendChild(document.createElement('s'));
+  [...hp.children].forEach((s,i)=>s.classList.toggle('on',i<5-Math.floor(G.dmg/20.01)));hp.classList.toggle('hot',G.dmg>=50);
+  $('#sv').textContent=G.surv.aboard?'搭乗済':G.surv.carried?'運搬中':G.sq.R.order.ph==='pick'?'収容中':'未収容';
+  $('#bPause').textContent=G.paused?'▶':'⏸';
+  // 班コントロール
+  const c=$('#ctl'),sel=G.sq[S.sel];
+  c.innerHTML=`<button class="b ${S.sel==='R'?'on':''}" data-s="R" style="border-color:#ffd166">救出班</button><button class="b ${S.sel==='G'?'on':''}" data-s="G" style="border-color:#f4a6ff">警戒班</button>`+
+    (S.sel==='R'&&!G.surv.aboard?`<button class="b gn" data-c="fetch">要救助者を運ぶ</button>`:'')+(S.sel==='G'?`<button class="b" data-c="hold">ここで警戒</button>`:'')+
+    `<span style="align-self:center;font-size:11px;color:var(--dim)">選んで地図をタップ＝移動</span>`;
+  // カード
+  const card=$('#card');
+  if(G.card){card.style.display='flex';const k=G.card;
+    card.innerHTML=`<div class="tt">${k.title}</div><div class="hn">${k.hint}</div>`+k.opts.map((o,i)=>`<button class="b" data-o="${i}">${o[0]}</button>`).join('')+
+      `<div class="hn">班を選んで地図をタップしても指示できる</div><button class="b gn" data-r="1" style="margin-top:auto;min-height:48px;text-align:center">▶ 再開</button>`;
+  }else card.style.display='none';
+}
+function resultScreen(){
+  const G=S.G;let grade,col,note;const aboard=G.surv.aboard;
+  const lost=Object.values(G.sq).reduce((a,s)=>a+s.mem.filter(m=>m.hp<=0).length,0);
+  const left=Object.values(G.sq).reduce((a,s)=>a+(alive(s)&&dist(s,H)>14?1:0),0);
+  if(G.fail==='heli'){grade='失敗';col='var(--rd)';note='ヘリが離陸不能な損傷を受けた。'}
+  else if(!aboard){grade='中止';col='var(--am)';note='要救助者を置いて離陸した。'}
+  else if(lost||left){grade='部分成功';col='var(--am)';note='要救助者は救出。'+(lost?'隊員を失った。':'')+(left?'置き去りになった班がある。':'')}
+  else{grade='完全成功';col='var(--gn)';note='全員を連れて離陸した。'}
+  const bar=(f,c)=>`<div style="height:9px;background:#26364d;border-radius:5px;overflow:hidden;width:160px"><div style="height:100%;width:${clamp(f,0,1)*100}%;background:${c}"></div></div>`;
+  $('#scr').innerHTML=`<div class="scr"><div class="in"><div class="big" style="color:${col}">${grade}</div><p>${note}</p>
+  <table style="border-collapse:collapse;font-size:13px"><tr><td style="color:var(--dim);padding:3px 12px 3px 0">経過</td><td>${bar(G.t/(T.timer*1.5),G.t>T.timer?'#ff5d4f':'#5cc8ff')}</td></tr>
+  <tr><td style="color:var(--dim)">自動ポーズの回数</td><td><span style="letter-spacing:2px;color:var(--am)">${'●'.repeat(Math.min(G.pauses,12))||'なし'}</span></td></tr>
+  <tr><td style="color:var(--dim)">機体の損傷</td><td>${bar(G.dmg/100,'#ff5d4f')}</td></tr><tr><td style="color:var(--dim)">撃破</td><td><span style="letter-spacing:2px;color:var(--gn)">${'●'.repeat(Math.min(G.kills,20))||'なし'}</span></td></tr></table>
+  <h2>確認したいこと</h2><ul style="font-size:12px;padding-left:18px"><li>自動ポーズの回数・タイミングは、多すぎ／少なすぎなかったか。</li><li>止まった時に「何を決めるか」が一目で分かったか。</li><li>指示の結果（6秒後のまとめ・ログ）がすぐ分かったか。</li><li>受け身の時間は減ったか。2班の指示は楽だったか。</li><li>60秒の圧は残ったか。</li></ul>
+  <div class="row"><button class="b gn" id="again" style="flex:1;min-height:50px">もう一度</button><button class="b" id="ttl">タイトルへ</button></div></div></div>`;
+  $('#again').onclick=()=>start();$('#ttl').onclick=title;
+}
+function title(){S.phase='title';S.G=null;$('#card').style.display='none';$('#ctl').innerHTML='';
+  $('#scr').innerHTML=`<div class="scr"><div class="in"><h1>地上フェーズ：イベント駆動ポーズ</h1>
+  <p>着陸済み。要救助者（橙）をヘリ（H）まで運び、離陸する。<b>時間は流れ続け、判断が必要な瞬間にだけ自動で止まる。</b></p>
+  <h2>班は2つ</h2><ul style="font-size:13px;padding-left:18px"><li><b style="color:#ffd166">救出班</b>：要救助者を運ぶ。運搬中は撃てない。</li><li><b style="color:#f4a6ff">警戒班</b>：射程が長く、命中も高い。守る・援護する。</li></ul>
+  <h2>操作</h2><ul style="font-size:13px;padding-left:18px"><li>左下で班を選び、<b>地図をタップ＝移動</b>。「要救助者を運ぶ」「ここで警戒」ボタンもある。</li><li>止まった時は、カードの選択肢をタップして<b>▶ 再開</b>。何もしなくても再開できる。</li><li>上の棒が経過。右半分が赤＝60秒超過。白い印は自動ポーズした時点。</li></ul>
+  <div class="row"><button class="b gn" id="go" style="flex:1;min-height:52px;font-size:16px">開始</button></div></div></div>`;
+  $('#go').onclick=()=>start()}
+function start(){S.seed=(Math.random()*1e9)|0;S.G=newGame(S.seed);S.phase='play';S.sel='R';$('#scr').innerHTML='';$('#log').innerHTML='';
+  const G=S.G;resize();
+  pause('start','🚁 着陸・展開完了','要救助者は'+dirOf(G.surv.x,G.surv.y)+'方向。まず救出班を向かわせ、警戒班の位置を決める。',[
+    ['救出班：要救助者へ向かう',()=>{const r=G.sq.R;r.order={k:'fetch',ph:'go'};toast('救出班：要救助者へ','g')}],
+    ['警戒班：'+dirOf(G.surv.x,G.surv.y)+'側に展開',()=>go(G.sq.G,Math.cos(G.dir)*22,Math.sin(G.dir)*22)]],{at:{n:0,x:G.surv.x,y:G.surv.y}});
+}
+
+/* ================= 入力 ================= */
+$('#ctl').addEventListener('click',e=>{const G=S.G;if(!G||G.over)return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){S.sel=b.dataset.s}
+  else if(b.dataset.c==='fetch'){const r=G.sq.R;if(alive(r)){r.order={k:'fetch',ph:'go'};toast('救出班：要救助者へ','g')}}
+  else if(b.dataset.c==='hold'){const g=G.sq.G;g.order={k:'idle'};toast('警戒班：その場で警戒','')}
+  renderUI()});
+$('#card').addEventListener('click',e=>{const G=S.G;const b=e.target.closest('button');if(!b||!G)return;
+  if(b.dataset.o!==undefined){const o=G.card.opts[+b.dataset.o];o[1]();b.disabled=true;b.style.opacity=.45;b.textContent='✓ '+b.textContent}
+  if(b.dataset.r)resume();})
+cv.addEventListener('pointerdown',e=>{const G=S.G;if(!G||G.over)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-V.cx)/V.sc,y=(e.clientY-r.top-V.cy)/V.sc;
+  // 班をタップ＝選択
+  for(const sq of Object.values(G.sq))if(alive(sq)&&Math.hypot(sq.x-x,sq.y-y)<9/V.sc*V.sc&&Math.hypot((sq.x-x)*V.sc,(sq.y-y)*V.sc)<24){S.sel=sq.id;renderUI();return}
+  go(G.sq[S.sel],clamp(x,-T.view,T.view),clamp(y,-T.view,T.view));renderUI()});
+$('#bPause').onclick=()=>{const G=S.G;if(!G||G.over)return;if(G.paused){if(G.card)resume();else{G.paused=false;renderUI()}}else{G.paused=true;G.pauses++;G.pauseT.push(G.t);G.card={kind:'manual',title:'⏸ 手動ポーズ',hint:'班を選んで地図をタップ、またはボタンで指示。',opts:[],extra:{}};renderUI()}};
+$('#bTake').onclick=()=>{const G=S.G;if(!G||G.over)return;takeoff()};
+
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const G=S.G;
+  if(G&&S.phase==='play'){step(dt);if(Math.floor(now/300)!==Math.floor((now-dt*1000)/300))renderUI();
+    if(G.over&&S.phase==='play'){S.phase='result';G.card=null;renderUI();setTimeout(resultScreen,G.sTake?200:700)}}
+  draw(now/1000);requestAnimationFrame(frame)}
+window.MOCK={S,T,newGame,step,go,resume};
+resize();title();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
