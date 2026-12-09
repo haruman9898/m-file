@@ -30,9 +30,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 #radio div.w{border-color:var(--am)}#radio div.r{border-color:var(--rd)}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
 #obs{position:absolute;left:6px;bottom:6px;width:min(330px,46vw);background:rgba(10,16,26,.86);border:1px solid var(--ln);border-radius:10px;padding:5px 7px;z-index:4;font-size:11px}
-#obs .hd{display:flex;justify-content:space-between;color:var(--dim)}
-#obs .hd b{color:var(--cy)}
-#obsCv{width:100%;height:92px;display:block}
+#obs .oh{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;font-size:12px}#obs .oh b{color:var(--cy)}
+#obs .or{display:flex;justify-content:space-between;align-items:center;padding:2px 6px;border-radius:5px;background:#1a2536;margin:2px 0;font-size:12px}
+#obs .or.reg{background:#2b2410;border:1px solid #6b5a1a}#obs .or.reg .os{color:var(--am)}
+#obs .or.g{background:#123222}#obs .or.g .os,#obs .or.g .ov{color:#9fffc4}#obs .or.r{background:#3a1b19}#obs .or.r .os,#obs .or.r .ov{color:#ff9d92}
+#obs .os{font:700 15px ui-monospace,Menlo,monospace;letter-spacing:1px}#obs .ov{font-size:11px;color:var(--dim)}
+#obs .ot{font-size:11px;color:var(--dim);margin-top:3px}
 #act{position:absolute;right:6px;bottom:6px;display:flex;flex-direction:column;gap:6px;z-index:4;width:min(210px,30vw)}
 .b{min-height:42px;padding:6px 10px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);border-radius:10px;font-size:13px;font-family:inherit}
 .b:disabled{opacity:.38}
@@ -355,24 +358,24 @@ function groupsOf(segs,now){const gs=[];let g=null;for(const sg of segs){if(!g||
 const decode=g=>g.segs.map(s=>{const d=s[1]-s[0];return d>1.6?'常':d<.42?'S':'L'}).join('');
 function refSegs(){let t=0;const out=[];for(const ch of S.scn.pat){out.push([t,t+TIM[ch]]);t+=TIM[ch]+TIM.gap}return out}
 function drawObs(t){
-  const box=$('#obs');const L=S.sel;
-  if(!L){box.innerHTML='<div class="hd"><span><b>①</b> 点線の円の中の光をタップすると点滅を記録　<b>②</b> 地図をなぞるとサーマル</span></div>';box._L=null;return}
-  if(box._L!==L){box.innerHTML='<div class="hd"><span>記録中の光 <b id="obsN"></b></span><span id="obsV"></span></div><canvas id="obsCv"></canvas>';box._L=L}
-  const c=$('#obsCv');const cw=c.clientWidth,ch=c.clientHeight;if(c.width!==cw*DPR){c.width=cw*DPR;c.height=ch*DPR}
-  const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,cw,ch);
-  const k=(cw-70)/3.2,x0=48,rowH=20;
-  const row=(i,segs,col,label,lc)=>{const y=4+i*rowH;g.fillStyle='#1a2536';g.fillRect(x0,y+3,cw-x0-26,rowH-8);g.fillStyle=lc||'#8497ae';g.font='10px sans-serif';g.fillText(label,2,y+13);
-    if(!segs)return;const s0=segs[0][0];g.fillStyle=col;for(const s of segs){const a=x0+(s[0]-s0)*k,b=Math.min(cw-28,x0+(s[1]-s0)*k);if(a<cw-28)g.fillRect(a,y+3,Math.max(2,b-a),rowH-8)}};
-  row(0,refSegs(),'#f0b94a','登録','#f0b94a');
-  const gs=groupsOf(segsOf(L.rec||[]),t);const done=gs.filter(x=>x.done).slice(-3);
-  let match=0,miss=0;
-  for(let i=0;i<3;i++){const gg=done[i];if(!gg){row(i+1,null,'#fff','記録'+(i+1));continue}
-    const d=decode(gg),ok=d===S.scn.pat;ok?match++:miss++;
-    row(i+1,gg.segs,ok?'#9fffc4':'#ff9d92','記録'+(i+1));
-    g.fillStyle=ok?'#5fd38a':'#ff8d82';g.font='bold 11px sans-serif';g.fillText(d.includes('常')?'常灯':ok?'一致':'違う',cw-26,4+(i+1)*rowH+14)}
-  const cur=gs.length&&!gs[gs.length-1].done;
-  $('#obsN').textContent={strobe:'（点滅）',fire:'（ゆらぐ橙の光）',lamp:'（一定の灯り）'}[L.kind]||'';
-  $('#obsV').innerHTML=done.length?(miss?'<span style="color:#ff8d82">パターン違いあり</span>':'<span style="color:#5fd38a">パターン一致</span>'):(cur?'記録中…':'待機中…');
+  const box=$('#obs');const L=S.sel;let h;
+  if(!L){h='<div class="oh"><b>光を調べる</b></div><div class="ot">点線の円の中の光を<b>タップ</b>すると、その光の点滅をここに記録します。要救助者の合図（金色）と同じか見比べます。</div>'}
+  else{
+    let gs=groupsOf(segsOf(L.rec||[]),t);if(gs.length&&L.rec.length&&gs[0].segs[0][0]-L.rec[0][0]<1.05)gs=gs.slice(1);const done=gs.filter(x=>x.done).slice(-3),cur=gs.length&&!gs[gs.length-1].done?gs[gs.length-1]:null;
+    const name={strobe:'点滅する光',tv:'ちらつく光',mast:'赤い点滅',fire:'ゆらぐ橙の光',lamp:'一定の灯り',win:'窓の明かり',gar:'白い灯り'}[L.kind]||'光';
+    const symStr=g=>g.segs.map(x=>{const d=x[1]-x[0];return d>1.6?'■':d<.42?'●':'━'}).join(' ');
+    let rows='',ok=0,bad=0;
+    for(const g of done){const d=decode(g),m=d===S.scn.pat;m?ok++:bad++;
+      rows+=`<div class="or ${m?'g':'r'}"><span class="os">${symStr(g)}</span><span class="ov">${d.includes('常')?'ずっと点灯':m?'✓ 同じ':'✗ ちがう'}</span></div>`}
+    if(cur)rows+=`<div class="or"><span class="os">${symStr(cur)} …</span><span class="ov">記録中</span></div>`;
+    if(!rows)rows='<div class="or"><span class="os" style="color:var(--dim)">点滅を待っています…</span></div>';
+    let rhythm='';
+    if(done.length>=2){const ds=done.map(g=>g.segs[g.segs.length-1][1]-g.segs[0][0]),mean=ds.reduce((a,b)=>a+b)/ds.length,sp=(Math.max(...ds)-Math.min(...ds))/mean;
+      rhythm=sp>.09?'<span style="color:#ffd166">リズム：ばらつく（人が操作？）</span>':'<span style="color:#9fb4d0">リズム：毎回ぴったり同じ（機械的？）</span>'}
+    const verdict=done.length?(bad?'<span style="color:#ff8d82">登録とちがう点滅あり</span>':'<span style="color:#5fd38a">登録と同じ点滅</span>'):'';
+    h=`<div class="oh"><b>${name}</b><span>${verdict}</span></div>
+    <div class="or reg"><span class="os">${symOf(S.scn.pat).split('').join(' ')}</span><span class="ov">登録（要救助者）</span></div>${rows}<div class="ot">${rhythm||'あと1〜2周見ると、リズムも分かります'}</div>`}
+  if(box._h!==h){box.innerHTML=h;box._h=h}
 }
 
 /* ================= 進行 ================= */
@@ -480,7 +483,7 @@ function startAuth(){
   S.phase='auth';layout();
   Object.assign(S,{phase:'auth',t:0,alert:0,sel:null,lens:null,thermalSec:0,observed:new Set(),landed:null,warned:{},paused:false});
   S.scn.lights.forEach(L=>L.rec=[]);
-  $('#ph').textContent='認証：上空旋回中（'+DIFF[S.scn.diff]+'）';$('#obs').style.display='block';$('#obs')._L=undefined;$('#res').style.display='none';
+  $('#ph').textContent='認証：上空旋回中（'+DIFF[S.scn.diff]+'）';$('#obs').style.display='block';$('#obs')._h=null;$('#res').style.display='none';
   renderAct();say('灯台','エリア上空。合図を探せ。','');
 }
 function renderAct(){
@@ -522,7 +525,7 @@ function finish(L){
   $('#ttl').onclick=()=>{S.seed=(Math.random()*1e9)|0;screenTitle()};
 }
 $('#bHelp').onclick=()=>{if(S.phase!=='auth')return;S.paused=true;
-  showScr(`<h1>操作と見方</h1><ol><li><b>光をタップ</b>：その光の点滅を記録。左下に登録パターン（金）と並べて表示。行ごとに先頭をそろえて並ぶので、<b>機械的に一定</b>か<b>乱れているか</b>も見える。</li>
+  showScr(`<h1>操作と見方</h1><ol><li><b>光をタップ</b>：その光の点滅を左下に記録。金色の「登録」と同じ並びなら緑、ちがえば赤。数周見ると<b>リズムがぴったり同じか、ばらつくか</b>も出る（本物は負傷していてばらつく）。●＝短い、━＝長い。</li>
   <li><b>地図をなぞる</b>：指の上にサーマルの覗き窓。離すと消える。</li><li>決めたら右下の<b>「この光の近くに降りる」</b>。</li></ol>${legendHTML()}
   <div class="row"><button class="b gn" id="ok" style="flex:1">戻る</button></div>`);paintLegend(scr);$('#ok').onclick=()=>{hideScr();S.paused=false}};
 
