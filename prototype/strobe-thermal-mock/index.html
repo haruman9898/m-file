@@ -137,7 +137,11 @@ function genScn(seed,diffSel){
     normal:[{t:'T1'},{t:'T3',holder:'stand',edge:1+(R()<.5?1:0),warm:.7,trail:.14,timing:'jitter'}],
     hard:[{t:'T2',holder:'stand',edge:1,warm:.7,trail:.14,timing:'perfect'},{t:'T3',holder:'lie',edge:R()<.5?1:0,warm:.38,trail:.1,timing:'jitter'}]}[diff];
   const realSkip={easy:.08,normal:.12,hard:.18}[diff], realNear={easy:.4,normal:.5,hard:.7}[diff];
-  const order=[{t:'REAL'},...cfg].sort(()=>R()-.5);
+  let pw=[.2+R()*.6,.2+R()*.6,.2+R()*.6];const pws=pw[0]+pw[1]+pw[2];pw=pw.map(v=>v/pws);
+  const r0=R(),realIdx=r0<pw[0]?0:r0<pw[0]+pw[1]?1:2;
+  {let sh=pw.map(v=>Math.max(.05,v+(R()-.5)*.2));const ss=sh[0]+sh[1]+sh[2];S0.prior=sh.map(v=>Math.round(v/ss*20)*5)}
+  const rest=cfg.slice().sort(()=>R()-.5);const order=[0,1,2].map(i=>i===realIdx?{t:'REAL'}:rest.pop());
+  S0.zones=[];
   const okSite=(x,y)=>!(y>WH-62&&(x<WW*.42||x>WW*.7))&&fEdge(x,y)>5&&roadD(x,y)>10&&Math.hypot(x-vx,y-vy)>50&&Math.hypot(x-gx,y-gy)>65&&Math.hypot(x-S0.mast.x,y-S0.mast.y)>25&&Math.hypot(x-S0.cattleC.x,y-S0.cattleC.y)>30&&S0.sites.every(s=>Math.hypot(s.x-x,s.y-y)>75);
   const addClump=(sx,sy,dist,gap)=>{let added=[];
     for(let tr=0;tr<12&&added.length<3;tr++){added=[];const a=R()*Math.PI*2,cx=sx+Math.cos(a)*dist,cy=sy+Math.sin(a)*dist;
@@ -178,7 +182,10 @@ function genScn(seed,diffSel){
       trailBetween(tr,hold,o.trail);sold.forEach(s=>trailBetween(tr,s,o.trail*(.7+R()*.4)));
     }
     S0.sites.push(site);
-    S0.lights.push({kind:'strobe',x:site.x,y:site.y+(site.t==='REAL'||site.cfg.holder?0:0),site,str:null});
+    {const za=R()*6.3,zd=R()*20;const z={x:clamp(x+Math.cos(za)*zd,34,WW-34),y:clamp(y+Math.sin(za)*zd,30,WH-30),r:34,id:'ABC'[idx],site};S0.zones.push(z);site.zone=z;
+     for(const kind of ['fire','lamp']){let px,py,k=0;do{const a=R()*6.3,d=8+R()*(z.r-10);px=z.x+Math.cos(a)*d;py=z.y+Math.sin(a)*d;k++}while(k<80&&(fEdge(px,py)<1.5||Math.hypot(px-x,py-y)<9));
+       S0.lights.push({kind,x:px,y:py,ph:R()*99,zone:z})}}
+    S0.lights.push({kind:'strobe',x:site.x,y:site.y,site,str:null,zone:site.zone});
   });
   // 走る車
   S0.car={x:-20,v:9+R()*3};
@@ -196,6 +203,8 @@ function strobeOn(st,t){
   for(const g of st.segs)if(t>=g[0]&&t<g[1])return true;return false;
 }
 function lightLevel(L,t){
+  if(L.kind==='fire')return .5+.5*Math.sin(t*9+L.ph)*Math.sin(t*3.7+L.ph*2)*Math.sin(t*15.3+L.ph);
+  if(L.kind==='lamp')return 1;
   if(L.kind==='strobe')return strobeOn(L.str,t)?1:0;
   if(L.kind==='mast')return ((t+L.ph)%2.4)<.5?1:0;
   if(L.kind==='tv')return .45+.55*Math.abs(Math.sin(t*7.3+L.ph)*Math.sin(t*2.1+L.ph*1.7)+.25*Math.sin(t*23+L.ph));
@@ -268,6 +277,8 @@ function drawNight(t){
     else if(L.kind==='tv')spr(L.x,L.y,'rgba(140,170,255,.9)',8,clamp(lv,0,1)*.9);
     else if(L.kind==='gar')spr(L.x,L.y,'rgba(235,240,255,.9)',11,.85);
     else if(L.kind==='mast'){spr(L.x,L.y,'rgba(255,60,50,.9)',lv?10:4,lv?1:.35)}
+    else if(L.kind==='fire')spr(L.x,L.y,'rgba(255,140,60,.9)',9,clamp(lv,0,1)*.9);
+    else if(L.kind==='lamp')spr(L.x,L.y,'rgba(255,235,170,.9)',7,.8);
     else if(L.kind==='strobe'&&lv)spr(L.x,L.y,'rgba(255,255,255,.95)',16,1);
   }
   // 駐屯地の投光
@@ -275,6 +286,8 @@ function drawNight(t){
   // 車のヘッドライト
   {const c=carPos(t);if(c.x>-5&&c.x<WW+5){spr(c.x+2,c.y-.8,'rgba(255,240,200,.9)',7,.9);spr(c.x+2,c.y+.8,'rgba(255,240,200,.9)',7,.9)}}
   ctx.globalCompositeOperation='source-over';
+  for(const z of sc.zones){const p=toS(z.x,z.y);ctx.strokeStyle=S.sel&&S.sel.zone===z?'#5cc8ffcc':'#f0b94a88';ctx.lineWidth=1.4;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(p.x,p.y,z.r*s,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(240,185,74,.95)';ctx.font='bold 12px sans-serif';ctx.fillText('地点'+z.id+'  約'+sc.prior[z.id.charCodeAt(0)-65]+'%',p.x-24,p.y+z.r*s+13)}
   // 選択中の光
   if(S.sel){const p=toS(S.sel.x,S.sel.y);ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.stroke();ctx.setLineDash([])}
   // 観測済みの光に小さな印
@@ -340,7 +353,7 @@ const decode=g=>g.segs.map(s=>{const d=s[1]-s[0];return d>1.6?'常':d<.42?'S':'L
 function refSegs(){let t=0;const out=[];for(const ch of S.scn.pat){out.push([t,t+TIM[ch]]);t+=TIM[ch]+TIM.gap}return out}
 function drawObs(t){
   const box=$('#obs');const L=S.sel;
-  if(!L){box.innerHTML='<div class="hd"><span><b>①</b> 光をタップすると点滅を記録　<b>②</b> 地図をなぞるとサーマル</span></div>';box._L=null;return}
+  if(!L){box.innerHTML='<div class="hd"><span><b>①</b> 点線の円の中の光をタップすると点滅を記録　<b>②</b> 地図をなぞるとサーマル</span></div>';box._L=null;return}
   if(box._L!==L){box.innerHTML='<div class="hd"><span>記録中の光 <b id="obsN"></b></span><span id="obsV"></span></div><canvas id="obsCv"></canvas>';box._L=L}
   const c=$('#obsCv');const cw=c.clientWidth,ch=c.clientHeight;if(c.width!==cw*DPR){c.width=cw*DPR;c.height=ch*DPR}
   const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,cw,ch);
@@ -355,7 +368,7 @@ function drawObs(t){
     row(i+1,gg.segs,ok?'#9fffc4':'#ff9d92','記録'+(i+1));
     g.fillStyle=ok?'#5fd38a':'#ff8d82';g.font='bold 11px sans-serif';g.fillText(d.includes('常')?'常灯':ok?'一致':'違う',cw-26,4+(i+1)*rowH+14)}
   const cur=gs.length&&!gs[gs.length-1].done;
-  $('#obsN').textContent={strobe:'（点滅）',tv:'（ちらつく光）',mast:'（赤い点滅）',win:'（窓の明かり）',gar:'（白い灯り）'}[L.kind]||'';
+  $('#obsN').textContent={strobe:'（点滅）',fire:'（ゆらぐ橙の光）',lamp:'（一定の灯り）'}[L.kind]||'';
   $('#obsV').innerHTML=done.length?(miss?'<span style="color:#ff8d82">パターン違いあり</span>':'<span style="color:#5fd38a">パターン一致 '+match+'回</span>'):(cur?'記録中…':'待機中…');
 }
 
@@ -396,8 +409,8 @@ cv.addEventListener('pointermove',e=>{if(!press)return;const r=cv.getBoundingCli
   if(Math.hypot(x-press.x,y-press.y)>7)press.moved=true;if(press.moved||S.lens)S.lens={x,y}});
 function endPress(e){if(!press)return;clearTimeout(press.timer);
   const quick=!press.moved&&performance.now()-press.t<320;
-  if(quick){let best=null,bd=24;for(const L of S.scn.lights){const p=toS(L.x,L.y),d=Math.hypot(p.x-press.x,p.y-press.y);if(d<bd){bd=d;best=L}}
-    if(best){if(S.sel!==best){S.sel=best;best.rec=[];S.observed.add(best)}}else S.sel=null;renderAct()}
+  if(quick){let best=null,bd=24;for(const L of S.scn.lights){if(!L.zone)continue;const p=toS(L.x,L.y),d=Math.hypot(p.x-press.x,p.y-press.y);if(d<bd){bd=d;best=L}}
+    if(best){if(S.sel!==best){S.sel=best;best.rec=[];S.observed.add(best)}}else{S.sel=null;if(!S.warned.zone){S.warned.zone=1;say('灯台','回収候補は点線の円の中だけだ。','w')}}renderAct()}
   press=null;S.lens=null}
 cv.addEventListener('pointerup',endPress);cv.addEventListener('pointercancel',endPress);
 
@@ -439,16 +452,22 @@ function screenBrief(){
   showScr(`<h1>ブリーフィング</h1>
   <div class="cols"><div>
   <p><b>灯台→エンジェル1。</b>夜の村で味方の負傷兵が孤立。無線は通じない。本人は出撃前に決めた<b>ストロボの点滅パターン</b>で存在を知らせているはずだ。敵も<b>偽の点滅</b>で誘い込んでくる。</p>
+  <h2>回収候補地点（出撃前に決定済み）</h2>
+  <canvas id="bmap" style="width:100%;max-width:420px;aspect-ratio:1.8;border:1px solid var(--ln);border-radius:8px;display:block"></canvas>
+  <p style="font-size:12px;color:var(--dim)">要救助者は、この3地点のどれかへ向かっているはず。数字は事前の推定で<b>誤差を含む</b>。円の中のどこにいるかまでは分からないので、上空で探す。罠の信号も円の中に仕掛けられる。</p>
   <h2>要救助者の合図</h2>
   <div style="display:flex;align-items:center;gap:12px"><div id="demoLed" style="width:22px;height:22px;border-radius:50%;background:#333"></div><div style="font:700 24px ui-monospace,monospace;color:var(--am);letter-spacing:4px">${symOf(S.scn.pat)}</div></div>
   <p style="font-size:12px;color:var(--dim)">●＝短く光る、━＝長く光る。この並びを少し休んで繰り返す。上の帯にもずっと表示されます。負傷しているので<b>間隔は乱れたり、途切れたり</b>する。</p>
   <h2>やること（3段構え）</h2>
-  <ol><li><b>点滅で候補を絞る</b>：光をタップすると点滅を記録。登録パターンと並べて表示される。</li>
+  <ol><li><b>円の中で光を探す</b>：3つの円のどこかにある光（点滅・焚き火・灯り）をタップすると点滅を記録。登録パターンと並べて表示される。</li>
   <li><b>サーマルで確かめる</b>：地図を指でなぞると、指の上に覗き窓が出る。熱源の形と痕跡を見る。</li>
   <li><b>罠を疑って降りる</b>：選んだ光の近くに降りる。上空にいる時間だけ<b>警戒度</b>が上がる。</li></ol>
   </div><div><h2>サーマルの見方</h2>${legendHTML()}</div></div>
   <div class="row"><button class="b gn" id="sortie" style="flex:1;min-height:52px;font-size:16px">出撃</button><button class="b" id="back">戻る</button></div>`);
   paintLegend(scr);
+  {const c=$('#bmap'),sc=S.scn;c.width=720;c.height=400;const g=c.getContext('2d');g.drawImage(mapBase,0,0,720,400);g.setLineDash([8,6]);g.lineWidth=2;
+   sc.zones.forEach(z=>{const k=720/WW;g.strokeStyle='#f0b94a';g.beginPath();g.arc(z.x*k,z.y*k,z.r*k,0,7);g.stroke();g.fillStyle='#f0b94a';g.font='bold 22px sans-serif';g.fillText('地点'+z.id+'  約'+sc.prior[z.id.charCodeAt(0)-65]+'%',z.x*k-44,z.y*k+z.r*k+22)});
+   g.setLineDash([]);const G=sc.gar,k=720/WW;g.fillStyle='#f0b94a';g.font='18px sans-serif';g.fillText('敵駐屯地',G.x*k,(G.y+G.h)*k+20)}
   const led=$('#demoLed');const iv=setInterval(()=>{if(!document.body.contains(led)){clearInterval(iv);return}const on=refOn(performance.now()/1000);led.style.background=on?'#fff':'#333';led.style.boxShadow=on?'0 0 14px 6px #fff8':'none'},30);
   $('#sortie').onclick=()=>{hideScr();startAuth()};$('#back').onclick=screenTitle;
 }
@@ -471,7 +490,7 @@ function finish(L){
   const st=L&&L.site, a=S.alert;
   let grade,col,note;
   if(!L){grade='中止';col='var(--am)';note='着陸せず帰投した。'}
-  else if(!st){grade='外れ';col='var(--am)';note='それは信号ではなく、'+{win:'民家の窓の明かり',tv:'民家のテレビのちらつき',mast:'無線塔の航空灯',gar:'敵の駐屯地の灯り'}[L.kind]+'だった。'+(L.kind==='gar'?'駐屯地の真横に降りてしまった。':'')}
+  else if(!st){grade='外れ';col='var(--am)';note='それは信号ではなく、'+{fire:'焚き火のゆらぎ',lamp:'ただの灯り'}[L.kind]+'だった。要救助者はここにいない。'}
   else if(st.t==='REAL'){grade='成功';col='var(--gn)';note='本物の要救助者の近くに降りた。'+(a<1.5?'地上は静かだ。':a<3.5?'周辺の巡回が増えている。':'敵はこちらに気づいている。地上は厳しい。')}
   else if(st.t==='T1'){grade='外れ';col='var(--am)';note='放置された発信器だった。周りに人はいない。時間を失い、要救助者は別の場所にいる。'}
   else{grade='罠';col='var(--rd)';note='待ち伏せ地点に降りた。地上では敵が四方から殺到してくる。'}
