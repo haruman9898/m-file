@@ -26,8 +26,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 #log div{background:#000b;border-left:3px solid var(--cy);padding:2px 8px;border-radius:3px;animation:fade 6s forwards}
 #log div.w{border-color:var(--am)}#log div.r{border-color:var(--rd)}#log div.g{border-color:var(--gn)}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
-#chips{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:6px;z-index:4;justify-content:center}
-.chip{flex:1 1 0;max-width:200px;min-height:48px;padding:4px 6px;border:2px solid var(--ln);background:rgba(20,30,44,.92);color:var(--tx);border-radius:10px;font-size:12px;font-family:inherit;text-align:left;position:relative;overflow:hidden}
+#chips{position:absolute;left:6px;right:6px;bottom:14px;display:flex;gap:6px;z-index:4;justify-content:center}
+.chip{flex:1 1 0;max-width:200px;min-height:56px;padding:6px 8px;border:2px solid var(--ln);background:rgba(20,30,44,.92);color:var(--tx);border-radius:10px;font-size:12px;font-family:inherit;text-align:left;position:relative;overflow:hidden}
 .chip.sel{border-color:var(--cy);background:#1f3a58}.chip.down{border-color:var(--rd);opacity:.8}.chip.dead{opacity:.35}
 .chip b{display:block;font-size:12px}.chip small{color:var(--dim);font-size:10px}
 .chip i{position:absolute;left:0;bottom:0;height:3px;background:var(--gn)}
@@ -62,7 +62,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const T={timer:60,speed:3.8,carry1:1.4,carry2:2.2,carry3:3.0,treatNeed:5,fireNeed:1.8,reviveNeed:4,reviveWin:26,repairRate:1.3,
-  enemySp:2.6,spawnR:74,reachR:30,heliDps:.75,memHurt:.028,fireR:22,spawn0:9.5,spawnMin:3.6,over:.6,view:88};
+  enemySp:2.6,spawnR:68,reachR:30,heliDps:.9,memHurt:.028,fireR:22,spawn0:6.2,spawnMin:3.6,over:.6,view:72};
 const H={x:0,y:0};
 let S={phase:'title',G:null,sel:null,seed:1};
 const toast=(t,c)=>{const d=document.createElement('div');d.className=c||'';d.textContent=t;$('#log').appendChild(d);setTimeout(()=>d.remove(),6200)};
@@ -74,10 +74,10 @@ const ROLES=[
 const TASKJ={fire:'迎撃',surv:'要救助者',repair:'修理',revive:'救護'};
 
 function newGame(seed){
-  const R=rng(seed),a=R()*Math.PI*2,d=62+R()*18;
+  const R=rng(seed),a=R()*Math.PI*2,d=46+R()*16;
   const G={R,t:0,over:false,fail:null,paused:false,kills:0,dmg:0,missed:0,lost:0,tracers:[],clusters:[],nextSpawn:3,sTake:false,
     surv:{x:Math.cos(a)*d,y:Math.sin(a)*d,treated:false,prog:0,aboard:false,moving:false,carry:0},
-    mem:ROLES.map((r,i)=>({...r,i,x:(i%2?9:-9),y:(i<2?5:11),hp:2,down:false,dead:false,deadT:0,task:null,rev:null,home:{x:(i%2?9:-9),y:(i<2?5:11)}}))};
+    mem:ROLES.map((r,i)=>({...r,i,x:[-15,15,-9,9][i],y:[7,7,16,16][i],hp:2,down:false,dead:false,deadT:0,task:null,rev:null,home:{x:[-15,15,-9,9][i],y:[7,7,16,16][i]}}))};
   return G;
 }
 const alive=m=>!m.dead&&!m.down;
@@ -132,7 +132,7 @@ function step(dt){
 
 /* ================= 描画 ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');let W=0,Hh=0,DPR=1,V={sc:1,cx:0,cy:0};
-function resize(){const r=$('#cvw').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2.5);W=r.width;Hh=r.height;cv.width=W*DPR;cv.height=Hh*DPR;V={sc:Math.min(W,Hh-56)/2/T.view,cx:W/2,cy:(Hh-56)/2}}
+function resize(){const r=$('#cvw').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2.5);W=r.width;Hh=r.height;cv.width=W*DPR;cv.height=Hh*DPR;V={sc:Math.min(W,Hh-84)/2/T.view,cx:W/2,cy:(Hh-84)/2+2}}
 addEventListener('resize',resize);
 const P=(x,y)=>({x:V.cx+x*V.sc,y:V.cy+y*V.sc});
 function ring(p,r,f,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.arc(p.x,p.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(f,0,1));ctx.stroke()}
@@ -220,11 +220,13 @@ function pickTarget(x,y){const G=S.G;let best=null,bd=34;
   test(H,{k:'repair'});
   for(const m of G.mem)if(m.down&&!m.dead)test(m,{k:'revive',m});
   return best}
+function pickTargetNear(x,y,bd){const t=pickTarget(x,y);if(!t)return null;const o=t.k==='fire'?t.c:t.k==='surv'?S.G.surv:t.k==='repair'?H:t.m,p=P(o.x,o.y);return Math.hypot(p.x-x,p.y-y)<bd-4?t:null}
 function nearestFree(G,tp){const tg=tp.k==='fire'?tp.c:tp.k==='surv'?G.surv:tp.k==='repair'?H:tp.m;let b=null,bd=1e9;
   for(const m of G.mem){if(!alive(m)||m.task)continue;const d=dist(m,tg);if(d<bd){bd=d;b=m}}return b}
 cv.addEventListener('pointerdown',e=>{const G=S.G;if(!G||G.over||S.phase!=='play')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  // 隊員をタップ＝選択
-  for(const m of G.mem){if(m.dead)continue;const p=P(m.x,m.y);if(Math.hypot(p.x-x,p.y-y)<20&&!(S.sel&&m.down)){if(m.down){}else{S.sel=S.sel===m?null:m;renderUI();return}}}
+  // 隊員をタップ＝選択（最も近い隊員）
+  {let bm=null,bd=32;for(const m of G.mem){if(m.dead||m.down)continue;const p=P(m.x,m.y),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bm=m}}
+    if(bm&&!pickTargetNear(x,y,bd)){S.sel=S.sel===bm?null:bm;renderUI();return}}
   const tp=pickTarget(x,y);if(!tp){S.sel=null;renderUI();return}
   let m=S.sel;if(m&&!alive(m))m=null;if(!m)m=nearestFree(G,tp);
   if(!m){toast('手が空いていない。隊員を選んで割り当て','w');renderUI();return}
