@@ -29,14 +29,15 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 #radio div{background:#000b;border-left:3px solid var(--cy);padding:2px 8px;border-radius:3px;animation:fade 8s forwards}
 #radio div.w{border-color:var(--am)}#radio div.r{border-color:var(--rd)}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
-#obs{position:absolute;left:6px;bottom:6px;width:min(330px,46vw);background:rgba(10,16,26,.86);border:1px solid var(--ln);border-radius:10px;padding:5px 7px;z-index:4;font-size:11px}
+#obs{position:absolute;left:6px;bottom:6px;width:min(250px,34vw);pointer-events:none;background:rgba(10,16,26,.62);border:1px solid var(--ln);border-radius:10px;padding:5px 7px;z-index:4;font-size:11px}
 #obs .oh{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;font-size:12px}#obs .oh b{color:var(--cy)}
-#obs .or{display:flex;justify-content:space-between;align-items:center;padding:2px 6px;border-radius:5px;background:#1a2536;margin:2px 0;font-size:12px}
+#obs .or{display:flex;justify-content:space-between;align-items:center;padding:1px 6px;border-radius:5px;background:rgba(26,37,54,.8);margin:2px 0;font-size:11px}
 #obs .or.reg{background:#2b2410;border:1px solid #6b5a1a}#obs .or.reg .os{color:var(--am)}
 #obs .or.g{background:#123222}#obs .or.g .os,#obs .or.g .ov{color:#9fffc4}#obs .or.r{background:#3a1b19}#obs .or.r .os,#obs .or.r .ov{color:#ff9d92}
-#obs .os{font:700 15px ui-monospace,Menlo,monospace;letter-spacing:1px}#obs .ov{font-size:11px;color:var(--dim)}
+#obs .os{font:700 13px ui-monospace,Menlo,monospace;letter-spacing:1px}#obs .ov{font-size:11px;color:var(--dim)}
 #obs .ot{font-size:11px;color:var(--dim);margin-top:3px}
-#act{position:absolute;right:6px;bottom:6px;display:flex;flex-direction:column;gap:6px;z-index:4;width:min(210px,30vw)}
+#act{position:absolute;right:6px;bottom:6px;display:flex;flex-direction:column;gap:5px;z-index:4;width:min(170px,24vw)}
+#act .b{min-height:36px;padding:3px 8px;font-size:12px;background-color:rgba(26,37,54,.9)}
 .b{min-height:42px;padding:6px 10px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);border-radius:10px;font-size:13px;font-family:inherit}
 .b:disabled{opacity:.38}
 .b.gn{background:#1f5a3a;border-color:var(--gn);color:#fff}.b.rd{background:#4a1e1c;border-color:var(--rd)}
@@ -293,7 +294,7 @@ function drawNight(t){
   for(const z of sc.zones){const p=toS(z.x,z.y),sh=sc.prior[z.id.charCodeAt(0)-65],sel=S.sel&&S.sel.zone===z;
     ctx.fillStyle=`rgba(240,185,74,${.03+sh*.16})`;ctx.beginPath();ctx.arc(p.x,p.y,z.r*s,0,7);ctx.fill();
     ctx.strokeStyle=sel?'#5cc8ffdd':`rgba(240,185,74,${.45+sh*.8})`;ctx.lineWidth=1+sh*7;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(p.x,p.y,z.r*s,0,7);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='rgba(240,185,74,.95)';ctx.font='bold 12px sans-serif';ctx.fillText('地点'+z.id,p.x-34,p.y+z.r*s+14);pipsDraw(ctx,p.x+6,p.y+z.r*s+5,sh,7,9,'#f0b94a')}
+    ctx.fillStyle='rgba(240,185,74,.95)';ctx.font='bold 12px sans-serif';{const ly=p.y+z.r*s+22>H?p.y-z.r*s-6:p.y+z.r*s+14;ctx.fillText('地点'+z.id,p.x-34,ly);pipsDraw(ctx,p.x+6,ly-9,sh,7,9,'#f0b94a')}}
   // 選択中の光
   if(S.sel){const p=toS(S.sel.x,S.sel.y);ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.stroke();ctx.setLineDash([])}
   // 観測済みの光に小さな印
@@ -305,8 +306,8 @@ function drawNight(t){
 // サーマル描画（白が熱い）。cx,cy：画面上の中心、wx,wy：見ている世界座標、pxm：1mあたりのpx、rad：覗き窓の半径（0なら全体）
 function blob(c,x,y,rx,ry,a,v,gl){c.save();c.translate(x,y);c.rotate(a||0);c.shadowColor=`rgba(255,255,255,${gl})`;c.shadowBlur=gl?8:0;c.fillStyle=`rgb(${v},${v},${v})`;c.beginPath();c.ellipse(0,0,rx,ry,0,0,7);c.fill();c.restore()}
 function drawPerson(c,p,pxm){const x=p.x,y=p.y;
-  if(p.pose==='lie'){blob(c,x,y,1.0,.42,p.a,232,.8);blob(c,x+Math.cos(p.a)*.95,y+Math.sin(p.a)*.95,.3,.3,0,250,0)}
-  else{blob(c,x,y,.52,.52,0,240,.9);blob(c,x,y,.24,.24,0,255,0)}}
+  if(p.pose==='lie'){blob(c,x,y,1.6,.62,p.a,232,1);blob(c,x+Math.cos(p.a)*1.5,y+Math.sin(p.a)*1.5,.5,.5,0,250,0)}
+  else{blob(c,x,y,.85,.85,0,240,1);blob(c,x,y,.4,.4,0,255,0)}}
 function drawThermal(c,cx,cy,wx,wy,pxm,rad,t,reveal){
   const sc=S.scn;c.save();
   if(rad){c.beginPath();c.arc(cx,cy,rad,0,7);c.clip()}
@@ -328,15 +329,15 @@ function drawThermal(c,cx,cy,wx,wy,pxm,rad,t,reveal){
   if(x1>x0&&y1>y0){c.globalAlpha=reveal?.5:1;c.drawImage(thCanopy,x0*TPX,y0*TPX,(x1-x0)*TPX,(y1-y0)*TPX,x0,y0,x1-x0,y1-y0);c.globalAlpha=1}
   // 光の位置（向きを失わないための印）
   c.lineWidth=.25;
-  for(const L of sc.lights)if(near(L)&&(L.kind==='strobe'||L.kind==='mast'||L.kind==='tv')){c.strokeStyle=L===S.sel?'rgba(92,200,255,.95)':'rgba(92,200,255,.55)';c.beginPath();c.arc(L.x,L.y,1.6,0,7);c.stroke();
-    if(L.kind==='strobe'&&lightLevel(L,t)){c.strokeStyle='rgba(92,200,255,.9)';c.beginPath();c.arc(L.x,L.y,2.4,0,7);c.stroke()}}
+  for(const L of sc.lights)if(near(L)&&(L.kind==='strobe'||L.kind==='mast'||L.kind==='tv')){c.strokeStyle=L===S.sel?'rgba(92,200,255,.95)':'rgba(92,200,255,.55)';c.beginPath();c.arc(L.x,L.y,3.4,0,7);c.stroke();
+    if(L.kind==='strobe'&&lightLevel(L,t)){c.strokeStyle='rgba(92,200,255,.9)';c.beginPath();c.arc(L.x,L.y,4.4,0,7);c.stroke()}}
   if(reveal){for(const p of sc.people)if(p.role==='hidden'){c.strokeStyle='#ff5d4f';c.lineWidth=.5;c.beginPath();c.arc(p.x,p.y,1.4,0,7);c.stroke()}}
   c.restore();
   if(rad){c.strokeStyle='#5cc8ff';c.lineWidth=2;c.beginPath();c.arc(cx,cy,rad,0,7);c.stroke();
     c.strokeStyle='rgba(92,200,255,.5)';c.lineWidth=1;c.beginPath();c.moveTo(cx-8,cy);c.lineTo(cx+8,cy);c.moveTo(cx,cy-8);c.lineTo(cx,cy+8);c.stroke();
     c.fillStyle='#5cc8ff';c.font='bold 10px sans-serif';c.fillText('THERMAL',cx-22,cy+rad-8)}
 }
-const LENS_R=()=>clamp(Math.min(W,H)*.23,62,96), LENS_PXM=()=>LENS_R()/12;
+const LENS_R=()=>clamp(Math.min(W,H)*.23,62,96), LENS_WORLD=22, LENS_PXM=()=>LENS_R()/LENS_WORLD;
 
 function drawResult(t){
   const sc=S.scn,{sc:s,ox,oy}=view;ctx.fillStyle='#04070b';ctx.fillRect(0,0,W,H);
@@ -391,7 +392,8 @@ function draw(rt){
   drawNight(t);
   if(S.lens){const L=S.lens,R=LENS_R();let lx=L.x,ly=L.y-R-34;if(ly<R+4){ly=L.y;lx=L.x+(L.x<W/2?1:-1)*(R+44)}
     ctx.strokeStyle='rgba(92,200,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(L.x,L.y,6,0,7);ctx.stroke();
-    const w=toW(L.x,L.y);drawThermal(ctx,lx,ly,w.x,w.y,LENS_PXM(),R,t,false)}
+    const w=toW(L.x,L.y);{let bd=30;for(const q of S.scn.lights){if(!q.zone)continue;const pp=toS(q.x,q.y),d=Math.hypot(pp.x-L.x,pp.y-L.y);if(d<bd){bd=d;w.x=q.x;w.y=q.y}}}
+    drawThermal(ctx,lx,ly,w.x,w.y,LENS_PXM(),R,t,false)}
   if(S.phase==='auth')drawObs(t);
   // HUD
   segs(S.alert);
@@ -526,7 +528,7 @@ function finish(L){
 }
 $('#bHelp').onclick=()=>{if(S.phase!=='auth')return;S.paused=true;
   showScr(`<h1>操作と見方</h1><ol><li><b>光をタップ</b>：その光の点滅を左下に記録。金色の「登録」と同じ並びなら緑、ちがえば赤。数周見ると<b>リズムがぴったり同じか、ばらつくか</b>も出る（本物は負傷していてばらつく）。●＝短い、━＝長い。</li>
-  <li><b>地図をなぞる</b>：指の上にサーマルの覗き窓。離すと消える。</li><li>決めたら右下の<b>「この光の近くに降りる」</b>。</li></ol>${legendHTML()}
+  <li><b>地図をなぞる</b>：指の上にサーマルの覗き窓。離すと消える。<b>光の近くに指を持っていくと自動で吸い付く</b>ので、ぴったり重ねなくてよい。</li><li>決めたら右下の<b>「この光の近くに降りる」</b>。</li></ol>${legendHTML()}
   <div class="row"><button class="b gn" id="ok" style="flex:1">戻る</button></div>`);paintLegend(scr);$('#ok').onclick=()=>{hideScr();S.paused=false}};
 
 window.MOCK={S,genScn,newScn,startAuth,finish,lightLevel,strobeOn,mkStrobe,segsOf,groupsOf,decode};
