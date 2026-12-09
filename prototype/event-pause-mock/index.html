@@ -75,9 +75,7 @@ function newGame(seed){
     sq:{R:{id:'R',name:'救出班',col:'#ffd166',x:-12,y:7,mem:[{hp:2},{hp:2}],order:{k:'idle'},fireT:[0,.3],kills:0},
         G:{id:'G',name:'警戒班',col:'#f4a6ff',x:12,y:7,mem:[{hp:2},{hp:2}],order:{k:'idle'},fireT:[.1,.5],kills:0}},
     enemies:[],tracers:[],watch:null,dir:a,warns:[],newWarn:null};
-  const l0=R()*Math.PI*2;G.lanes=[l0,l0+2.1+R()*.4,l0+4.3+R()*.4];
-  const sched=[[6,0,2],[15,1,2],[25,0,3],[33,2,2],[42,1,3],[51,2,3],[58,0,3]];
-  G.waves=sched.map(x=>({t:x[0],a:G.lanes[x[1]],n:x[2]}));
+  G.waves=[{t:5+R()*3,a:R()*Math.PI*2,n:2,lead:4}];
   return G;
 }
 function spawn(G,r){const R=G.R,a=R()*Math.PI*2;G.enemies.push({x:Math.cos(a)*r,y:Math.sin(a)*r,fireT:.8+R(),sp:T.enemySpeed*(.9+R()*.2)})}
@@ -125,9 +123,10 @@ function step(dt){
   G.tracers=G.tracers.filter(t=>(t.l-=dt)>0);
   // 波：ヘリの音に引かれて決まった方向から来る。6秒前に気配が出る
   for(const w of G.waves){
-    if(!w.warned&&G.t>=w.t-6){w.warned=true;G.warns.push(w);toast('敵の気配：'+dirOf(Math.cos(w.a),Math.sin(w.a))+'方向','w');G.newWarn=w}
+    if(!w.warned&&G.t>=w.t-w.lead){w.warned=true;G.warns.push(w);toast('敵の気配：'+dirOf(Math.cos(w.a),Math.sin(w.a))+'方向','w');G.newWarn=w}
     if(!w.done&&G.t>=w.t){w.done=true;for(let i=0;i<w.n;i++){const a=w.a+(G.R()-.5)*.5,r=100+G.R()*8;G.enemies.push({x:Math.cos(a)*r,y:Math.sin(a)*r,fireT:.8+G.R(),sp:T.enemySpeed*(.9+G.R()*.2)})}}}
-  if(G.t>G.waves[G.waves.length-1].t-1){const w={t:G.t+6,a:G.lanes[Math.floor(G.R()*3)],n:3+(G.R()<.5?1:0)};G.waves.push(w)}
+  {const lw=G.waves[G.waves.length-1];if(lw.t-G.t<10){const R=G.R,gap=(5+R()*7)*Math.max(.45,1-G.t*.006)*(G.t>T.timer?T.over+.2:1),t0=lw.t+gap,a=R()*Math.PI*2,n=2+Math.floor(R()*3);
+    G.waves.push({t:t0,a,n,lead:2.5+R()*3});if(R()<.25)G.waves.push({t:t0+1+R()*2,a:a+Math.PI*(.7+R()*.6),n:2,lead:2.5+R()*2.5})}}
   // 6秒後の結果まとめ
   if(G.watch&&G.t-G.watch.t>=6){const w=G.watch;G.watch=null;const k=G.kills-w.k,h=G.hurt-w.h;
     toast('この6秒：撃破 '+(k?'●'.repeat(Math.min(k,8)):'なし')+'／被弾 '+(h?'✕'.repeat(Math.min(h,6)):'なし'),h?'w':'g')}
@@ -151,7 +150,7 @@ function checkEvents(G){
   if(G.dmg>=30&&!G.flags.w30){G.flags.w30=1;return pause('w30','🟠 ヘリが攻撃を受けている','敵がヘリに届き始めた。迎撃を厚くするか、回収を急ぐか。','')}
   if(cool)return;
   if(G.newWarn){const w=G.newWarn;G.newWarn=null;const ix=Math.cos(w.a)*30,iy=Math.sin(w.a)*30;
-    if(alive(Gd)&&dist(Gd,{x:ix,y:iy})>30&&cd(G,'wave',20))
+    if(alive(Gd)&&dist(Gd,{x:ix,y:iy})>30&&cd(G,'wave',24))
       return pause('wave','👁 敵の気配：'+dirOf(Math.cos(w.a),Math.sin(w.a))+'方向','ヘリの音に引かれて来る。ヘリに届く前に止めるか、先に撤収するか。',[
         ['警戒班：'+dirOf(Math.cos(w.a),Math.sin(w.a))+'側で迎え撃つ',()=>go(Gd,ix,iy)],['そのまま回収を続ける',()=>{}]],{at:{n:0,x:Math.cos(w.a)*95,y:Math.sin(w.a)*95}})}
   if(carrying(R)&&R.order.k==='fetch'){const t=threat(G,R,52);if(t&&cd(G,'carry',20))
@@ -183,7 +182,7 @@ function draw(t){
   // 移動先
   for(const sq of Object.values(G.sq)){const o=sq.order;if(o.k==='move'){const m=P(o.x,o.y),s=P(sq.x,sq.y);ctx.strokeStyle=sq.col+'88';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(m.x,m.y,6,0,7);ctx.stroke()}
     if(o.k==='fetch'&&o.ph==='go'){const m=P(G.surv.x,G.surv.y),s=P(sq.x,sq.y);ctx.strokeStyle=sq.col+'88';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.setLineDash([])}}
-  for(const w of G.warns){const age=G.t-(w.t-6);if(age<0||age>10)continue;const f=age<6?1:1-(age-6)/4;
+  for(const w of G.warns){const age=G.t-(w.t-w.lead);if(age<0||age>w.lead+3)continue;const f=age<w.lead?1:1-(age-w.lead)/3;
     const a1=P(Math.cos(w.a)*108,Math.sin(w.a)*108),a2=P(Math.cos(w.a)*84,Math.sin(w.a)*84);ctx.globalAlpha=f*(.6+.4*Math.sin(t*8));arrow(Math.cos(w.a)*108,Math.sin(w.a)*108,Math.cos(w.a)*84,Math.sin(w.a)*84,'#ff5d4f');
     for(let i=0;i<w.n;i++){ctx.fillStyle='#ff5d4f';ctx.beginPath();ctx.arc(a1.x+Math.cos(w.a+1.57)*(i-(w.n-1)/2)*9,a1.y+Math.sin(w.a+1.57)*(i-(w.n-1)/2)*9,3,0,7);ctx.fill()}ctx.globalAlpha=1}
   // 敵
@@ -244,7 +243,7 @@ function resultScreen(){
 function title(){S.phase='title';S.G=null;$('#card').style.display='none';$('#ctl').innerHTML='';
   $('#scr').innerHTML=`<div class="scr"><div class="in"><h1>地上フェーズ：イベント駆動ポーズ</h1>
   <p>着陸済み。要救助者（橙）をヘリ（H）まで運び、離陸する。<b>敵はヘリの音に引かれて来て、ヘリも隊員も狙う。ヘリが壊れたら全員終わり。</b>時間は流れ続け、判断が必要な瞬間にだけ自動で止まる。</p>
-  <h2>班は2つ</h2><ul style="font-size:13px;padding-left:18px"><li><b style="color:#ffd166">救出班</b>：要救助者を運ぶ。運搬中は撃てない。</li><li><b style="color:#f4a6ff">警戒班</b>：射程が長く、命中も高い。ヘリへ向かう敵を止める。<b>運搬に加われば速いが、その間は守れない。</b></li><li>赤い矢印＝敵が来る方向（6秒前に気配が出る）。ヘリの輪が赤くなるほど危険。</li></ul>
+  <h2>班は2つ</h2><ul style="font-size:13px;padding-left:18px"><li><b style="color:#ffd166">救出班</b>：要救助者を運ぶ。運搬中は撃てない。</li><li><b style="color:#f4a6ff">警戒班</b>：射程が長く、命中も高い。ヘリへ向かう敵を止める。<b>運搬に加われば速いが、その間は守れない。</b></li><li>赤い矢印＝敵が来る方向（数秒前に気配が出る。方向は毎回ランダム）。ヘリの輪が赤くなるほど危険。</li></ul>
   <h2>操作</h2><ul style="font-size:13px;padding-left:18px"><li>左下で班を選び、<b>地図をタップ＝移動</b>。「要救助者を運ぶ」「ここで警戒」ボタンもある。</li><li>止まった時は、カードの選択肢をタップして<b>▶ 再開</b>。何もしなくても再開できる。</li><li>上の棒が経過。右半分が赤＝60秒超過。白い印は自動ポーズした時点。</li></ul>
   <div class="row"><button class="b gn" id="go" style="flex:1;min-height:52px;font-size:16px">開始</button></div></div></div>`;
   $('#go').onclick=()=>start()}
