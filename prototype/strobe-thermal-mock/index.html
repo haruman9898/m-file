@@ -61,7 +61,7 @@ ol{padding-left:20px;margin:6px 0}ol li{margin:3px 0}
  <div id="hud">
   <div class="ph" id="ph">ストロボ＋サーマル認証</div>
   <div id="refbox"><small>要救助者の合図</small><div id="refled"></div><div id="refsym"></div></div>
-  <div id="clock">00:00</div>
+  <div id="clock" style="display:none"></div>
   <div class="gauge" id="alertG">警戒度<div class="segs"></div></div>
   <button class="hb" id="bHelp">?</button>
  </div>
@@ -139,7 +139,7 @@ function genScn(seed,diffSel){
   const realSkip={easy:.08,normal:.12,hard:.18}[diff], realNear={easy:.4,normal:.5,hard:.7}[diff];
   let pw=[.2+R()*.6,.2+R()*.6,.2+R()*.6];const pws=pw[0]+pw[1]+pw[2];pw=pw.map(v=>v/pws);
   const r0=R(),realIdx=r0<pw[0]?0:r0<pw[0]+pw[1]?1:2;
-  {let sh=pw.map(v=>Math.max(.05,v+(R()-.5)*.2));const ss=sh[0]+sh[1]+sh[2];S0.prior=sh.map(v=>Math.round(v/ss*20)*5)}
+  {let sh=pw.map(v=>Math.max(.05,v+(R()-.5)*.2));const ss=sh[0]+sh[1]+sh[2];S0.prior=sh.map(v=>v/ss)}
   const rest=cfg.slice().sort(()=>R()-.5);const order=[0,1,2].map(i=>i===realIdx?{t:'REAL'}:rest.pop());
   S0.zones=[];
   const okSite=(x,y)=>!(y>WH-62&&(x<WW*.42||x>WW*.7))&&fEdge(x,y)>5&&roadD(x,y)>10&&Math.hypot(x-vx,y-vy)>50&&Math.hypot(x-gx,y-gy)>65&&Math.hypot(x-S0.mast.x,y-S0.mast.y)>25&&Math.hypot(x-S0.cattleC.x,y-S0.cattleC.y)>30&&S0.sites.every(s=>Math.hypot(s.x-x,s.y-y)>75);
@@ -218,6 +218,7 @@ const S={phase:'title',diff:'normal',seed:(Math.random()*1e9)|0,scn:null,t:0,ale
 /* ================= 事前描画 ================= */
 const MPX=3, TPX=4;
 let mapBase=null,thBase=null,thCanopy=null;
+function pipsDraw(g,x,y,share,w,h,col){const n=Math.max(1,Math.min(5,Math.round(share*10)));for(let i=0;i<5;i++){g.fillStyle=i<n?col:'rgba(132,151,174,.35)';g.fillRect(x+i*(w+2),y,w,h)}}
 function mkC(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function prerender(){
   const sc=S.scn,R=rng(sc.seed^991);
@@ -286,8 +287,10 @@ function drawNight(t){
   // 車のヘッドライト
   {const c=carPos(t);if(c.x>-5&&c.x<WW+5){spr(c.x+2,c.y-.8,'rgba(255,240,200,.9)',7,.9);spr(c.x+2,c.y+.8,'rgba(255,240,200,.9)',7,.9)}}
   ctx.globalCompositeOperation='source-over';
-  for(const z of sc.zones){const p=toS(z.x,z.y);ctx.strokeStyle=S.sel&&S.sel.zone===z?'#5cc8ffcc':'#f0b94a88';ctx.lineWidth=1.4;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(p.x,p.y,z.r*s,0,7);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='rgba(240,185,74,.95)';ctx.font='bold 12px sans-serif';ctx.fillText('地点'+z.id+'  約'+sc.prior[z.id.charCodeAt(0)-65]+'%',p.x-24,p.y+z.r*s+13)}
+  for(const z of sc.zones){const p=toS(z.x,z.y),sh=sc.prior[z.id.charCodeAt(0)-65],sel=S.sel&&S.sel.zone===z;
+    ctx.fillStyle=`rgba(240,185,74,${.03+sh*.16})`;ctx.beginPath();ctx.arc(p.x,p.y,z.r*s,0,7);ctx.fill();
+    ctx.strokeStyle=sel?'#5cc8ffdd':`rgba(240,185,74,${.45+sh*.8})`;ctx.lineWidth=1+sh*7;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(p.x,p.y,z.r*s,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(240,185,74,.95)';ctx.font='bold 12px sans-serif';ctx.fillText('地点'+z.id,p.x-34,p.y+z.r*s+14);pipsDraw(ctx,p.x+6,p.y+z.r*s+5,sh,7,9,'#f0b94a')}
   // 選択中の光
   if(S.sel){const p=toS(S.sel.x,S.sel.y);ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.stroke();ctx.setLineDash([])}
   // 観測済みの光に小さな印
@@ -369,7 +372,7 @@ function drawObs(t){
     g.fillStyle=ok?'#5fd38a':'#ff8d82';g.font='bold 11px sans-serif';g.fillText(d.includes('常')?'常灯':ok?'一致':'違う',cw-26,4+(i+1)*rowH+14)}
   const cur=gs.length&&!gs[gs.length-1].done;
   $('#obsN').textContent={strobe:'（点滅）',fire:'（ゆらぐ橙の光）',lamp:'（一定の灯り）'}[L.kind]||'';
-  $('#obsV').innerHTML=done.length?(miss?'<span style="color:#ff8d82">パターン違いあり</span>':'<span style="color:#5fd38a">パターン一致 '+match+'回</span>'):(cur?'記録中…':'待機中…');
+  $('#obsV').innerHTML=done.length?(miss?'<span style="color:#ff8d82">パターン違いあり</span>':'<span style="color:#5fd38a">パターン一致</span>'):(cur?'記録中…':'待機中…');
 }
 
 /* ================= 進行 ================= */
@@ -388,7 +391,7 @@ function draw(rt){
     const w=toW(L.x,L.y);drawThermal(ctx,lx,ly,w.x,w.y,LENS_PXM(),R,t,false)}
   if(S.phase==='auth')drawObs(t);
   // HUD
-  $('#clock').textContent=mmss(S.t);segs(S.alert);
+  segs(S.alert);
   const on=S.scn&&refOn(rt);$('#refled').classList.toggle('on',on);
 }
 function refOn(t){const ref=refSegs(),cyc=ref[ref.length-1][1]+TIM.pause,u=t%cyc;return ref.some(s=>u>=s[0]&&u<s[1])}
@@ -454,7 +457,7 @@ function screenBrief(){
   <p><b>灯台→エンジェル1。</b>夜の村で味方の負傷兵が孤立。無線は通じない。本人は出撃前に決めた<b>ストロボの点滅パターン</b>で存在を知らせているはずだ。敵も<b>偽の点滅</b>で誘い込んでくる。</p>
   <h2>回収候補地点（出撃前に決定済み）</h2>
   <canvas id="bmap" style="width:100%;max-width:420px;aspect-ratio:1.8;border:1px solid var(--ln);border-radius:8px;display:block"></canvas>
-  <p style="font-size:12px;color:var(--dim)">要救助者は、この3地点のどれかへ向かっているはず。数字は事前の推定で<b>誤差を含む</b>。円の中のどこにいるかまでは分からないので、上空で探す。罠の信号も円の中に仕掛けられる。</p>
+  <p style="font-size:12px;color:var(--dim)">要救助者は、この3地点のどれかへ向かっているはず。円の<b>線が太く濃い・下の目盛りが多い</b>ほど、事前の見込みが高い（<b>誤差を含む</b>）。円の中のどこにいるかまでは分からないので、上空で探す。罠の信号も円の中に仕掛けられる。</p>
   <h2>要救助者の合図</h2>
   <div style="display:flex;align-items:center;gap:12px"><div id="demoLed" style="width:22px;height:22px;border-radius:50%;background:#333"></div><div style="font:700 24px ui-monospace,monospace;color:var(--am);letter-spacing:4px">${symOf(S.scn.pat)}</div></div>
   <p style="font-size:12px;color:var(--dim)">●＝短く光る、━＝長く光る。この並びを少し休んで繰り返す。上の帯にもずっと表示されます。負傷しているので<b>間隔は乱れたり、途切れたり</b>する。</p>
@@ -466,7 +469,9 @@ function screenBrief(){
   <div class="row"><button class="b gn" id="sortie" style="flex:1;min-height:52px;font-size:16px">出撃</button><button class="b" id="back">戻る</button></div>`);
   paintLegend(scr);
   {const c=$('#bmap'),sc=S.scn;c.width=720;c.height=400;const g=c.getContext('2d');g.drawImage(mapBase,0,0,720,400);g.setLineDash([8,6]);g.lineWidth=2;
-   sc.zones.forEach(z=>{const k=720/WW;g.strokeStyle='#f0b94a';g.beginPath();g.arc(z.x*k,z.y*k,z.r*k,0,7);g.stroke();g.fillStyle='#f0b94a';g.font='bold 22px sans-serif';g.fillText('地点'+z.id+'  約'+sc.prior[z.id.charCodeAt(0)-65]+'%',z.x*k-44,z.y*k+z.r*k+22)});
+   sc.zones.forEach(z=>{const k=720/WW,sh=sc.prior[z.id.charCodeAt(0)-65];g.fillStyle=`rgba(240,185,74,${.04+sh*.2})`;g.beginPath();g.arc(z.x*k,z.y*k,z.r*k,0,7);g.fill();
+     g.strokeStyle=`rgba(240,185,74,${.5+sh*.8})`;g.lineWidth=2+sh*14;g.beginPath();g.arc(z.x*k,z.y*k,z.r*k,0,7);g.stroke();
+     g.fillStyle='#f0b94a';g.font='bold 22px sans-serif';g.fillText('地点'+z.id,z.x*k-70,z.y*k+z.r*k+24);pipsDraw(g,z.x*k+8,z.y*k+z.r*k+8,sh,14,16,'#f0b94a')});
    g.setLineDash([]);const G=sc.gar,k=720/WW;g.fillStyle='#f0b94a';g.font='18px sans-serif';g.fillText('敵駐屯地',G.x*k,(G.y+G.h)*k+20)}
   const led=$('#demoLed');const iv=setInterval(()=>{if(!document.body.contains(led)){clearInterval(iv);return}const on=refOn(performance.now()/1000);led.style.background=on?'#fff':'#333';led.style.boxShadow=on?'0 0 14px 6px #fff8':'none'},30);
   $('#sortie').onclick=()=>{hideScr();startAuth()};$('#back').onclick=screenTitle;
@@ -481,10 +486,11 @@ function startAuth(){
 function renderAct(){
   const L=S.sel,a=$('#act');
   if(S.phase!=='auth'){a.innerHTML='';return}
-  a.innerHTML=`<button class="b gn" id="land" ${L?'':'disabled'}>${L?'この光の近くに降りる':'光を選ぶと降りられる'}<br><small>警戒 ${S.alert.toFixed(1)} を地上へ</small></button><button class="b rd" id="abort">中止して帰投</button>`;
+  a.innerHTML=`<button class="b gn" id="land" ${L?'':'disabled'}>${L?'この光の近くに降りる':'光を選ぶと降りられる'}<br><small id="lzl"></small></button><button class="b rd" id="abort">中止して帰投</button>`;
   $('#land').onclick=()=>finish(S.sel);$('#abort').onclick=()=>finish(null);
 }
-setInterval(()=>{if(S.phase==='auth'){const s=$('#land small');if(s)s.textContent='警戒 '+S.alert.toFixed(1)+' を地上へ'}},400);
+setInterval(()=>{if(S.phase==='auth'){const s=$('#lzl');if(s){const a=S.alert;s.textContent=a<1.5?'地上は静か':a<3.5?'地上は騒がしくなる':'地上は危険'}}},400);
+const bar=(f,c)=>`<div style="height:9px;background:#26364d;border-radius:5px;overflow:hidden;width:150px"><div style="height:100%;width:${clamp(f,0,1)*100}%;background:${c}"></div></div>`;
 function finish(L){
   S.phase='result';S.landed=L;layout();S.view='thermal';$('#obs').style.display='none';$('#act').innerHTML='';setHint('');
   const st=L&&L.site, a=S.alert;
@@ -501,8 +507,8 @@ function finish(L){
     if(s.t==='T3')clues.push(['罠（模倣）','パターンも揺らぎも本物そっくり。'+(s.cfg.holder==='lie'?'持ち手も寝そべっている。':'持ち手は立っている。')+'見抜く材料は、近くの'+(s.cfg.warm<.5?'冷えかけた':'温かい')+'トラックと、森へ消える何本もの痕跡'+(s.cfg.edge?'、森の縁の兵':'')])}
   const r=$('#res');r.style.display='block';
   r.innerHTML=`<div class="big" style="color:${col}">${grade}</div><p>${note}</p>
-  <table><tr><td>上空にいた時間</td><td>${mmss(S.t)}</td></tr><tr><td>警戒度（地上へ）</td><td>${a.toFixed(1)} / ${ALERT_MAX}</td></tr>
-  <tr><td>観測した光</td><td>${S.observed.size}個</td></tr><tr><td>サーマルを見た時間</td><td>${Math.round(S.thermalSec)}秒</td></tr><tr><td>難易度</td><td>${DIFF[S.scn.diff]}</td></tr></table>
+  <table><tr><td>上空にいた時間</td><td>${bar(S.t/90,'#5cc8ff')}</td></tr><tr><td>警戒度（地上へ）</td><td>${bar(a/ALERT_MAX,a>=3.5?'#ff5d4f':'#f0b94a')}</td></tr>
+  <tr><td>サーマルを見た時間</td><td>${bar(S.thermalSec/40,'#5cc8ff')}</td></tr><tr><td>難易度</td><td>${DIFF[S.scn.diff]}</td></tr></table>
   <div class="row"><button class="b on" id="vT" style="flex:1">サーマル全体</button><button class="b" id="vN" style="flex:1">夜の地図</button></div>
   <p style="font-size:11px;color:var(--dim)">サーマル全体では樹冠を半透明にし、森に潜んでいた兵を<b style="color:var(--rd)">赤丸</b>で表示。</p>
   <b>各信号の真相と見抜く材料</b><table>${clues.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td></tr>`).join('')}</table>
