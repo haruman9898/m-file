@@ -77,7 +77,7 @@ function newGame(seed){
   const R=rng(seed),a=R()*Math.PI*2,d=46+R()*16;
   const G={R,t:0,over:false,fail:null,paused:false,kills:0,dmg:0,missed:0,lost:0,tracers:[],clusters:[],nextSpawn:3,sTake:false,
     surv:{x:Math.cos(a)*d,y:Math.sin(a)*d,treated:false,prog:0,aboard:false,moving:false,carry:0},
-    mem:ROLES.map((r,i)=>({...r,i,x:[-15,15,-9,9][i],y:[7,7,16,16][i],hp:2,down:false,dead:false,deadT:0,task:null,rev:null,home:{x:[-15,15,-9,9][i],y:[7,7,16,16][i]}}))};
+    mem:ROLES.map((r,i)=>({...r,i,x:[-24,24,-13,13][i],y:[9,9,24,24][i],hp:2,down:false,dead:false,deadT:0,task:null,rev:null,home:{x:[-24,24,-13,13][i],y:[9,9,24,24][i]}}))};
   return G;
 }
 const alive=m=>!m.dead&&!m.down;
@@ -213,20 +213,20 @@ function start(){S.seed=(Math.random()*1e9)|0;S.G=newGame(S.seed);S.phase='play'
 function takeoff(){const G=S.G;if(G&&!G.over){G.over=true;G.sTake=true}}
 
 /* ================= 入力 ================= */
-function pickTarget(x,y){const G=S.G;let best=null,bd=34;
-  const test=(o,tp)=>{const p=P(o.x,o.y),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=tp}};
+function pickTarget(x,y,noHeli){const G=S.G;let best=null,bd=34;
+  const test=(o,tp,rad)=>{const p=P(o.x,o.y),d=Math.hypot(p.x-x,p.y-y);if(d<Math.min(bd,rad||34)){bd=d;best=tp;best.d=d}};
   for(const c of G.clusters)test(c,{k:'fire',c});
   if(!G.surv.aboard)test(G.surv,{k:'surv'});
-  test(H,{k:'repair'});
   for(const m of G.mem)if(m.down&&!m.dead)test(m,{k:'revive',m});
+  if(!noHeli)test(H,{k:'repair'},16);
   return best}
-function pickTargetNear(x,y,bd){const t=pickTarget(x,y);if(!t)return null;const o=t.k==='fire'?t.c:t.k==='surv'?S.G.surv:t.k==='repair'?H:t.m,p=P(o.x,o.y);return Math.hypot(p.x-x,p.y-y)<bd-4?t:null}
 function nearestFree(G,tp){const tg=tp.k==='fire'?tp.c:tp.k==='surv'?G.surv:tp.k==='repair'?H:tp.m;let b=null,bd=1e9;
   for(const m of G.mem){if(!alive(m)||m.task)continue;const d=dist(m,tg);if(d<bd){bd=d;b=m}}return b}
 cv.addEventListener('pointerdown',e=>{const G=S.G;if(!G||G.over||S.phase!=='play')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  // 隊員をタップ＝選択（最も近い隊員）
-  {let bm=null,bd=32;for(const m of G.mem){if(m.dead||m.down)continue;const p=P(m.x,m.y),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bm=m}}
-    if(bm&&!pickTargetNear(x,y,bd)){S.sel=S.sel===bm?null:bm;renderUI();return}}
+  // 隊員をタップ＝選択（最も近い隊員。敵・要救助者の方がはっきり近い場合は、そちらを優先）
+  {let bm=null,bd=36;for(const m of G.mem){if(m.dead||m.down)continue;const p=P(m.x,m.y),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bm=m}}
+    const o=pickTarget(x,y,true);
+    if(bm&&(!o||bd<=o.d+10)){S.sel=S.sel===bm?null:bm;renderUI();return}}
   const tp=pickTarget(x,y);if(!tp){S.sel=null;renderUI();return}
   let m=S.sel;if(m&&!alive(m))m=null;if(!m)m=nearestFree(G,tp);
   if(!m){toast('手が空いていない。隊員を選んで割り当て','w');renderUI();return}
