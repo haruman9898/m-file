@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>灯台飛行隊 地上フェーズ：タイムマネジメント モック</title>
-<meta name="claude:search" content="救出ヘリゲームの地上フェーズ最小モック。ヘリの音に引かれて敵が押し寄せる中、4人の隊員を作業（迎撃・処置・運搬・修理・救護）に割り振る、タイムマネジメント方式を試す。">
+<meta name="claude:search" content="救出ヘリゲームの地上フェーズ最小モック。ヘリの音に引かれて敵が押し寄せる中、4人の隊員を作業（迎撃・処置・運搬・救護）に割り振る、タイムマネジメント方式を試す。">
 <style>
 :root{--bg:#0a0f17;--pn:#121a27;--pn2:#1a2536;--tx:#dde7f3;--dim:#8497ae;--am:#f0b94a;--rd:#ff5d4f;--gn:#5fd38a;--cy:#5cc8ff;--ln:#26364d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -112,7 +112,6 @@ function step(dt){
       if(dist(m,sv)>3.5)moveTo(m,sv.x,sv.y,T.speed*dt);
       else if(!sv.treated){sv.prog+=m.med*dt;working=sv;if(sv.prog>=T.treatNeed){sv.treated=true;toast('処置完了。運搬できる','g')}}
       else carriers.push(m)}
-    else if(t.k==='repair'){if(dist(m,H)>7)moveTo(m,H.x+6,H.y+4,T.speed*dt);else{G.dmg=Math.max(0,G.dmg-T.repairRate*m.med*dt);working=H;if(G.dmg<=0)m.task=null}}
     else if(t.k==='revive'){const x=t.m;if(!x.down||x.dead){m.task=null;continue}
       if(dist(m,x)>3)moveTo(m,x.x,x.y,T.speed*dt);else{x.rev=(x.rev||0)+m.med*dt;working=x;if(x.rev>=T.reviveNeed){x.down=false;x.hp=1;x.rev=0;toast(x.nm+'が復帰','g');m.task=null}}}
     m.working=working?true:false;m.prog=working&&t.k==='fire'?working.prog/working.need:working&&t.k==='surv'?sv.prog/T.treatNeed:working&&t.k==='revive'?(working.rev||0)/T.reviveNeed:0;
@@ -161,7 +160,7 @@ function draw(t){
   // 隊員
   for(const m of G.mem){if(m.dead)continue;const p=P(m.x,m.y);
     if(S.sel===m){ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,15+Math.sin(t*5),0,7);ctx.stroke();ctx.setLineDash([])}
-    if(m.task&&alive(m)){const tg=m.task.k==='fire'?m.task.c:m.task.k==='surv'?G.surv:m.task.k==='repair'?H:m.task.m;if(tg){const q=P(tg.x,tg.y);ctx.strokeStyle=m.col+'55';ctx.setLineDash([3,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([])}}
+    if(m.task&&alive(m)){const tg=m.task.k==='fire'?m.task.c:m.task.k==='surv'?G.surv:m.task.m;if(tg){const q=P(tg.x,tg.y);ctx.strokeStyle=m.col+'55';ctx.setLineDash([3,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([])}}
     ctx.globalAlpha=m.down?.55:1;ctx.fillStyle=m.col;ctx.beginPath();ctx.arc(p.x,p.y,m.down?5:7,0,7);ctx.fill();ctx.globalAlpha=1;
     ctx.fillStyle='#000';ctx.font='bold 9px sans-serif';ctx.fillText(m.id,p.x-3,p.y+3);
     if(m.down){ring(p,13,m.deadT/T.reviveWin,'#ff5d4f',3);if(m.rev>0)ring(p,18,m.rev/T.reviveNeed,'#5fd38a',3)}
@@ -170,7 +169,7 @@ function draw(t){
 }
 
 /* ================= UI ================= */
-function jobText(m){if(m.dead)return'死亡';if(m.down)return'倒れている！';const t=m.task;if(!t)return'待機';if(t.k==='fire')return'迎撃へ';if(t.k==='surv')return S.G.surv.treated?'運搬':'処置';if(t.k==='repair')return'ヘリ修理';return'救護'}
+function jobText(m){if(m.dead)return'死亡';if(m.down)return'倒れている！';const t=m.task;if(!t)return'待機';if(t.k==='fire')return'迎撃へ';if(t.k==='surv')return S.G.surv.treated?'運搬':'処置';return'救護'}
 function renderUI(){
   const G=S.G;if(!G)return;
   $('#barb').style.width=clamp(G.t/(T.timer*1.5),0,1)*100+'%';$('#barb').className=G.t>T.timer?'over':'';
@@ -180,7 +179,7 @@ function renderUI(){
   $('#sv').textContent=G.surv.aboard?'搭乗済':G.surv.carry?'運搬中':G.surv.treated?'処置済':G.surv.prog>0?'処置中':'未処置';
   $('#bPause').textContent=G.paused?'▶':'⏸';
   $('#chips').innerHTML=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col}"><b>${m.nm}${m.tag?'<span style="color:var(--dim);font-weight:400"> '+m.tag+'</span>':''}</b><small>${jobText(m)}</small><i style="width:${(m.prog||0)*100}%"></i></button>`).join('');
-  $('#hint').textContent=S.sel?S.sel.nm+'を選択中：敵・要救助者・ヘリ・倒れた隊員をタップして割り当て':'隊員を選ぶか、対象を直接タップ（手の空いた最寄りの隊員が向かう）';
+  $('#hint').textContent=S.sel?S.sel.nm+'を選択中：敵・要救助者・倒れた隊員をタップして割り当て':'隊員を選ぶか、対象を直接タップ（手の空いた最寄りの隊員が向かう）';
 }
 function resultScreen(){
   const G=S.G;let grade,col,note;const sv=G.surv;
@@ -205,7 +204,7 @@ function title(){S.phase='title';S.G=null;$('#chips').innerHTML='';$('#hint').te
   <h2>隊員4人を、作業に割り振る</h2>
   <ul style="font-size:13px;padding-left:18px"><li><b>迎撃</b>：赤い敵をタップ。近づいて撃つ（<b style="color:#f4a6ff">ホーク</b>は射撃が速い）。敵の輪が一周するとヘリに届き、ヘリが撃たれ続ける。</li>
   <li><b>要救助者</b>：タップで向かう。まず処置（<b style="color:#7bdff2">ドク</b>・<b style="color:#b2f7a1">ミント</b>が速い）。処置後は、タップした隊員が<b>運ぶ</b>（人数が多いほど速い。運搬中は迎撃できない）。</li>
-  <li><b>修理</b>：ヘリをタップ。損傷が少しずつ回復する。</li><li><b>救護</b>：倒れた隊員をタップ。放置すると死亡する。</li></ul>
+  <li><b>救護</b>：倒れた隊員をタップ。放置すると死亡する。</li></ul>
   <h2>操作</h2><ul style="font-size:13px;padding-left:18px"><li>下の名前を選んでから対象をタップ。または対象を直接タップ（手の空いた最寄りの隊員が向かう）。</li><li>ポーズはいつでも可能。時間は流れ続ける。</li></ul>
   <div class="row"><button class="b gn" id="go" style="flex:1;min-height:52px;font-size:16px">開始</button></div></div></div>`;
   $('#go').onclick=start}
@@ -218,9 +217,8 @@ function pickTarget(x,y,noHeli){const G=S.G;let best=null,bd=34;
   for(const c of G.clusters)test(c,{k:'fire',c});
   if(!G.surv.aboard)test(G.surv,{k:'surv'});
   for(const m of G.mem)if(m.down&&!m.dead)test(m,{k:'revive',m});
-  if(!noHeli)test(H,{k:'repair'},16);
   return best}
-function nearestFree(G,tp){const tg=tp.k==='fire'?tp.c:tp.k==='surv'?G.surv:tp.k==='repair'?H:tp.m;let b=null,bd=1e9;
+function nearestFree(G,tp){const tg=tp.k==='fire'?tp.c:tp.k==='surv'?G.surv:tp.m;let b=null,bd=1e9;
   for(const m of G.mem){if(!alive(m)||m.task)continue;const d=dist(m,tg);if(d<bd){bd=d;b=m}}return b}
 cv.addEventListener('pointerdown',e=>{const G=S.G;if(!G||G.over||S.phase!=='play')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   // 隊員をタップ＝選択（最も近い隊員。敵・要救助者の方がはっきり近い場合は、そちらを優先）
