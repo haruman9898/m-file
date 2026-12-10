@@ -75,7 +75,7 @@ const TASKJ={fire:'迎撃',surv:'要救助者',repair:'修理',revive:'救護'};
 
 function newGame(seed){
   const R=rng(seed),a=R()*Math.PI*2,d=46+R()*16;
-  const G={R,t:0,over:false,fail:null,paused:false,kills:0,dmg:0,missed:0,lost:0,tracers:[],smokes:[],clusters:[],nextSpawn:3,sTake:false,
+  const G={R,t:0,over:false,fail:null,paused:false,kills:0,dmg:0,missed:0,lost:0,tracers:[],smokes:[],clusters:[],floats:[],fx:[],nextSpawn:3,sTake:false,
     surv:{x:Math.cos(a)*d,y:Math.sin(a)*d,treated:false,prog:0,aboard:false,moving:false,carry:0},
     mem:ROLES.map((r,i)=>({...r,i,x:[-24,24,-13,13][i],y:[9,9,24,24][i],hp:2,smoke:T.smokeN,down:false,dead:false,deadT:0,task:null,rev:null,home:{x:[-24,24,-13,13][i],y:[9,9,24,24][i]}}))};
   return G;
@@ -84,7 +84,11 @@ const alive=m=>!m.dead&&!m.down;
 function moveTo(o,tx,ty,sp){const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);if(d<.01)return 0;const s=Math.min(d,sp);o.x+=dx/d*s;o.y+=dy/d*s;return d-s}
 function spawnCluster(G){const R=G.R,a=R()*Math.PI*2,n=1+Math.floor(R()*(1+Math.min(2,G.t/25)));
   G.clusters.push({x:Math.cos(a)*T.spawnR,y:Math.sin(a)*T.spawnR,n,need:T.fireNeed*n,prog:0,reached:false,ang:a,sp:T.enemySp*(.9+R()*.2)})}
-function assign(m,task){if(!m||!alive(m))return false;m.task=task;return true}
+const fl=(G,x,y,txt,col)=>G.floats.push({x,y,txt,col:col||'#9fffc4',t:0});
+function assign(m,task){if(!m||!alive(m))return false;m.task=task;const G=S.G;
+  const tg=task.k==='fire'?task.c:task.k==='surv'?G.surv:task.m;
+  G.fx.push({m,tx:tg.x,ty:tg.y,t:0,col:m.col});m.flashT=performance.now();
+  fl(G,m.x,m.y-12,{fire:'迎撃へ',surv:G.surv.treated?'運搬へ':'処置へ',revive:'救護へ'}[task.k],m.col);return true}
 
 /* ================= スモーク ================= */
 const inSmoke=(G,o)=>G.smokes.some(s=>dist(s,o)<s.r*Math.min(1,s.t/.8+.3));
@@ -114,23 +118,24 @@ function step(dt){
     if(!t){if(dist(m,m.home)>1.5)moveTo(m,m.home.x,m.home.y,T.speed*dt);continue}
     if(t.k==='fire'){const c=t.c;if(!G.clusters.includes(c)){m.task=null;continue}
       if(dist(m,c)>T.fireR)moveTo(m,c.x,c.y,T.speed*dt);else{c.prog+=m.fire*dt;working=c;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});
-        if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n;toast('迎撃成功（'+m.nm+'）','g')}}}
+        if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n;toast('迎撃成功（'+m.nm+'）','g');fl(G,c.x,c.y-8,'撃退！','#9fffc4')}}}
     else if(t.k==='surv'){if(sv.aboard){m.task=null;continue}
       if(dist(m,sv)>3.5)moveTo(m,sv.x,sv.y,T.speed*dt);
-      else if(!sv.treated){sv.prog+=m.med*dt;working=sv;if(sv.prog>=T.treatNeed){sv.treated=true;toast('処置完了。運搬できる','g')}}
+      else if(!sv.treated){sv.prog+=m.med*dt;working=sv;if(sv.prog>=T.treatNeed){sv.treated=true;toast('処置完了。運搬できる','g');fl(G,sv.x,sv.y-14,'処置完了','#9fffc4')}}
       else carriers.push(m)}
     else if(t.k==='revive'){const x=t.m;if(!x.down||x.dead){m.task=null;continue}
-      if(dist(m,x)>3)moveTo(m,x.x,x.y,T.speed*dt);else{x.rev=(x.rev||0)+m.med*dt;working=x;if(x.rev>=T.reviveNeed){x.down=false;x.hp=1;x.rev=0;toast(x.nm+'が復帰','g');m.task=null}}}
+      if(dist(m,x)>3)moveTo(m,x.x,x.y,T.speed*dt);else{x.rev=(x.rev||0)+m.med*dt;working=x;if(x.rev>=T.reviveNeed){x.down=false;x.hp=1;x.rev=0;toast(x.nm+'が復帰','g');fl(G,x.x,x.y-12,'復帰','#9fffc4');m.task=null}}}
     m.working=working?true:false;m.prog=working&&t.k==='fire'?working.prog/working.need:working&&t.k==='surv'?sv.prog/T.treatNeed:working&&t.k==='revive'?(working.rev||0)/T.reviveNeed:0;
   }
   // 運搬
   sv.carry=carriers.length;
   if(carriers.length&&sv.treated&&!sv.aboard){
     const sp=[0,T.carry1,T.carry2,T.carry3,T.carry3][carriers.length]*dt;
-    if(moveTo(sv,0,0,sp)<5){sv.aboard=true;carriers.forEach(m=>m.task=null);toast('要救助者を機内へ','g')}
+    if(moveTo(sv,0,0,sp)<5){sv.aboard=true;carriers.forEach(m=>m.task=null);toast('要救助者を機内へ','g');fl(G,0,-14,'収容完了！','#9fffc4')}
     carriers.forEach((m,i)=>{m.x=sv.x+(i-(carriers.length-1)/2)*4;m.y=sv.y+3;m.prog=0})
   }
   // 運搬中の隊員は迎撃できない（タスクが surv のため）
+  G.fx.forEach(f=>f.t+=dt);G.fx=G.fx.filter(f=>f.t<.8);G.floats.forEach(f=>f.t+=dt);G.floats=G.floats.filter(f=>f.t<1.5);
   G.smokes.forEach(s=>s.t+=dt);G.smokes=G.smokes.filter(s=>s.t<s.life);
   G.tracers=G.tracers.filter(t=>(t.l-=dt)>0);
   // 新たな敵
@@ -179,11 +184,15 @@ function draw(t){
     ctx.fillStyle='#000';ctx.font='bold 9px sans-serif';ctx.fillText(m.id,p.x-3,p.y+3);
     if(m.down){ring(p,13,m.deadT/T.reviveWin,'#ff5d4f',3);if(m.rev>0)ring(p,18,m.rev/T.reviveNeed,'#5fd38a',3)}
     ctx.fillStyle='#0008';ctx.fillRect(p.x-7,p.y+9,14,3);ctx.fillStyle=m.hp>=2?'#5fd38a':m.hp===1?'#f0b94a':'#555';ctx.fillRect(p.x-7,p.y+9,Math.max(0,m.hp)*7,3)}
+  for(const f of G.fx){const a=P(f.m.x,f.m.y),b=P(f.tx,f.ty),k=1-f.t/.8;ctx.strokeStyle=f.col;ctx.globalAlpha=k;ctx.lineWidth=2+3*k;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,10+(1-k)*26,0,7);ctx.stroke();ctx.globalAlpha=1}
+  for(const f of G.floats){const p=P(f.x,f.y),k=f.t/1.5;ctx.globalAlpha=1-k*k;ctx.font='bold 13px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(f.txt,p.x-f.txt.length*6.5,p.y-k*22);ctx.fillStyle=f.col;ctx.fillText(f.txt,p.x-f.txt.length*6.5,p.y-k*22);ctx.globalAlpha=1}
   if(G.paused){ctx.fillStyle='rgba(240,185,74,.9)';ctx.font='bold 13px sans-serif';ctx.fillText('⏸ 停止中',10,Hh-66)}
 }
 
 /* ================= UI ================= */
 function jobText(m){if(m.dead)return'死亡';if(m.down)return'倒れている！';const t=m.task;if(!t)return'待機';if(t.k==='fire')return'迎撃へ';if(t.k==='surv')return S.G.surv.treated?'運搬':'処置';return'救護'}
+function flashStyle(m){const f=m.flashT?clamp(1-(performance.now()-m.flashT)/650,0,1):0;return f>0?`box-shadow:0 0 ${Math.round(f*16)}px rgba(95,211,138,${f});border-top-color:rgba(95,211,138,${.3+f*.7});border-right-color:rgba(95,211,138,${.3+f*.7});border-bottom-color:rgba(95,211,138,${.3+f*.7});background:rgba(40,90,62,${f*.6+.3})`:''}
 function renderUI(){
   const G=S.G;if(!G)return;
   $('#barb').style.width=clamp(G.t/(T.timer*1.5),0,1)*100+'%';$('#barb').className=G.t>T.timer?'over':'';
@@ -192,7 +201,7 @@ function renderUI(){
   [...hp.children].forEach((s,i)=>s.classList.toggle('on',i<5-Math.floor(G.dmg/20.01)));hp.classList.toggle('hot',G.dmg>=50);
   $('#sv').textContent=G.surv.aboard?'搭乗済':G.surv.carry?'運搬中':G.surv.treated?'処置済':G.surv.prog>0?'処置中':'未処置';
   $('#bPause').textContent=G.paused?'▶':'⏸';
-  $('#chips').innerHTML=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col}"><b>${m.nm}${m.tag?'<span style="color:var(--dim);font-weight:400"> '+m.tag+'</span>':''}</b><small>${jobText(m)} ・煙 ${'●'.repeat(m.smoke)+'○'.repeat(T.smokeN-m.smoke)}</small><i style="width:${(m.prog||0)*100}%"></i></button>`).join('');
+  $('#chips').innerHTML=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col};${flashStyle(m)}"><b>${m.nm}${m.tag?'<span style="color:var(--dim);font-weight:400"> '+m.tag+'</span>':''}</b><small>${jobText(m)} ・煙 ${'●'.repeat(m.smoke)+'○'.repeat(T.smokeN-m.smoke)}</small><i style="width:${(m.prog||0)*100}%"></i></button>`).join('');
   {const b=$('#bSmoke'),m=S.sel;if(m&&alive(m)&&m.smoke>0){b.style.display='block';b.textContent=S.aim?'投擲をやめる':m.nm+'：スモークを投げる（残'+m.smoke+'）';b.style.background=S.aim?'#5a3a1f':'#33475f'}else{b.style.display='none';if(!m||m.smoke<=0)S.aim=false}}
   $('#hint').textContent=S.aim?'スモークを投げる場所をタップ（範囲の円の中。遠くは最大距離まで）':S.sel?S.sel.nm+'を選択中：敵・要救助者・倒れた隊員をタップして割り当て':'隊員を選ぶか、対象を直接タップ（手の空いた最寄りの隊員が向かう）';
 }
@@ -254,7 +263,7 @@ $('#bTake').onclick=takeoff;
 
 let last=performance.now(),lastUI=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const G=S.G;
-  if(G&&S.phase==='play'){step(dt);if(now-lastUI>150){lastUI=now;renderUI()}
+  if(G&&S.phase==='play'){step(dt);if(now-lastUI>70){lastUI=now;renderUI()}
     if(G.over){S.phase='result';renderUI();setTimeout(resultScreen,G.sTake?150:700)}}
   draw(now/1000);requestAnimationFrame(frame)}
 window.MOCK={S,T,throwSmoke,newGame,step,assign,alive,H,pickTarget};
