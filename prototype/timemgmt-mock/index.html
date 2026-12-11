@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
   <button class="hb" id="bRecall">全員戻れ</button>
   <button class="hb go" id="bTake">離陸</button>
  </div>
- <div id="cvw"><canvas id="cv"></canvas><div id="log"></div><div id="hint"></div><div id="chips"></div><div id="set" style="display:none;position:absolute;left:8px;top:8px;z-index:6;background:rgba(14,22,34,.96);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:12px;width:250px;max-height:calc(100% - 100px);overflow:auto"><b>調整</b><label style="display:block;margin-top:8px">ヘリの視認距離 <span id="vH"></span>m<input id="sH" type="range" min="30" max="100" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">隊員の視認距離＝攻撃距離 <span id="vM"></span>m<input id="sM" type="range" min="15" max="70" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">味方命中率（停止中） <span id="vA"></span><input id="sA" type="range" min="0.3" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">味方命中率（移動中） <span id="vB"></span><input id="sB" type="range" min="0.1" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">敵の命中率 <span id="vC"></span><input id="sC" type="range" min="0.05" max="0.9" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">スモーク越しの命中率倍率 <span id="vD"></span><input id="sD" type="range" min="0.1" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px"><input id="cN" type="checkbox"> 夜の作戦（暗視なしは命中×0.6）</label><div id="eqs" style="margin-top:8px"></div><label style="display:block;margin-top:8px">敵の速度 <span id="vS"></span><input id="sS" type="range" min="2" max="7" step="0.1" style="width:100%"></label></div><button class="b" id="bSmoke" style="display:none;position:absolute;right:8px;bottom:80px;z-index:5;background:#33475f;border-color:#cfe3f5">スモーク</button></div>
+ <div id="cvw"><canvas id="cv"></canvas><div id="log"></div><div id="hint"></div><div id="chips"></div><div id="set" style="display:none;position:absolute;left:8px;top:8px;z-index:6;background:rgba(14,22,34,.96);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:12px;width:250px;max-height:calc(100% - 100px);overflow:auto"><b>調整</b><label style="display:block;margin-top:8px">ヘリの視認距離 <span id="vH"></span>m<input id="sH" type="range" min="30" max="100" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">隊員の視認距離＝攻撃距離 <span id="vM"></span>m<input id="sM" type="range" min="15" max="70" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">味方命中率（停止中） <span id="vA"></span><input id="sA" type="range" min="0.3" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">味方命中率（移動中） <span id="vB"></span><input id="sB" type="range" min="0.1" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">敵の命中率 <span id="vC"></span><input id="sC" type="range" min="0.05" max="0.9" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">スモーク越しの命中率倍率 <span id="vD"></span><input id="sD" type="range" min="0.1" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px"><input id="cN" type="checkbox"> 夜の作戦（暗視なしは命中×0.6）</label><div id="eqs" style="margin-top:8px"></div><label style="display:block;margin-top:8px">敵の出現頻度 <span id="vF"></span>倍<input id="sF" type="range" min="0.5" max="4" step="0.1" style="width:100%"></label><label style="display:block;margin-top:8px">敵の速度 <span id="vS"></span><input id="sS" type="range" min="2" max="7" step="0.1" style="width:100%"></label></div><button class="b" id="bSmoke" style="display:none;position:absolute;right:8px;bottom:80px;z-index:5;background:#33475f;border-color:#cfe3f5">スモーク</button></div>
  <div id="scr"></div>
 </div>
 <div class="rot">横向きでのプレイを想定しています</div>
@@ -65,7 +65,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const T={timer:60,speed:3.8,carry1:1.4,carry2:2.2,carry3:3.0,treatNeed:5,fireNeed:1.8,reviveNeed:4,reviveWin:26,repairRate:1.3,
-  enemySp:3.9,spawnR:108,visH:75,visM:40,hitR:30,accStop:.9,accMove:.6,eAcc:.4,eAccMove:.25,smokeAcc:.4,nightMul:.6,shots:4,eShots:1,eDmg:.07,heliHit:2.25,viewFar:118,reachR:30,heliDps:.9,memHurt:.028,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
+  enemySp:3.9,spawnR:108,visH:75,visM:40,hitR:30,accStop:.9,accMove:.6,eAcc:.4,eAccMove:.25,smokeAcc:.4,nightMul:.6,shots:4,eShots:1,eDmg:.07,heliHit:2.25,viewFar:85,spawnMul:3,reachR:30,heliDps:.9,memHurt:.028,spawn0:5.4,spawnMin:3.6,over:.6,view:50,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
 const H={x:0,y:0};
 let forestCv=null,forestKey='',fogCv=null;
 let S={phase:'title',G:null,sel:null,seed:1};
@@ -88,7 +88,8 @@ function newGame(seed){
 const alive=m=>!m.dead&&!m.down;
 function moveTo(o,tx,ty,sp){const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);if(d<.01)return 0;const s=Math.min(d,sp);o.x+=dx/d*s;o.y+=dy/d*s;return d-s}
 function spawnCluster(G){const R=G.R,a=R()*Math.PI*2,n=1+Math.floor(R()*(1+Math.min(2,G.t/25)));
-  G.clusters.push({x:Math.cos(a)*T.spawnR,y:Math.sin(a)*T.spawnR,n,need:T.fireNeed*n,prog:0,reached:false,ang:a,type:R()<.5?'heli':'squad',tm:null,sp:T.enemySp*(.9+R()*.2)})}
+  const sx=Math.cos(a)*T.spawnR*1.4,sy=Math.sin(a)*T.spawnR*.75,dd=Math.hypot(sx,sy);
+  G.clusters.push({x:sx,y:sy,n,need:T.fireNeed*n,prog:0,reached:false,ang:a,type:R()<.5?'heli':'squad',tm:null,sp:T.enemySp*(.9+R()*.2)*Math.pow(dd/T.spawnR,.6)})}
 const fl=(G,x,y,txt,col)=>G.floats.push({x,y,txt,col:col||'#9fffc4',t:0});
 function assign(m,task){if(!m||!alive(m))return false;m.task=task;const G=S.G;
   const tg=task.k==='fire'?task.c:task.k==='surv'?G.surv:task.k==='move'?task:task.m;
@@ -167,13 +168,13 @@ function step(dt){
   G.smokes.forEach(s=>s.t+=dt);G.smokes=G.smokes.filter(s=>s.t<s.life);
   G.tracers=G.tracers.filter(t=>(t.l-=dt)>0);
   // 新たな敵
-  G.nextSpawn-=dt;if(G.nextSpawn<=0){const gap=(T.spawn0*(.6+G.R()*.8))*Math.max(.45,1-G.t*.008)*(G.t>T.timer?T.over:1);G.nextSpawn=Math.max(T.spawnMin*.7,gap);spawnCluster(G);if(G.t>40&&G.R()<.3)spawnCluster(G)}
+  G.nextSpawn-=dt;if(G.nextSpawn<=0){const gap=(T.spawn0*(.6+G.R()*.8))*Math.max(.45,1-G.t*.008)*(G.t>T.timer?T.over:1)/T.spawnMul;G.nextSpawn=Math.max(T.spawnMin*.7/T.spawnMul,gap);spawnCluster(G);if(G.t>40&&G.R()<.3)spawnCluster(G)}
 }
 
 /* ================= 描画 ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');let W=0,Hh=0,DPR=1,V={sc:1,cx:0,cy:0};
 const viewR=()=>S.zoom?T.viewFar:T.view;
-function resize(){const r=$('#cvw').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2.5);W=r.width;Hh=r.height;cv.width=W*DPR;cv.height=Hh*DPR;V={sc:Math.min(W,Hh-84)/2/viewR(),cx:W/2,cy:(Hh-84)/2+2}}
+function resize(){const r=$('#cvw').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2.5);W=r.width;Hh=r.height;cv.width=W*DPR;cv.height=Hh*DPR;V={sc:(Hh-84)/2/viewR(),cx:W/2,cy:(Hh-84)/2+2}}
 addEventListener('resize',resize);
 const P=(x,y)=>({x:V.cx+x*V.sc,y:V.cy+y*V.sc});
 function ring(p,r,f,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.arc(p.x,p.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(f,0,1));ctx.stroke()}
@@ -319,10 +320,10 @@ $('#chips').addEventListener('pointerdown',e=>{e.preventDefault();const b=e.targ
 $('#bSmoke').onclick=()=>{if(S.sel&&alive(S.sel)&&S.sel.smoke>0){S.aim=!S.aim;renderUI()}};
 $('#bPause').onclick=()=>{const G=S.G;if(!G||G.over)return;G.paused=!G.paused;renderUI()};
 $('#bTake').onclick=takeoff;
-(function(){try{const o=JSON.parse(localStorage.getItem('tm_set')||'{}');for(const k of ['visH','visM','enemySp','accStop','accMove','eAcc','smokeAcc'])if(typeof o[k]==='number')T[k]=o[k]}catch(e){}
- const defs=[['sH','vH','visH'],['sM','vM','visM'],['sS','vS','enemySp'],['sA','vA','accStop'],['sB','vB','accMove'],['sC','vC','eAcc'],['sD','vD','smokeAcc']];
+(function(){try{const o=JSON.parse(localStorage.getItem('tm_set')||'{}');for(const k of ['visH','visM','enemySp','spawnMul','accStop','accMove','eAcc','smokeAcc'])if(typeof o[k]==='number')T[k]=o[k]}catch(e){}
+ const defs=[['sH','vH','visH'],['sM','vM','visM'],['sS','vS','enemySp'],['sF','vF','spawnMul'],['sA','vA','accStop'],['sB','vB','accMove'],['sC','vC','eAcc'],['sD','vD','smokeAcc']];
  const sync=()=>defs.forEach(([i,v,k])=>{$('#'+i).value=T[k];$('#'+v).textContent=T[k]});sync();
- defs.forEach(([i,v,k])=>$('#'+i).oninput=e=>{T[k]=+e.target.value;$('#'+v).textContent=T[k];try{localStorage.setItem('tm_set',JSON.stringify({visH:T.visH,visM:T.visM,enemySp:T.enemySp,accStop:T.accStop,accMove:T.accMove,eAcc:T.eAcc,smokeAcc:T.smokeAcc}))}catch(_){}});
+ defs.forEach(([i,v,k])=>$('#'+i).oninput=e=>{T[k]=+e.target.value;$('#'+v).textContent=T[k];try{localStorage.setItem('tm_set',JSON.stringify({visH:T.visH,visM:T.visM,enemySp:T.enemySp,spawnMul:T.spawnMul,accStop:T.accStop,accMove:T.accMove,eAcc:T.eAcc,smokeAcc:T.smokeAcc}))}catch(_){}});
 
  $('#cN').onchange=e=>{T.night=e.target.checked};
  window.buildEq=()=>{const G=S.G;$('#eqs').innerHTML=G?'<b>装備</b>'+G.mem.map((m,i)=>`<div style="margin-top:4px">${m.nm} <select data-i="${i}" style="background:#0e1622;color:#e6edf5;border:1px solid #2a3a50;border-radius:5px;font-size:12px">${Object.entries(EQUIP).map(([k,e])=>`<option value="${k}" ${m.eq===k?'selected':''}>${e.nm}</option>`).join('')}</select></div>`).join(''):''};
