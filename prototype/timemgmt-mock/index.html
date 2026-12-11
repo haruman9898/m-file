@@ -50,6 +50,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
   <div class="lbl">機体<div class="pips" id="hp"></div></div>
   <div class="lbl">要救助者<div id="sv" style="font-size:12px;color:var(--tx)">未処置</div></div>
   <button class="hb" id="bPause">⏸</button>
+  <button class="hb" id="bRecall">全員戻れ</button>
   <button class="hb go" id="bTake">離陸</button>
  </div>
  <div id="cvw"><canvas id="cv"></canvas><div id="log"></div><div id="hint"></div><div id="chips"></div><button class="b" id="bSmoke" style="display:none;position:absolute;right:8px;bottom:80px;z-index:5;background:#33475f;border-color:#cfe3f5">スモーク</button></div>
@@ -62,7 +63,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const T={timer:60,speed:3.8,carry1:1.4,carry2:2.2,carry3:3.0,treatNeed:5,fireNeed:1.8,reviveNeed:4,reviveWin:26,repairRate:1.3,
-  enemySp:2.6,spawnR:68,reachR:30,heliDps:.9,memHurt:.028,fireR:22,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,smokeSlow:.4,smokeCut:.22};
+  enemySp:2.6,spawnR:68,reachR:30,heliDps:.9,memHurt:.028,fireR:22,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
 const H={x:0,y:0};
 let S={phase:'title',G:null,sel:null,seed:1};
 const toast=(t,c)=>{const d=document.createElement('div');d.className=c||'';d.textContent=t;$('#log').appendChild(d);setTimeout(()=>d.remove(),6200)};
@@ -116,6 +117,7 @@ function step(dt){
   const carriers=[];
   for(const m of G.mem){if(!alive(m))continue;const t=m.task;let working=null;
     if(!t){if(dist(m,m.home)>1.5)moveTo(m,m.home.x,m.home.y,T.speed*dt);continue}
+    if(t.k==='recall'){if(dist(m,H)<=T.boardR-6)m.task=null;else moveTo(m,m.home.x,m.home.y,T.speed*dt);continue}
     if(t.k==='fire'){const c=t.c;if(!G.clusters.includes(c)){m.task=null;continue}
       if(dist(m,c)>T.fireR)moveTo(m,c.x,c.y,T.speed*dt);else{c.prog+=m.fire*dt;working=c;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});
         if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n;}}}
@@ -152,6 +154,7 @@ function draw(t){
   const G=S.G;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#070d14';ctx.fillRect(0,0,W,Hh);if(!G)return;
   const c0=P(0,0);ctx.strokeStyle='#1c2a3a';ctx.lineWidth=1;for(const r of [T.reachR,60,T.view]){ctx.beginPath();ctx.arc(c0.x,c0.y,r*V.sc,0,7);ctx.stroke()}
   // 到達圏（敵がここに入るとヘリが撃たれる）
+  ctx.save();ctx.strokeStyle='rgba(95,211,138,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c0.x,c0.y,T.boardR*V.sc,0,7);ctx.stroke();ctx.fillStyle='rgba(95,211,138,.06)';ctx.fill();ctx.fillStyle='rgba(95,211,138,.95)';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('収容圏',c0.x,c0.y-T.boardR*V.sc-5);ctx.restore();
   ctx.strokeStyle='#ff5d4f55';ctx.setLineDash([4,5]);ctx.beginPath();ctx.arc(c0.x,c0.y,T.reachR*V.sc,0,7);ctx.stroke();ctx.setLineDash([]);
   // 要救助者
   const sv=G.surv,sp=P(sv.x,sv.y);
@@ -194,7 +197,7 @@ function draw(t){
 /* ================= UI ================= */
 function face(m){const k={L:{hair:'#3a2a1c',hat:'#4d5a3a',skin:'#e8b88f',extra:'<rect x="14" y="22" width="36" height="5" fill="#2b3320"/>'},D:{hair:'#1c1c1c',hat:'#e8eef2',skin:'#d9a37a',extra:'<rect x="29" y="8" width="6" height="14" fill="#d33"/><rect x="25" y="12" width="14" height="6" fill="#d33"/>'},M:{hair:'#b4482b',hat:'#e8eef2',skin:'#f1c6a2',extra:'<rect x="29" y="8" width="6" height="14" fill="#d33"/><rect x="25" y="12" width="14" height="6" fill="#d33"/><path d="M12 36 q-4 18 6 22 l2 -20z M52 36 q4 18 -6 22 l-2 -20z" fill="#b4482b"/>'},H:{hair:'#222',hat:'#3b3f4a',skin:'#c68a62',extra:'<rect x="14" y="30" width="36" height="5" fill="#111" opacity=".85"/><path d="M20 46 q12 12 24 0 v4 q-12 12 -24 0z" fill="#222"/>'}}[m.id];
 const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${m.col}"/><path d="M6 64 q4-16 26-16 q22 0 26 16z" fill="#2a3340"/><rect x="26" y="40" width="12" height="10" fill="${k.skin}"/><ellipse cx="32" cy="32" rx="15" ry="17" fill="${k.skin}"/><path d="M15 28 q0-20 17-20 q17 0 17 20 z" fill="${k.hat}"/>${k.extra}<circle cx="26" cy="35" r="2" fill="#222"/><circle cx="38" cy="35" r="2" fill="#222"/><path d="M27 44 q5 3 10 0" stroke="#7a3d2b" stroke-width="2" fill="none"/></svg>`;return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg)}
-function jobText(m){if(m.dead)return'死亡';if(m.down)return'倒れている！';const t=m.task;if(!t)return'待機';if(t.k==='fire')return'迎撃へ';if(t.k==='surv')return S.G.surv.treated?'運搬':'処置';return'救護'}
+function jobText(m){if(m.dead)return'死亡';if(m.down)return'倒れている！';const t=m.task;if(!t)return'待機';if(t.k==='recall')return'帰還中';if(t.k==='fire')return'迎撃へ';if(t.k==='surv')return S.G.surv.treated?'運搬':'処置';return'救護'}
 function flashStyle(m){const f=m.flashT?clamp(1-(performance.now()-m.flashT)/650,0,1):0;return f>0?`box-shadow:0 0 ${Math.round(f*16)}px rgba(95,211,138,${f});border-top-color:rgba(95,211,138,${.3+f*.7});border-right-color:rgba(95,211,138,${.3+f*.7});border-bottom-color:rgba(95,211,138,${.3+f*.7});background:rgba(40,90,62,${f*.6+.3})`:''}
 function renderUI(){
   const G=S.G;if(!G)return;
@@ -210,10 +213,10 @@ function renderUI(){
 }
 function resultScreen(){
   const G=S.G;let grade,col,note;const sv=G.surv;
-  const left=G.mem.filter(m=>!m.dead&&dist(m,H)>16).length;
+  const left=G.mem.filter(m=>!m.dead&&(m.down||dist(m,H)>T.boardR)).length;
   if(G.fail==='heli'){grade='失敗';col='var(--rd)';note='ヘリが壊れて離陸できなかった。'}
   else if(!sv.aboard){grade='中止';col='var(--am)';note='要救助者を置いて離陸した。'}
-  else if(G.lost||left){grade='部分成功';col='var(--am)';note='要救助者は救出。'+(G.lost?'隊員を失った。':'')+(left?'置き去りの隊員がいる。':'')}
+  else if(G.lost||left){grade='部分成功';col='var(--am)';note='要救助者は救出。'+(G.lost?'隊員を失った。':'')+(left?'収容圏の外に隊員を置いてきた。':'')}
   else{grade='完全成功';col='var(--gn)';note='全員を連れて離陸した。'}
   const bar=(f,c)=>`<div style="height:9px;background:#26364d;border-radius:5px;overflow:hidden;width:160px"><div style="height:100%;width:${clamp(f,0,1)*100}%;background:${c}"></div></div>`;
   $('#scr').innerHTML=`<div class="scr"><div class="in"><div class="big" style="color:${col}">${grade}</div><p>${note}</p>
@@ -264,6 +267,7 @@ $('#chips').addEventListener('pointerdown',e=>{e.preventDefault();const b=e.targ
 $('#bSmoke').onclick=()=>{if(S.sel&&alive(S.sel)&&S.sel.smoke>0){S.aim=!S.aim;renderUI()}};
 $('#bPause').onclick=()=>{const G=S.G;if(!G||G.over)return;G.paused=!G.paused;renderUI()};
 $('#bTake').onclick=takeoff;
+$('#bRecall').onclick=()=>{const G=S.G;if(!G||G.over)return;S.aim=false;S.sel=null;for(const m of G.mem){if(!alive(m))continue;if(m.task&&m.task.k==='surv'&&G.surv.treated&&G.surv.carry)continue;m.task={k:'recall'};m.flashT=performance.now()}fl(G,0,-16,'全員戻れ','#9fffc4');renderUI()};
 
 let last=performance.now(),lastUI=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const G=S.G;
