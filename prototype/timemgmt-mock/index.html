@@ -15,11 +15,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 #app{display:flex;flex-direction:column;height:100dvh;position:relative}
 #hud{position:absolute;left:0;right:0;top:0;z-index:7;display:flex;align-items:center;gap:8px;padding:3px 8px;background:linear-gradient(rgba(14,21,32,.92),rgba(14,21,32,.55));min-height:34px}
 #hud .lbl:first-child{flex:1}
-#bar{width:100%;height:14px;background:#26364d;border-radius:7px;position:relative;overflow:hidden}
-#bar b{position:absolute;left:0;top:0;bottom:0;background:var(--cy);border-radius:7px}
+#bar{width:100%;height:5px;background:#26364d;border-radius:3px;position:relative;overflow:hidden}
+#bar b{position:absolute;left:0;top:0;bottom:0;background:var(--cy);border-radius:3px}
 #bar b.over{background:var(--rd)}
 #bar u{position:absolute;top:0;bottom:0;width:2px;background:#0008}
-.lbl{font-size:10px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+.lbl{font-size:9px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
 .pips{display:flex;gap:2px}.pips s{display:block;width:13px;height:10px;border-radius:2px;background:#26364d}.pips s.on{background:var(--am)}.pips.hot s.on{background:var(--rd)}
 .hb{height:30px;min-width:32px;padding:0 8px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);border-radius:8px;font-size:13px;font-family:inherit}
 .hb.go{background:#1f5a3a;border-color:var(--gn);color:#fff}
@@ -50,7 +50,6 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 <div id="app">
  <div id="hud">
   <div class="lbl">経過<div id="bar"><b id="barb"></b><u></u></div></div>
-  <div class="lbl">機体<div class="pips" id="hp"></div></div>
   <div class="lbl">要救助者<div id="sv" style="font-size:12px;color:var(--tx)">未処置</div></div>
   <button class="hb" id="bPause">⏸</button>
   <button class="hb" id="bFs">⛶</button>
@@ -221,6 +220,7 @@ function draw(t){
   const hc=G.dmg>=60?'#ff5d4f':G.dmg>=30?'#f0b94a':'#5cc8ff';
   ctx.fillStyle='#2b3b52';ctx.beginPath();ctx.arc(c0.x,c0.y,10,0,7);ctx.fill();ctx.strokeStyle=hc;ctx.lineWidth=2+G.dmg/22;ctx.beginPath();ctx.arc(c0.x,c0.y,10,0,7);ctx.stroke();
   ctx.fillStyle=hc;ctx.font='bold 11px sans-serif';ctx.fillText('H',c0.x-4,c0.y+4);
+  {const bw=26,bx=c0.x-bw/2,by=c0.y+15,f=clamp(1-G.dmg/100,0,1);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx-1,by-1,bw+2,5);ctx.fillStyle='#ff4a3d';ctx.fillRect(bx,by,bw*f,3)}
   // 敵クラスタ
   for(const c of G.clusters){if((c.seenA||0)<.03)continue;ctx.globalAlpha=c.seenA;const p=P(c.x,c.y),eta=c.reached?0:(dist(c,H)-T.reachR)/c.sp,f=c.reached?1:clamp(1-eta/ (T.spawnR-T.reachR)*c.sp,0,1);
     if(c.type==='squad'&&c.tm){const q=P(c.tm.x,c.tm.y);ctx.strokeStyle=c.tm.col+'aa';ctx.lineWidth=1.5;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([])}
@@ -259,8 +259,6 @@ function renderUI(){
   const G=S.G;if(!G)return;
   $('#barb').style.width=clamp(G.t/(T.timer*1.5),0,1)*100+'%';$('#barb').className=G.t>T.timer?'over':'';
   $('#bar').querySelector('u').style.left=(100/1.5)+'%';
-  const hp=$('#hp');if(!hp.children.length)for(let i=0;i<5;i++)hp.appendChild(document.createElement('s'));
-  [...hp.children].forEach((s,i)=>s.classList.toggle('on',i<5-Math.floor(G.dmg/20.01)));hp.classList.toggle('hot',G.dmg>=50);
   $('#sv').textContent=G.surv.aboard?'搭乗済':G.surv.carry?'運搬中':G.surv.treated?'処置済':G.surv.prog>0?'処置中':'未処置';
   $('#bPause').textContent=G.paused?'▶':'⏸';
   const _h=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col};${S.sel===m?'':flashStyle(m)}"><img src="${face(m)}" alt=""><span class="tx"><b>${m.nm}</b><small>${jobText(m)}<br>煙 ${'●'.repeat(m.smoke)+'○'.repeat(T.smokeN-m.smoke)}</small></span></button>`).join('');if(_h!==S._chipH){S._chipH=_h;$('#chips').innerHTML=_h}
