@@ -50,6 +50,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
   <div class="lbl">機体<div class="pips" id="hp"></div></div>
   <div class="lbl">要救助者<div id="sv" style="font-size:12px;color:var(--tx)">未処置</div></div>
   <button class="hb" id="bPause">⏸</button>
+  <button class="hb" id="bZoom">広域</button>
   <button class="hb" id="bRecall">全員戻れ</button>
   <button class="hb go" id="bTake">離陸</button>
  </div>
@@ -63,7 +64,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const T={timer:60,speed:3.8,carry1:1.4,carry2:2.2,carry3:3.0,treatNeed:5,fireNeed:1.8,reviveNeed:4,reviveWin:26,repairRate:1.3,
-  enemySp:2.6,spawnR:68,reachR:30,heliDps:.9,memHurt:.028,fireR:22,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
+  enemySp:3.9,spawnR:108,visH:50,visM:26,viewFar:118,reachR:30,heliDps:.9,memHurt:.028,fireR:22,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
 const H={x:0,y:0};
 let S={phase:'title',G:null,sel:null,seed:1};
 const toast=(t,c)=>{const d=document.createElement('div');d.className=c||'';d.textContent=t;$('#log').appendChild(d);setTimeout(()=>d.remove(),6200)};
@@ -99,8 +100,10 @@ function throwSmoke(m,x,y){const G=S.G;if(!m||!alive(m)||m.smoke<=0)return false
   let dx=x-m.x,dy=y-m.y,d=Math.hypot(dx,dy);if(d>T.smokeRange){dx*=T.smokeRange/d;dy*=T.smokeRange/d}
   G.smokes.push({x:m.x+dx,y:m.y+dy,r:T.smokeR,t:0,life:T.smokeLife});m.smoke--;toast(m.nm+'：スモーク投擲','g');return true}
 /* ================= シミュレーション ================= */
+const isSeen=(G,c)=>c.reached||dist(c,H)<=T.visH||G.mem.some(m=>!m.dead&&dist(m,c)<=T.visM);
 function step(dt){
   const G=S.G;if(!G||G.over||G.paused)return;G.t+=dt;const sv=G.surv;
+  for(const c of G.clusters){const on=isSeen(G,c);c.seen=on||(c.seen&&dist(c,H)<=T.visH+4&&false);c.seenA=clamp((c.seenA||0)+(on?1:-1)*dt*4,0,1)}
   // 敵クラスタ
   for(const c of G.clusters){
     if(!c.reached){const d=dist(c,H);if(d>T.reachR)moveTo(c,0,0,c.sp*dt*(inSmoke(G,c)?T.smokeSlow:1));else{c.reached=true;G.missed++;toast('敵がヘリに到達！','r')}}
@@ -146,13 +149,28 @@ function step(dt){
 
 /* ================= 描画 ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');let W=0,Hh=0,DPR=1,V={sc:1,cx:0,cy:0};
-function resize(){const r=$('#cvw').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2.5);W=r.width;Hh=r.height;cv.width=W*DPR;cv.height=Hh*DPR;V={sc:Math.min(W,Hh-84)/2/T.view,cx:W/2,cy:(Hh-84)/2+2}}
+const viewR=()=>S.zoom?T.viewFar:T.view;
+function resize(){const r=$('#cvw').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2.5);W=r.width;Hh=r.height;cv.width=W*DPR;cv.height=Hh*DPR;V={sc:Math.min(W,Hh-84)/2/viewR(),cx:W/2,cy:(Hh-84)/2+2}}
 addEventListener('resize',resize);
 const P=(x,y)=>({x:V.cx+x*V.sc,y:V.cy+y*V.sc});
 function ring(p,r,f,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.arc(p.x,p.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(f,0,1));ctx.stroke()}
 function draw(t){
   const G=S.G;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#070d14';ctx.fillRect(0,0,W,Hh);if(!G)return;
-  const c0=P(0,0);ctx.strokeStyle='#1c2a3a';ctx.lineWidth=1;for(const r of [T.reachR,60,T.view]){ctx.beginPath();ctx.arc(c0.x,c0.y,r*V.sc,0,7);ctx.stroke()}
+  const c0=P(0,0);
+  // 視界（ヘリ＋隊員）。見える範囲だけ少し明るい
+  ctx.save();ctx.beginPath();ctx.moveTo(c0.x+T.visH*V.sc,c0.y);ctx.arc(c0.x,c0.y,T.visH*V.sc,0,7);
+  for(const m of G.mem){if(m.dead)continue;const q=P(m.x,m.y);ctx.moveTo(q.x+T.visM*V.sc,q.y);ctx.arc(q.x,q.y,T.visM*V.sc,0,7)}
+  ctx.fillStyle='rgba(110,160,210,.07)';ctx.fill();ctx.strokeStyle='rgba(110,160,210,.22)';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+  ctx.strokeStyle='#1c2a3a';ctx.lineWidth=1;for(const r of [T.reachR]){ctx.beginPath();ctx.arc(c0.x,c0.y,r*V.sc,0,7);ctx.stroke()}
+  // ソナーの輪：ヘリの音が外へ広がり、視界外の敵の方角だけ光る
+  {const per=2.2,ph=(t%per)/per,rr=T.visH*V.sc;
+   ctx.strokeStyle=`rgba(120,170,220,${.16*(1-ph)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(c0.x,c0.y,rr*ph+12,0,7);ctx.stroke();
+   const NB=90,bins=new Array(NB).fill(0);
+   for(const c of G.clusters){const a=(1-(c.seenA||0));if(a<=.02||c.reached)continue;const d=dist(c,H),prox=clamp(1-(d-T.visH)/(T.spawnR-T.visH),0,1),amp=a*(.3+.7*prox)*Math.sqrt(c.n),ang=Math.atan2(c.y,c.x),w=(.2+.05*c.n)*(1+(1-prox)*.5);
+     for(let i=0;i<NB;i++){const th=i/NB*Math.PI*2;let df=Math.abs(th-((ang%(Math.PI*2))+Math.PI*2)%(Math.PI*2));if(df>Math.PI)df=Math.PI*2-df;bins[i]+=amp*Math.exp(-df*df/(2*(w/2)*(w/2)))}}
+   const flash=Math.exp(-Math.pow((ph>.9?ph-1:ph)*per,2)*6);
+   for(let i=0;i<NB;i++){const b=Math.min(1,bins[i]);if(b<.04)continue;const th0=i/NB*Math.PI*2,th1=(i+1.3)/NB*Math.PI*2;
+     ctx.strokeStyle=`rgba(255,${Math.round(120-60*b)},${Math.round(95-50*b)},${Math.min(1,.25+b*.55+flash*.35*b)})`;ctx.lineWidth=2+b*7;ctx.lineCap='butt';ctx.beginPath();ctx.arc(c0.x,c0.y,rr,th0,th1);ctx.stroke()}}
   // 到達圏（敵がここに入るとヘリが撃たれる）
   ctx.save();ctx.strokeStyle='rgba(95,211,138,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c0.x,c0.y,T.boardR*V.sc,0,7);ctx.stroke();ctx.fillStyle='rgba(95,211,138,.06)';ctx.fill();ctx.fillStyle='rgba(95,211,138,.95)';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('収容圏',c0.x,c0.y-T.boardR*V.sc-5);ctx.restore();
   ctx.strokeStyle='#ff5d4f55';ctx.setLineDash([4,5]);ctx.beginPath();ctx.arc(c0.x,c0.y,T.reachR*V.sc,0,7);ctx.stroke();ctx.setLineDash([]);
@@ -167,11 +185,11 @@ function draw(t){
   ctx.fillStyle='#2b3b52';ctx.beginPath();ctx.arc(c0.x,c0.y,10,0,7);ctx.fill();ctx.strokeStyle=hc;ctx.lineWidth=2+G.dmg/22;ctx.beginPath();ctx.arc(c0.x,c0.y,10,0,7);ctx.stroke();
   ctx.fillStyle=hc;ctx.font='bold 11px sans-serif';ctx.fillText('H',c0.x-4,c0.y+4);
   // 敵クラスタ
-  for(const c of G.clusters){const p=P(c.x,c.y),eta=c.reached?0:(dist(c,H)-T.reachR)/c.sp,f=c.reached?1:clamp(1-eta/ (T.spawnR-T.reachR)*c.sp,0,1);
+  for(const c of G.clusters){if((c.seenA||0)<.03)continue;ctx.globalAlpha=c.seenA;const p=P(c.x,c.y),eta=c.reached?0:(dist(c,H)-T.reachR)/c.sp,f=c.reached?1:clamp(1-eta/ (T.spawnR-T.reachR)*c.sp,0,1);
     ctx.fillStyle=c.reached?'#ff3b30':'#ff6b5f';for(let i=0;i<c.n;i++){const ox=(i-(c.n-1)/2)*8;ctx.beginPath();ctx.moveTo(p.x+ox,p.y-7);ctx.lineTo(p.x+ox+5,p.y+4);ctx.lineTo(p.x+ox-5,p.y+4);ctx.fill()}
     ring(p,15,f,c.reached?'#ff3b30':f>.66?'#f0b94a':'#8497ae',3);
     if(c.prog>0)ring(p,20,c.prog/c.need,'#5fd38a',3);
-    if(c.reached){ctx.strokeStyle='#ff3b3088';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(c0.x,c0.y);ctx.stroke();ctx.setLineDash([])}}
+    if(c.reached){ctx.strokeStyle='#ff3b3088';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(c0.x,c0.y);ctx.stroke();ctx.setLineDash([])}ctx.globalAlpha=1}
   for(const tr of G.tracers){const a=P(tr.x1,tr.y1),b=P(tr.x2,tr.y2);ctx.strokeStyle='#9fffc4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
   // スモーク
   for(const s of G.smokes){const p=P(s.x,s.y),f=Math.min(1,s.t/.8+.3),life=1-Math.max(0,(s.t-(s.life-3))/3),r=s.r*V.sc*f;
@@ -244,7 +262,7 @@ function takeoff(){const G=S.G;if(G&&!G.over){G.over=true;G.sTake=true}}
 /* ================= 入力 ================= */
 function pickTarget(x,y,noHeli){const G=S.G;let best=null,bd=34;
   const test=(o,tp,rad)=>{const p=P(o.x,o.y),d=Math.hypot(p.x-x,p.y-y);if(d<Math.min(bd,rad||34)){bd=d;best=tp;best.d=d}};
-  for(const c of G.clusters)test(c,{k:'fire',c});
+  for(const c of G.clusters)if(c.seen)test(c,{k:'fire',c});
   if(!G.surv.aboard)test(G.surv,{k:'surv'});
   for(const m of G.mem)if(m.down&&!m.dead)test(m,{k:'revive',m});
   return best}
@@ -267,6 +285,7 @@ $('#chips').addEventListener('pointerdown',e=>{e.preventDefault();const b=e.targ
 $('#bSmoke').onclick=()=>{if(S.sel&&alive(S.sel)&&S.sel.smoke>0){S.aim=!S.aim;renderUI()}};
 $('#bPause').onclick=()=>{const G=S.G;if(!G||G.over)return;G.paused=!G.paused;renderUI()};
 $('#bTake').onclick=takeoff;
+$('#bZoom').onclick=()=>{S.zoom=!S.zoom;$('#bZoom').textContent=S.zoom?'近景':'広域';resize()};
 $('#bRecall').onclick=()=>{const G=S.G;if(!G||G.over)return;S.aim=false;S.sel=null;for(const m of G.mem){if(!alive(m))continue;if(m.task&&m.task.k==='surv'&&G.surv.treated&&G.surv.carry)continue;m.task={k:'recall'};m.flashT=performance.now()}renderUI()};
 
 let last=performance.now(),lastUI=0;
