@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作業アイコン サンプル（モノクロ・ピクトグラム）</title>
+<style>
+:root{--bg:#0a0f17;--pn:#121a27;--ln:#26364d;--tx:#dde7f3;--dim:#8497ae}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"Hiragino Sans",sans-serif;padding:18px}
+h1{font-size:18px;margin:0 0 4px}p.s{color:var(--dim);margin:0 0 14px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.c{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px}
+.c h3{margin:0 0 2px;font-size:14px}.c small{color:var(--dim);font-size:11px;display:block;margin-bottom:8px;min-height:30px}
+.row{display:flex;align-items:center;gap:12px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg .f{fill:currentColor;stroke:none}
+.i16{width:16px;height:16px}.i24{width:24px;height:24px}.i48{width:48px;height:48px}
+.tok{position:relative;width:46px;height:46px;display:grid;place-items:center}
+.tok .m{width:20px;height:20px;border-radius:50%;border:2px solid;display:grid;place-items:center;font:bold 10px sans-serif;color:#000}
+.tok svg{position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:16px;height:16px;color:#fff;filter:drop-shadow(0 0 2px #000)}
+.card{display:flex;gap:6px;align-items:center;margin-top:8px;background:#141d2b;border:2px solid var(--ln);border-left:6px solid;border-radius:8px;padding:4px 8px;font-size:12px}
+.card b{white-space:nowrap}.card span{white-space:nowrap;font-size:11px}.card svg{flex:none;width:16px;height:16px;color:var(--dim)}
+</style></head><body>
+<h1>作業アイコン サンプル</h1>
+<p class="s">24pxグリッド／線の太さ2／1色（色はCSSで自由に変更）。左から 16px・24px・48px、右が「マップ上で隊員の頭上に出す想定」です。</p>
+<div class="grid" id="g"></div>
+<script>
+const ICONS=[
+['迎撃','敵を撃つ','<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5.5M12 16v5.5M2.5 12H8M16 12h5.5"/><circle class="f" cx="12" cy="12" r="1.4"/>'],
+['運搬','要救助者を担架でヘリへ','<circle cx="6.5" cy="10" r="2"/><path d="M9.5 11.5h10M2 15.5h20M5 15.5v3.5M19 15.5v3.5"/>'],
+['救護','倒れた隊員を助け起こす','<path d="M12 20.5s-8.5-4.8-8.5-11a4.6 4.6 0 0 1 8.5-2.4A4.6 4.6 0 0 1 20.5 9.5c0 6.2-8.5 11-8.5 11z"/><path d="M5 12.5h3.5l1.7-3 2.6 6 1.7-3H19"/>'],
+['移動','指定地点へ動く','<path d="M3 12h13M11.5 6.5 17 12l-5.5 5.5"/><path d="M21 5.5v13"/>'],
+['警戒','その場で待機・自動迎撃','<path d="M12 2.5 19.5 5.5v6c0 5-3.3 8.4-7.5 10-4.2-1.6-7.5-5-7.5-10v-6z"/><circle class="f" cx="12" cy="11.5" r="1.8"/>'],
+['帰還','ヘリ収容圏へ戻る','<path d="M3 5.5h18M12 5.5v3"/><path d="M6.5 14a5.5 4 0 0 1 5.5-5.5h1.5a4.5 4 0 0 1 4.5 4v1.5h-11.5z"/><path d="M18 12.5l4-2.5M6 19.5h12"/>'],
+['煙（スモーク）','スモークを投げる','<rect x="9" y="12.5" width="6" height="9" rx="1.2"/><path d="M10 12.5v-2h4v2"/><path d="M7.5 8.5a3 3 0 0 1 2.3-5 3.5 3.5 0 0 1 6.2 1 2.5 2.5 0 0 1 .8 4.9"/>'],
+['要救助者','処置→運搬を一括で行う目標','<circle cx="12" cy="5.5" r="2.6"/><path d="M12 9v7M6 12.5l6-2.5 6 2.5M9 22l3-6 3 6"/>'],
+['被弾・危険','撃たれている・敵が近い','<path d="M12 3 22 20.5H2z"/><path d="M12 10v5"/><circle class="f" cx="12" cy="17.8" r=".9"/>']
+];
+const g=document.getElementById('g');
+ICONS.forEach(([n,d,p],i)=>{const s=c=>`<svg class="${c}" viewBox="0 0 24 24">${p}</svg>`;const cols=['#ffd166','#7bdff2','#b2f7a1','#f4a6ff'];const col=cols[i%4];
+g.insertAdjacentHTML('beforeend',`<div class="c"><h3>${n}</h3><small>${d}</small>
+<div class="row">${s('i16')}${s('i24')}${s('i48')}<div class="tok" style="color:#fff">${s('x')}<div class="m" style="background:${col};border-color:${col}">${'LDMH'[i%4]}</div></div></div>
+<div class="card" style="border-left-color:${col}">${s('x')}<b>${n}</b><span style="color:var(--dim)">カード表示例</span></div></div>`)});
+</script></body></html>
