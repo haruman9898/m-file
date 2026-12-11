@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
   <button class="hb" id="bRecall">全員戻れ</button>
   <button class="hb go" id="bTake">離陸</button>
  </div>
- <div id="cvw"><canvas id="cv"></canvas><div id="log"></div><div id="hint"></div><div id="chips"></div><div id="set" style="display:none;position:absolute;left:8px;top:8px;z-index:6;background:rgba(14,22,34,.96);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:12px;width:230px"><b>調整</b><label style="display:block;margin-top:8px">ヘリの視認距離 <span id="vH"></span>m<input id="sH" type="range" min="30" max="100" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">隊員の視認距離＝攻撃距離 <span id="vM"></span>m<input id="sM" type="range" min="15" max="70" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">敵の速度 <span id="vS"></span><input id="sS" type="range" min="2" max="7" step="0.1" style="width:100%"></label></div><button class="b" id="bSmoke" style="display:none;position:absolute;right:8px;bottom:80px;z-index:5;background:#33475f;border-color:#cfe3f5">スモーク</button></div>
+ <div id="cvw"><canvas id="cv"></canvas><div id="log"></div><div id="hint"></div><div id="chips"></div><div id="set" style="display:none;position:absolute;left:8px;top:8px;z-index:6;background:rgba(14,22,34,.96);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:12px;width:230px"><b>調整</b><label style="display:block;margin-top:8px">ヘリの視認距離 <span id="vH"></span>m<input id="sH" type="range" min="30" max="100" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">隊員の視認距離＝攻撃距離 <span id="vM"></span>m<input id="sM" type="range" min="15" max="70" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">移動中の攻撃効率 <span id="vE"></span><input id="sE" type="range" min="0" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">敵の速度 <span id="vS"></span><input id="sS" type="range" min="2" max="7" step="0.1" style="width:100%"></label></div><button class="b" id="bSmoke" style="display:none;position:absolute;right:8px;bottom:80px;z-index:5;background:#33475f;border-color:#cfe3f5">スモーク</button></div>
  <div id="scr"></div>
 </div>
 <div class="rot">横向きでのプレイを想定しています</div>
@@ -65,7 +65,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const T={timer:60,speed:3.8,carry1:1.4,carry2:2.2,carry3:3.0,treatNeed:5,fireNeed:1.8,reviveNeed:4,reviveWin:26,repairRate:1.3,
-  enemySp:3.9,spawnR:108,visH:75,visM:40,hitR:30,viewFar:118,reachR:30,heliDps:.9,memHurt:.028,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
+  enemySp:3.9,spawnR:108,visH:75,visM:40,hitR:30,moveEff:.5,viewFar:118,reachR:30,heliDps:.9,memHurt:.028,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
 const H={x:0,y:0};
 let forestCv=null,forestKey='',fogCv=null;
 let S={phase:'title',G:null,sel:null,seed:1};
@@ -130,7 +130,10 @@ function step(dt){
         if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n}}
       else{m.working=false;m.guardFire=false;m.prog=0}
       continue}
-    if(t.k==='move'){if(dist(m,t)>1)moveTo(m,t.x,t.y,T.speed*dt);else m.task=null;continue}
+    if(t.k==='move'){if(dist(m,t)>1)moveTo(m,t.x,t.y,T.speed*dt);else m.task=null;
+      const c=G.clusters.filter(c=>dist(c,m)<=T.visM).sort((a,b)=>dist(a,m)-dist(b,m))[0];
+      if(c){c.prog+=m.fire*dt*T.moveEff;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n}}
+      continue}
     if(t.k==='recall'){if(dist(m,H)<=T.boardR-6)m.task=null;else moveTo(m,m.home.x,m.home.y,T.speed*dt);continue}
     if(t.k==='fire'){const c=t.c;if(!G.clusters.includes(c)){m.task=null;continue}
       if(dist(m,c)>T.visM)moveTo(m,c.x,c.y,T.speed*dt);else{c.prog+=m.fire*dt;working=c;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});
@@ -307,10 +310,10 @@ $('#chips').addEventListener('pointerdown',e=>{e.preventDefault();const b=e.targ
 $('#bSmoke').onclick=()=>{if(S.sel&&alive(S.sel)&&S.sel.smoke>0){S.aim=!S.aim;renderUI()}};
 $('#bPause').onclick=()=>{const G=S.G;if(!G||G.over)return;G.paused=!G.paused;renderUI()};
 $('#bTake').onclick=takeoff;
-(function(){try{const o=JSON.parse(localStorage.getItem('tm_set')||'{}');for(const k of ['visH','visM','enemySp'])if(typeof o[k]==='number')T[k]=o[k]}catch(e){}
- const defs=[['sH','vH','visH'],['sM','vM','visM'],['sS','vS','enemySp']];
+(function(){try{const o=JSON.parse(localStorage.getItem('tm_set')||'{}');for(const k of ['visH','visM','enemySp','moveEff'])if(typeof o[k]==='number')T[k]=o[k]}catch(e){}
+ const defs=[['sH','vH','visH'],['sM','vM','visM'],['sS','vS','enemySp'],['sE','vE','moveEff']];
  const sync=()=>defs.forEach(([i,v,k])=>{$('#'+i).value=T[k];$('#'+v).textContent=T[k]});sync();
- defs.forEach(([i,v,k])=>$('#'+i).oninput=e=>{T[k]=+e.target.value;$('#'+v).textContent=T[k];try{localStorage.setItem('tm_set',JSON.stringify({visH:T.visH,visM:T.visM,enemySp:T.enemySp}))}catch(_){}});
+ defs.forEach(([i,v,k])=>$('#'+i).oninput=e=>{T[k]=+e.target.value;$('#'+v).textContent=T[k];try{localStorage.setItem('tm_set',JSON.stringify({visH:T.visH,visM:T.visM,enemySp:T.enemySp,moveEff:T.moveEff}))}catch(_){}});
  $('#bSet').onclick=()=>{const p=$('#set');p.style.display=p.style.display==='none'?'block':'none'}})();
 $('#bZoom').onclick=()=>{S.zoom=!S.zoom;$('#bZoom').textContent=S.zoom?'近景':'広域';resize()};
 $('#bRecall').onclick=()=>{const G=S.G;if(!G||G.over)return;S.aim=false;S.sel=null;for(const m of G.mem){if(!alive(m))continue;if(m.task&&m.task.k==='surv'&&G.surv.treated&&G.surv.carry)continue;m.task={k:'recall'};m.flashT=performance.now()}renderUI()};
