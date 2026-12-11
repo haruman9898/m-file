@@ -1,7 +1,7 @@
 /* ================= 3D レイヤー（Three.js） =================
    シミュレーションはモックと同一。描画だけ 3D（傾けた正投影カメラ）にして、2D は上に重ねる補助表示。 */
 const ELEV=46*Math.PI/180,SINE=Math.sin(ELEV),COSE=Math.cos(ELEV);
-const CS=8,HS=26;           // 人物の拡大率（ゲーム縮尺）／ヘリの全長[m]
+const CS=4.5,HS=30;           // 人物の拡大率（ゲーム縮尺）／ヘリの全長[m]
 let CHH=30,ENH=30,ASSETS_READY=false;
 const gl=$('#gl');
 const renderer=new THREE.WebGLRenderer({canvas:gl,antialias:true,powerPreference:'high-performance'});
@@ -63,7 +63,7 @@ function buildStatic(){
 /* ---- キャラクター ---- */
 function mkChar(src,scale,tint){
   const root=new THREE.Group(),obj=SkeletonUtils.clone(src.scene);obj.scale.setScalar(scale);root.add(obj);
-  obj.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.metalness!=null){m.metalness=0;m.roughness=.85;if(m.color)m.color.multiplyScalar(1.25)}})}});
+  obj.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.metalness!=null){m.metalness=0;m.roughness=.85;}})}});
   root.add(mkShadow(scale*.5));
   const mixer=new THREE.AnimationMixer(obj),acts={};
   for(const c of src.animations){const a=mixer.clipAction(c);acts[c.name]=a;if(/death|getup|hit|throw/.test(c.name)){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}}
