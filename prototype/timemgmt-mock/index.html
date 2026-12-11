@@ -67,6 +67,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const T={timer:60,speed:3.8,carry1:1.4,carry2:2.2,carry3:3.0,treatNeed:5,fireNeed:1.8,reviveNeed:4,reviveWin:26,repairRate:1.3,
   enemySp:3.9,spawnR:108,visH:75,visM:40,hitR:30,viewFar:118,reachR:30,heliDps:.9,memHurt:.028,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
 const H={x:0,y:0};
+let forestCv=null,forestKey='',fogCv=null;
 let S={phase:'title',G:null,sel:null,seed:1};
 const toast=(t,c)=>{const d=document.createElement('div');d.className=c||'';d.textContent=t;$('#log').appendChild(d);setTimeout(()=>d.remove(),6200)};
 const ROLES=[
@@ -86,7 +87,7 @@ function newGame(seed){
 const alive=m=>!m.dead&&!m.down;
 function moveTo(o,tx,ty,sp){const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);if(d<.01)return 0;const s=Math.min(d,sp);o.x+=dx/d*s;o.y+=dy/d*s;return d-s}
 function spawnCluster(G){const R=G.R,a=R()*Math.PI*2,n=1+Math.floor(R()*(1+Math.min(2,G.t/25)));
-  G.clusters.push({x:Math.cos(a)*T.spawnR,y:Math.sin(a)*T.spawnR,n,need:T.fireNeed*n,prog:0,reached:false,ang:a,sp:T.enemySp*(.9+R()*.2)})}
+  G.clusters.push({x:Math.cos(a)*T.spawnR,y:Math.sin(a)*T.spawnR,n,need:T.fireNeed*n,prog:0,reached:false,ang:a,type:R()<.5?'heli':'squad',tm:null,sp:T.enemySp*(.9+R()*.2)})}
 const fl=(G,x,y,txt,col)=>G.floats.push({x,y,txt,col:col||'#9fffc4',t:0});
 function assign(m,task){if(!m||!alive(m))return false;m.task=task;const G=S.G;
   const tg=task.k==='fire'?task.c:task.k==='surv'?G.surv:task.k==='move'?task:task.m;
@@ -107,6 +108,9 @@ function step(dt){
   for(const c of G.clusters){const on=isSeen(G,c);c.seen=on||(c.seen&&dist(c,H)<=T.visH+4&&false);c.seenA=clamp((c.seenA||0)+(on?1:-1)*dt*4,0,1)}
   // 敵クラスタ
   for(const c of G.clusters){
+    if(c.type==='squad'){
+      if(!c.tm||c.tm.dead){let b=null,bd=1e9;for(const m of G.mem){if(m.dead)continue;const d=dist(m,c);if(d<bd){bd=d;b=m}}c.tm=b;if(!b)c.type='heli'}
+      if(c.type==='squad'){if(dist(c,c.tm)>16)moveTo(c,c.tm.x,c.tm.y,c.sp*dt*(inSmoke(G,c)?T.smokeSlow:1));continue}}
     if(!c.reached){const d=dist(c,H);if(d>T.reachR)moveTo(c,0,0,c.sp*dt*(inSmoke(G,c)?T.smokeSlow:1));else{c.reached=true;G.missed++;toast('敵がヘリに到達！','r')}}
     else G.dmg=(G.dmg||0)+c.n*T.heliDps*dt*(covered(G,c,H)?T.smokeCut:1);
   }
@@ -115,7 +119,7 @@ function step(dt){
   // 隊員への被害：敵クラスタに近い隊員は撃たれる
   for(const m of G.mem){if(m.dead)continue;
     if(m.down){m.deadT-=dt;if(m.deadT<=0){m.dead=true;m.task=null;G.lost++;toast(m.nm+'が死亡','r')}continue}
-    for(const c of G.clusters)if(dist(c,m)<T.hitR&&G.R()<c.n*T.memHurt*dt*(covered(G,c,m)?T.smokeCut:1)){m.hp--;toast(m.nm+'が被弾','w');
+    for(const c of G.clusters)if(c.type==='squad'&&c.tm===m&&dist(c,m)<T.hitR&&G.R()<c.n*T.memHurt*dt*(covered(G,c,m)?T.smokeCut:1)){m.hp--;toast(m.nm+'が被弾','w');
       if(m.hp<=0){m.down=true;m.deadT=T.reviveWin;m.task=null;if(sv.carry&&sv.group&&sv.group.includes(m))sv.group=sv.group.filter(x=>x!==m);toast(m.nm+'が倒れた。救護を！','r')}break}}
   // 隊員の行動
   const carriers=[];
@@ -164,10 +168,19 @@ function ring(p,r,f,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();c
 function draw(t){
   const G=S.G;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#070d14';ctx.fillRect(0,0,W,Hh);if(!G)return;
   const c0=P(0,0);
-  // 視界（ヘリ＋隊員）。見える範囲だけ少し明るい
-  ctx.save();ctx.beginPath();ctx.moveTo(c0.x+T.visH*V.sc,c0.y);ctx.arc(c0.x,c0.y,T.visH*V.sc,0,7);
-  for(const m of G.mem){if(m.dead)continue;const q=P(m.x,m.y);ctx.moveTo(q.x+T.visM*V.sc,q.y);ctx.arc(q.x,q.y,T.visM*V.sc,0,7)}
-  ctx.fillStyle='rgba(110,160,210,.07)';ctx.fill();ctx.restore();
+  // 森の背景
+  {const ext=Math.max(130,Math.ceil(Math.hypot(W,Hh)/2/V.sc)+8),key=V.sc.toFixed(3)+'|'+S.seed+'|'+ext;if(!forestCv||forestKey!==key){forestKey=key;const z=V.sc*DPR,sz=Math.ceil(ext*2*z);forestCv=document.createElement('canvas');forestCv.width=forestCv.height=sz;const f=forestCv.getContext('2d');
+     f.fillStyle='#0a1510';f.fillRect(0,0,sz,sz);const R=rng((S.seed|0)+77);
+     for(let i=0,N=Math.round(900*ext*ext/16900);i<N;i++){const x=(R()*2-1)*ext,y=(R()*2-1)*ext,r=2+R()*2.6;if(Math.hypot(x,y)<16)continue;
+       const cx=(x+ext)*z,cy=(y+ext)*z,rr=r*z,g=f.createRadialGradient(cx-rr*.25,cy-rr*.25,rr*.1,cx,cy,rr);const tone=R();g.addColorStop(0,tone<.5?'#1c4a2c':'#235a34');g.addColorStop(1,tone<.5?'#10301d':'#143a24');f.fillStyle=g;f.beginPath();f.arc(cx,cy,rr,0,7);f.fill()}
+     const lg=f.createRadialGradient(ext*z,ext*z,2*z,ext*z,ext*z,20*z);lg.addColorStop(0,'rgba(60,70,45,.55)');lg.addColorStop(1,'rgba(60,70,45,0)');f.fillStyle=lg;f.fillRect(0,0,sz,sz)}
+   ctx.drawImage(forestCv,c0.x-ext*V.sc,c0.y-ext*V.sc,ext*2*V.sc,ext*2*V.sc)}
+  // 視界外は暗く（ヘリ＋隊員の視界だけ明るい）
+  {if(!fogCv)fogCv=document.createElement('canvas');if(fogCv.width!==cv.width||fogCv.height!==cv.height){fogCv.width=cv.width;fogCv.height=cv.height}
+   const f=fogCv.getContext('2d');f.setTransform(DPR,0,0,DPR,0,0);f.globalCompositeOperation='source-over';f.clearRect(0,0,W,Hh);f.fillStyle='rgba(3,8,12,.72)';f.fillRect(0,0,W,Hh);f.globalCompositeOperation='destination-out';
+   const hole=(x,y,r)=>{const g=f.createRadialGradient(x,y,r*.7,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=g;f.beginPath();f.arc(x,y,r,0,7);f.fill()};
+   hole(c0.x,c0.y,T.visH*V.sc);for(const m of G.mem){if(m.dead)continue;const q=P(m.x,m.y);hole(q.x,q.y,T.visM*V.sc)}
+   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(fogCv,0,0);ctx.setTransform(DPR,0,0,DPR,0,0)}
   ctx.strokeStyle='#1c2a3a';ctx.lineWidth=1;for(const r of [T.reachR]){ctx.beginPath();ctx.arc(c0.x,c0.y,r*V.sc,0,7);ctx.stroke()}
   // ソナーの輪：ヘリの音が外へ広がり、視界外の敵の方角だけ光る
   {const per=2.2,ph=(t%per)/per,rr=T.visH*V.sc;
@@ -193,7 +206,9 @@ function draw(t){
   ctx.fillStyle=hc;ctx.font='bold 11px sans-serif';ctx.fillText('H',c0.x-4,c0.y+4);
   // 敵クラスタ
   for(const c of G.clusters){if((c.seenA||0)<.03)continue;ctx.globalAlpha=c.seenA;const p=P(c.x,c.y),eta=c.reached?0:(dist(c,H)-T.reachR)/c.sp,f=c.reached?1:clamp(1-eta/ (T.spawnR-T.reachR)*c.sp,0,1);
-    ctx.fillStyle=c.reached?'#ff3b30':'#ff6b5f';for(let i=0;i<c.n;i++){const ox=(i-(c.n-1)/2)*8;ctx.beginPath();ctx.moveTo(p.x+ox,p.y-7);ctx.lineTo(p.x+ox+5,p.y+4);ctx.lineTo(p.x+ox-5,p.y+4);ctx.fill()}
+    if(c.type==='squad'&&c.tm){const q=P(c.tm.x,c.tm.y);ctx.strokeStyle=c.tm.col+'aa';ctx.lineWidth=1.5;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([])}
+    if(c.type==='squad'){ctx.fillStyle='#ffa53b';for(let i=0;i<c.n;i++){const ox=(i-(c.n-1)/2)*9;ctx.beginPath();ctx.moveTo(p.x+ox,p.y-6);ctx.lineTo(p.x+ox+5,p.y);ctx.lineTo(p.x+ox,p.y+6);ctx.lineTo(p.x+ox-5,p.y);ctx.fill()}}
+    else{ctx.fillStyle=c.reached?'#ff3b30':'#ff6b5f';for(let i=0;i<c.n;i++){const ox=(i-(c.n-1)/2)*8;ctx.beginPath();ctx.moveTo(p.x+ox,p.y-7);ctx.lineTo(p.x+ox+5,p.y+4);ctx.lineTo(p.x+ox-5,p.y+4);ctx.fill()}}
     ring(p,15,f,c.reached?'#ff3b30':f>.66?'#f0b94a':'#8497ae',3);
     if(c.prog>0)ring(p,20,c.prog/c.need,'#5fd38a',3);
     if(c.reached){ctx.strokeStyle='#ff3b3088';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(c0.x,c0.y);ctx.stroke();ctx.setLineDash([])}ctx.globalAlpha=1}
