@@ -18,8 +18,8 @@ def rep(a, b, cnt=1):
     html = html.replace(a, b)
 rep('<script>\nconst $=', '<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>\n<script type="module">\nimport * as THREE from "three";\nimport {GLTFLoader} from "./addons/loaders/GLTFLoader.js";\nimport * as SkeletonUtils from "./addons/utils/SkeletonUtils.js";\nconst $=')
 rep('<title>灯台飛行隊 地上フェーズ：タイムマネジメント モック</title>', '<title>灯台飛行隊 地上フェーズ：3D版（1ミッション試作）</title>')
-rep('#cv{position:absolute;', '#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#cv{position:absolute;z-index:1;')
-rep('<div id="cvw"><canvas id="cv"></canvas>', '<div id="cvw"><canvas id="gl"></canvas><canvas id="cv"></canvas>')
+rep('#cv{position:absolute;', '#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;filter:saturate(.82) contrast(1.08) sepia(.12)}#vig{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 45%,rgba(2,6,4,.62) 100%)}#cv{position:absolute;z-index:1;')
+rep('<div id="cvw"><canvas id="cv"></canvas>', '<div id="cvw"><canvas id="gl"></canvas><canvas id="cv"></canvas><div id="vig"></div>')
 # --- sim hooks
 rep('function memShoot(G,m,c,dt,moving){', 'function memShoot(G,m,c,dt,moving){m.shotT=G.t;m.tgt=c;')
 rep('function enemyShoot(G,c,tgt,dt,moving){', 'function enemyShoot(G,c,tgt,dt,moving){c.shotT=G.t;')
