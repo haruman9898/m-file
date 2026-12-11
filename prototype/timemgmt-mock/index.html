@@ -89,7 +89,7 @@ const fl=(G,x,y,txt,col)=>G.floats.push({x,y,txt,col:col||'#9fffc4',t:0});
 function assign(m,task){if(!m||!alive(m))return false;m.task=task;const G=S.G;
   const tg=task.k==='fire'?task.c:task.k==='surv'?G.surv:task.m;
   G.fx.push({m,tx:tg.x,ty:tg.y,t:0,col:m.col});m.flashT=performance.now();
-  fl(G,m.x,m.y-12,{fire:'迎撃へ',surv:G.surv.treated?'運搬へ':'処置へ',revive:'救護へ'}[task.k],m.col);return true}
+  return true}
 
 /* ================= スモーク ================= */
 const inSmoke=(G,o)=>G.smokes.some(s=>dist(s,o)<s.r*Math.min(1,s.t/.8+.3));
@@ -267,7 +267,7 @@ $('#chips').addEventListener('pointerdown',e=>{e.preventDefault();const b=e.targ
 $('#bSmoke').onclick=()=>{if(S.sel&&alive(S.sel)&&S.sel.smoke>0){S.aim=!S.aim;renderUI()}};
 $('#bPause').onclick=()=>{const G=S.G;if(!G||G.over)return;G.paused=!G.paused;renderUI()};
 $('#bTake').onclick=takeoff;
-$('#bRecall').onclick=()=>{const G=S.G;if(!G||G.over)return;S.aim=false;S.sel=null;for(const m of G.mem){if(!alive(m))continue;if(m.task&&m.task.k==='surv'&&G.surv.treated&&G.surv.carry)continue;m.task={k:'recall'};m.flashT=performance.now()}fl(G,0,-16,'全員戻れ','#9fffc4');renderUI()};
+$('#bRecall').onclick=()=>{const G=S.G;if(!G||G.over)return;S.aim=false;S.sel=null;for(const m of G.mem){if(!alive(m))continue;if(m.task&&m.task.k==='surv'&&G.surv.treated&&G.surv.carry)continue;m.task={k:'recall'};m.flashT=performance.now()}renderUI()};
 
 let last=performance.now(),lastUI=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const G=S.G;
