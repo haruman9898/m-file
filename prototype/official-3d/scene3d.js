@@ -11,11 +11,14 @@ const cam=new THREE.OrthographicCamera(-1,1,1,-1,1,900);
 function camSetup(){
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(W,Hh,false);
   const sc=V.sc;cam.left=-W/2/sc;cam.right=W/2/sc;cam.top=V.cy/sc;cam.bottom=-(Hh-V.cy)/sc;
-  const D=400;cam.position.set(0,D*SINE,D*COSE);cam.lookAt(0,0,0);cam.updateProjectionMatrix();
-  CHH=1.8*CS*sc*COSE;ENH=CHH}
+  cam.updateProjectionMatrix();camPlace();CHH=1.8*CSnow()*sc*COSE;ENH=CHH}
+function camPlace(){const D=400,ox=V.ox||0,oy=V.oy||0;cam.position.set(ox,D*SINE,oy+D*COSE);cam.lookAt(ox,0,oy);cam.updateMatrixWorld();sun.position.set(ox-90,85,oy+45);sun.target.position.set(ox,0,oy);sun.target.updateMatrixWorld()}
+const CSnow=()=>[CS,CS*1.3,CS*.5][S.zoom|0];
+function camFollow(dt){const G=S.G;let tx=0,ty=0;if(G&&(S.zoom|0)===2){let n=0;for(const m of G.mem)if(!m.dead){tx+=m.x;ty+=m.y;n++}if(n){tx/=n;ty/=n}if(S.sel&&alive(S.sel)){tx=S.sel.x;ty=S.sel.y}}
+  const k=Math.min(1,dt*3);V.ox+=(tx-V.ox)*k;V.oy+=(ty-V.oy)*k;camPlace();CHH=1.8*CSnow()*V.sc*COSE;ENH=CHH}
 scene.add(new THREE.HemisphereLight(0xaec4e8,0x3a3a22,.75));
 const sun=new THREE.DirectionalLight(0xffe2b0,3.2);sun.position.set(-90,85,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-{const c=sun.shadow.camera;c.left=-150;c.right=150;c.top=110;c.bottom=-110;c.near=10;c.far=400;sun.shadow.bias=-.0006;sun.shadow.normalBias=.4}scene.add(sun);
+{const c=sun.shadow.camera;c.left=-150;c.right=150;c.top=110;c.bottom=-110;c.near=10;c.far=400;sun.shadow.bias=-.0006;sun.shadow.normalBias=.4}scene.add(sun,sun.target);
 // 地面：草・土・乾草のまだら＋畝の畑
 {const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');g.fillStyle='#4a5a30';g.fillRect(0,0,1024,1024);const R=rng(5);
  const blot=(col,n,rmin,rmax,al)=>{for(let i=0;i<n;i++){const x=R()*1024,y=R()*1024,r=rmin+R()*(rmax-rmin);const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col.replace('A',al));gr.addColorStop(1,col.replace('A',0));g.fillStyle=gr;for(const ox of[-1024,0,1024])for(const oy of[-1024,0,1024]){g.save();g.translate(ox,oy);g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore()}}};
@@ -107,7 +110,7 @@ function sync3d(t,dt){
   if(heliObj){for(const r of rotors)r.rotation.y+=dt*(S.phase==='play'?26:8);
     const sh=G&&G.heliHitT!=null&&G.t-G.heliHitT<.3?(Math.random()-.5)*.8:0;heliObj.position.set(sh,0,sh*.5)}
   if(!G){survObj.visible=false;renderer.render(scene,cam);return}
-  const live=!G.paused&&!G.over;const ts=live?dt:0;
+  const live=!G.paused&&!G.over;const ks=CSnow()/CS;for(const ch of C3.mem)ch.root.scale.setScalar(ks);for(const e of C3.en.values())e.ch.forEach(c=>c.root.scale.setScalar(ks));for(const g of C3.ghosts)g.root.scale.setScalar(ks);const ts=live?dt:0;
   // 要救助者
   {const sv=G.surv;survObj.visible=!sv.aboard;survObj.position.set(sv.x,0,sv.y);
     survObj.rotation.y=sv.carry&&sv.treated?0:0}

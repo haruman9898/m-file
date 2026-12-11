@@ -78,6 +78,16 @@ rep("window.MOCK={S,T,throwSmoke,newGame,step,assign,alive,H,pickTarget};\nresiz
 rep("function start(){", "function start(){if(!ASSETS_READY){toast('モデル読み込み中…','w');return}")
 rep("$('#go').onclick=start}", "$('#go').onclick=start;loadAssets(p=>{const b=$('#go');if(b)b.textContent=p<1?'モデル読み込み中 '+Math.round(p*100)+'%':'開始'})}")
 rep('<h1>地上フェーズ：タイムマネジメント</h1>', '<h1>地上フェーズ：3D版（1ミッション試作）</h1>')
+
+# --- close-up camera mode (3 zoom levels, camera follows squad in close mode)
+rep("const viewR=()=>S.zoom?T.viewFar:T.view;","const viewR=()=>[T.view,T.viewFar,T.viewClose][S.zoom|0];")
+rep("$('#bZoom').onclick=()=>{S.zoom=!S.zoom;$('#bZoom').textContent=S.zoom?'近景':'広域';resize()};","const ZN=['広域','接写','近景'];$('#bZoom').textContent=ZN[0];$('#bZoom').onclick=()=>{S.zoom=((S.zoom|0)+1)%3;$('#bZoom').textContent=ZN[S.zoom];resize()};")
+rep("viewFar:85,","viewFar:85,viewClose:26,")
+rep("V={sc:(Hh-30)/2/(viewR()*SINE),ky:SINE,cx:W/2,cy:Hh/2-14};camSetup()}","V={sc:(Hh-30)/2/(viewR()*SINE),ky:SINE,cx:W/2,cy:Hh/2-14,ox:V.ox||0,oy:V.oy||0};camSetup()}")
+rep("V={sc:1,ky:1,cx:0,cy:0};","V={sc:1,ky:1,cx:0,cy:0,ox:0,oy:0};")
+rep("const P=(x,y)=>({x:V.cx+x*V.sc,y:V.cy+y*V.sc*V.ky});","const P=(x,y)=>({x:V.cx+(x-V.ox)*V.sc,y:V.cy+(y-V.oy)*V.sc*V.ky});")
+rep("const unP=(sx,sy)=>({x:(sx-V.cx)/V.sc,y:(sy-V.cy)/(V.sc*V.ky)});","const unP=(sx,sy)=>({x:(sx-V.cx)/V.sc+V.ox,y:(sy-V.cy)/(V.sc*V.ky)+V.oy});")
+rep("sync3d(now/1000,dt);","camFollow(dt);sync3d(now/1000,dt);")
 # insert 3D layer before UI section
 rep('/* ================= UI ================= */', js3 + '\n/* ================= UI ================= */')
 open(D + '/index.html', 'w', encoding='utf-8').write(html)
