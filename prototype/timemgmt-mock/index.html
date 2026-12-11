@@ -28,9 +28,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
 #chips{position:absolute;left:6px;right:6px;bottom:14px;display:flex;gap:6px;z-index:4;justify-content:center}
 .chip{flex:1 1 0;max-width:200px;min-height:56px;padding:6px 8px;border:2px solid var(--ln);background:rgba(20,30,44,.92);color:var(--tx);border-radius:10px;font-size:12px;font-family:inherit;text-align:left;position:relative;overflow:hidden}
-.chip.sel{border-color:var(--cy);background:#1f3a58}.chip.down{border-color:var(--rd);opacity:.8}.chip.dead{opacity:.35}
+.chip.sel{border-color:#fff;background:#2f7fd8;color:#fff;box-shadow:0 0 0 2px #2f7fd8,0 0 14px rgba(80,160,255,.8);transform:translateY(-6px)}.chip.sel small{color:#dbeaff}.chip.down{border-color:var(--rd);opacity:.8}.chip.dead{opacity:.35}
 .chip b{display:block;font-size:12px}.chip small{color:var(--dim);font-size:10px}
-.chip i{position:absolute;left:0;bottom:0;height:3px;background:var(--gn)}
+.chip{display:flex;gap:6px;align-items:center;transition:transform .08s}.chip img{width:42px;height:42px;border-radius:8px;flex:none;background:#0b141f;display:block}.chip .tx{min-width:0}
 #hint{position:absolute;right:8px;top:8px;font-size:11px;color:var(--dim);text-align:right;pointer-events:none;z-index:2;max-width:38%}
 #scr .scr{position:absolute;inset:0;background:rgba(5,9,15,.95);z-index:20;overflow:auto}
 #scr .in{max-width:720px;margin:0 auto;padding:14px 16px 30px}
@@ -118,20 +118,20 @@ function step(dt){
     if(!t){if(dist(m,m.home)>1.5)moveTo(m,m.home.x,m.home.y,T.speed*dt);continue}
     if(t.k==='fire'){const c=t.c;if(!G.clusters.includes(c)){m.task=null;continue}
       if(dist(m,c)>T.fireR)moveTo(m,c.x,c.y,T.speed*dt);else{c.prog+=m.fire*dt;working=c;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});
-        if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n;toast('迎撃成功（'+m.nm+'）','g');fl(G,c.x,c.y-8,'撃退！','#9fffc4')}}}
+        if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n;}}}
     else if(t.k==='surv'){if(sv.aboard){m.task=null;continue}
       if(dist(m,sv)>3.5)moveTo(m,sv.x,sv.y,T.speed*dt);
-      else if(!sv.treated){sv.prog+=m.med*dt;working=sv;if(sv.prog>=T.treatNeed){sv.treated=true;toast('処置完了。運搬できる','g');fl(G,sv.x,sv.y-14,'処置完了','#9fffc4')}}
+      else if(!sv.treated){sv.prog+=m.med*dt;working=sv;if(sv.prog>=T.treatNeed){sv.treated=true;}}
       else carriers.push(m)}
     else if(t.k==='revive'){const x=t.m;if(!x.down||x.dead){m.task=null;continue}
-      if(dist(m,x)>3)moveTo(m,x.x,x.y,T.speed*dt);else{x.rev=(x.rev||0)+m.med*dt;working=x;if(x.rev>=T.reviveNeed){x.down=false;x.hp=1;x.rev=0;toast(x.nm+'が復帰','g');fl(G,x.x,x.y-12,'復帰','#9fffc4');m.task=null}}}
+      if(dist(m,x)>3)moveTo(m,x.x,x.y,T.speed*dt);else{x.rev=(x.rev||0)+m.med*dt;working=x;if(x.rev>=T.reviveNeed){x.down=false;x.hp=1;x.rev=0;m.task=null}}}
     m.working=working?true:false;m.prog=working&&t.k==='fire'?working.prog/working.need:working&&t.k==='surv'?sv.prog/T.treatNeed:working&&t.k==='revive'?(working.rev||0)/T.reviveNeed:0;
   }
   // 運搬
   sv.carry=carriers.length;
   if(carriers.length&&sv.treated&&!sv.aboard){
     const sp=[0,T.carry1,T.carry2,T.carry3,T.carry3][carriers.length]*dt;
-    if(moveTo(sv,0,0,sp)<5){sv.aboard=true;carriers.forEach(m=>m.task=null);toast('要救助者を機内へ','g');fl(G,0,-14,'収容完了！','#9fffc4')}
+    if(moveTo(sv,0,0,sp)<5){sv.aboard=true;carriers.forEach(m=>m.task=null);}
     carriers.forEach((m,i)=>{m.x=sv.x+(i-(carriers.length-1)/2)*4;m.y=sv.y+3;m.prog=0})
   }
   // 運搬中の隊員は迎撃できない（タスクが surv のため）
@@ -191,6 +191,8 @@ function draw(t){
 }
 
 /* ================= UI ================= */
+function face(m){const k={L:{hair:'#3a2a1c',hat:'#4d5a3a',skin:'#e8b88f',extra:'<rect x="14" y="22" width="36" height="5" fill="#2b3320"/>'},D:{hair:'#1c1c1c',hat:'#e8eef2',skin:'#d9a37a',extra:'<rect x="29" y="8" width="6" height="14" fill="#d33"/><rect x="25" y="12" width="14" height="6" fill="#d33"/>'},M:{hair:'#b4482b',hat:'#e8eef2',skin:'#f1c6a2',extra:'<rect x="29" y="8" width="6" height="14" fill="#d33"/><rect x="25" y="12" width="14" height="6" fill="#d33"/><path d="M12 36 q-4 18 6 22 l2 -20z M52 36 q4 18 -6 22 l-2 -20z" fill="#b4482b"/>'},H:{hair:'#222',hat:'#3b3f4a',skin:'#c68a62',extra:'<rect x="14" y="30" width="36" height="5" fill="#111" opacity=".85"/><path d="M20 46 q12 12 24 0 v4 q-12 12 -24 0z" fill="#222"/>'}}[m.id];
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${m.col}"/><path d="M6 64 q4-16 26-16 q22 0 26 16z" fill="#2a3340"/><rect x="26" y="40" width="12" height="10" fill="${k.skin}"/><ellipse cx="32" cy="32" rx="15" ry="17" fill="${k.skin}"/><path d="M15 28 q0-20 17-20 q17 0 17 20 z" fill="${k.hat}"/>${k.extra}<circle cx="26" cy="35" r="2" fill="#222"/><circle cx="38" cy="35" r="2" fill="#222"/><path d="M27 44 q5 3 10 0" stroke="#7a3d2b" stroke-width="2" fill="none"/></svg>`;return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg)}
 function jobText(m){if(m.dead)return'死亡';if(m.down)return'倒れている！';const t=m.task;if(!t)return'待機';if(t.k==='fire')return'迎撃へ';if(t.k==='surv')return S.G.surv.treated?'運搬':'処置';return'救護'}
 function flashStyle(m){const f=m.flashT?clamp(1-(performance.now()-m.flashT)/650,0,1):0;return f>0?`box-shadow:0 0 ${Math.round(f*16)}px rgba(95,211,138,${f});border-top-color:rgba(95,211,138,${.3+f*.7});border-right-color:rgba(95,211,138,${.3+f*.7});border-bottom-color:rgba(95,211,138,${.3+f*.7});background:rgba(40,90,62,${f*.6+.3})`:''}
 function renderUI(){
@@ -201,7 +203,7 @@ function renderUI(){
   [...hp.children].forEach((s,i)=>s.classList.toggle('on',i<5-Math.floor(G.dmg/20.01)));hp.classList.toggle('hot',G.dmg>=50);
   $('#sv').textContent=G.surv.aboard?'搭乗済':G.surv.carry?'運搬中':G.surv.treated?'処置済':G.surv.prog>0?'処置中':'未処置';
   $('#bPause').textContent=G.paused?'▶':'⏸';
-  $('#chips').innerHTML=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col};${flashStyle(m)}"><b>${m.nm}${m.tag?'<span style="color:var(--dim);font-weight:400"> '+m.tag+'</span>':''}</b><small>${jobText(m)} ・煙 ${'●'.repeat(m.smoke)+'○'.repeat(T.smokeN-m.smoke)}</small><i style="width:${(m.prog||0)*100}%"></i></button>`).join('');
+  $('#chips').innerHTML=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col};${S.sel===m?'':flashStyle(m)}"><img src="${face(m)}" alt=""><span class="tx"><b>${m.nm}</b><small>${jobText(m)}<br>煙 ${'●'.repeat(m.smoke)+'○'.repeat(T.smokeN-m.smoke)}</small></span></button>`).join('');
   {const b=$('#bSmoke'),m=S.sel;if(m&&alive(m)&&m.smoke>0){b.style.display='block';b.textContent=S.aim?'投擲をやめる':m.nm+'：スモークを投げる（残'+m.smoke+'）';b.style.background=S.aim?'#5a3a1f':'#33475f'}else{b.style.display='none';if(!m||m.smoke<=0)S.aim=false}}
   $('#hint').textContent=S.aim?'スモークを投げる場所をタップ（範囲の円の中。遠くは最大距離まで）':S.sel?S.sel.nm+'を選択中：敵・要救助者・倒れた隊員をタップして割り当て':'隊員を選ぶか、対象を直接タップ（手の空いた最寄りの隊員が向かう）';
 }
