@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
   <button class="hb" id="bRecall">全員戻れ</button>
   <button class="hb go" id="bTake">離陸</button>
  </div>
- <div id="cvw"><canvas id="cv"></canvas><div id="log"></div><div id="hint"></div><div id="chips"></div><div id="set" style="display:none;position:absolute;left:8px;top:8px;z-index:6;background:rgba(14,22,34,.96);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:12px;width:230px"><b>調整</b><label style="display:block;margin-top:8px">ヘリの視認距離 <span id="vH"></span>m<input id="sH" type="range" min="30" max="100" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">隊員の視認距離＝攻撃距離 <span id="vM"></span>m<input id="sM" type="range" min="15" max="70" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">移動中の攻撃効率 <span id="vE"></span><input id="sE" type="range" min="0" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">敵の速度 <span id="vS"></span><input id="sS" type="range" min="2" max="7" step="0.1" style="width:100%"></label></div><button class="b" id="bSmoke" style="display:none;position:absolute;right:8px;bottom:80px;z-index:5;background:#33475f;border-color:#cfe3f5">スモーク</button></div>
+ <div id="cvw"><canvas id="cv"></canvas><div id="log"></div><div id="hint"></div><div id="chips"></div><div id="set" style="display:none;position:absolute;left:8px;top:8px;z-index:6;background:rgba(14,22,34,.96);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:12px;width:250px;max-height:calc(100% - 100px);overflow:auto"><b>調整</b><label style="display:block;margin-top:8px">ヘリの視認距離 <span id="vH"></span>m<input id="sH" type="range" min="30" max="100" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">隊員の視認距離＝攻撃距離 <span id="vM"></span>m<input id="sM" type="range" min="15" max="70" step="1" style="width:100%"></label><label style="display:block;margin-top:8px">味方命中率（停止中） <span id="vA"></span><input id="sA" type="range" min="0.3" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">味方命中率（移動中） <span id="vB"></span><input id="sB" type="range" min="0.1" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">敵の命中率 <span id="vC"></span><input id="sC" type="range" min="0.05" max="0.9" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px">スモーク越しの命中率倍率 <span id="vD"></span><input id="sD" type="range" min="0.1" max="1" step="0.05" style="width:100%"></label><label style="display:block;margin-top:8px"><input id="cN" type="checkbox"> 夜の作戦（暗視なしは命中×0.6）</label><div id="eqs" style="margin-top:8px"></div><label style="display:block;margin-top:8px">敵の速度 <span id="vS"></span><input id="sS" type="range" min="2" max="7" step="0.1" style="width:100%"></label></div><button class="b" id="bSmoke" style="display:none;position:absolute;right:8px;bottom:80px;z-index:5;background:#33475f;border-color:#cfe3f5">スモーク</button></div>
  <div id="scr"></div>
 </div>
 <div class="rot">横向きでのプレイを想定しています</div>
@@ -65,16 +65,17 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const T={timer:60,speed:3.8,carry1:1.4,carry2:2.2,carry3:3.0,treatNeed:5,fireNeed:1.8,reviveNeed:4,reviveWin:26,repairRate:1.3,
-  enemySp:3.9,spawnR:108,visH:75,visM:40,hitR:30,moveEff:.5,viewFar:118,reachR:30,heliDps:.9,memHurt:.028,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
+  enemySp:3.9,spawnR:108,visH:75,visM:40,hitR:30,accStop:.9,accMove:.6,eAcc:.4,eAccMove:.25,smokeAcc:.4,nightMul:.6,shots:4,eShots:1,eDmg:.07,heliHit:2.25,viewFar:118,reachR:30,heliDps:.9,memHurt:.028,spawn0:5.4,spawnMin:3.6,over:.6,view:72,smokeR:13,smokeLife:12,smokeRange:46,smokeN:2,boardR:35,smokeSlow:.4,smokeCut:.22};
 const H={x:0,y:0};
 let forestCv=null,forestKey='',fogCv=null;
 let S={phase:'title',G:null,sel:null,seed:1};
 const toast=(t,c)=>{const d=document.createElement('div');d.className=c||'';d.textContent=t;$('#log').appendChild(d);setTimeout(()=>d.remove(),6200)};
 const ROLES=[
- {id:'L',nm:'リーダー',col:'#ffd166',fire:1,med:1},
- {id:'D',nm:'ドク',col:'#7bdff2',fire:.8,med:1.7,tag:'医'},
- {id:'M',nm:'ミント',col:'#b2f7a1',fire:.8,med:1.7,tag:'医'},
- {id:'H',nm:'ホーク',col:'#f4a6ff',fire:1.7,med:.8,tag:'射'}];
+ {id:'L',nm:'リーダー',col:'#ffd166',fire:1,med:1,eq:'std'},
+ {id:'D',nm:'ドク',col:'#7bdff2',fire:.8,med:1.7,tag:'医',eq:'rec'},
+ {id:'M',nm:'ミント',col:'#b2f7a1',fire:.8,med:1.7,tag:'医',eq:'std'},
+ {id:'H',nm:'ホーク',col:'#f4a6ff',fire:1.7,med:.8,tag:'射',eq:'nv'}];
+const EQUIP={std:{nm:'通常スコープ',acc:1.08},nv:{nm:'暗視スコープ',acc:1.0,nv:true},rec:{nm:'反動抑制装置',acc:1.0,mv:1.25},none:{nm:'なし',acc:1}};
 const TASKJ={fire:'迎撃',surv:'要救助者',repair:'修理',revive:'救護'};
 
 function newGame(seed){
@@ -98,6 +99,17 @@ function assign(m,task){if(!m||!alive(m))return false;m.task=task;const G=S.G;
 const inSmoke=(G,o)=>G.smokes.some(s=>dist(s,o)<s.r*Math.min(1,s.t/.8+.3));
 function segSmoke(G,a,b){for(const s of G.smokes){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((s.x-a.x)*dx+(s.y-a.y)*dy)/l:0;t=clamp(t,0,1);if(Math.hypot(s.x-a.x-t*dx,s.y-a.y-t*dy)<s.r*.9)return true}return false}
 const covered=(G,from,to)=>inSmoke(G,from)||inSmoke(G,to)||segSmoke(G,from,to);
+const clampP=p=>Math.max(.03,Math.min(.98,p));
+function memAcc(G,m,c,moving){const e=EQUIP[m.eq]||EQUIP.none;let p=(moving?T.accMove:T.accStop)*e.acc*(moving&&e.mv?e.mv:1);if(T.night&&!e.nv)p*=T.nightMul;if(covered(G,m,c))p*=T.smokeAcc;return clampP(p)}
+function killCheck(G,c){if(c.prog>=c.need&&G.clusters.includes(c)){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n}}
+function memShoot(G,m,c,dt,moving){m.sa=(m.sa||0)+dt*T.shots;const p=memAcc(G,m,c,moving);
+  while(m.sa>=1){m.sa-=1;const hit=G.R()<p;if(hit)c.prog+=m.fire/(T.shots*T.accStop);
+    const j=hit?0:(G.R()-.5)*8;G.tracers.push({x1:m.x,y1:m.y,x2:c.x+j,y2:c.y+j*.6,l:.07,hit})}
+  killCheck(G,c)}
+function enemyShoot(G,c,tgt,dt,moving){c.sa=(c.sa||0)+dt*T.eShots*c.n;let p=moving?T.eAccMove:T.eAcc;if(T.night)p*=1;if(covered(G,c,tgt))p*=T.smokeAcc;p=clampP(p);
+  while(c.sa>=1){c.sa-=1;const hit=G.R()<p;const isH=tgt===H;
+    if(hit){if(isH)G.dmg=(G.dmg||0)+T.heliHit;else tgt.hp-=T.eDmg*Math.min(c.n,1)}
+    const j=hit?0:(G.R()-.5)*8;G.tracers.push({x1:c.x,y1:c.y,x2:tgt.x+j,y2:tgt.y+j*.6,l:.07,hit,e:true})}}
 function throwSmoke(m,x,y){const G=S.G;if(!m||!alive(m)||m.smoke<=0)return false;
   let dx=x-m.x,dy=y-m.y,d=Math.hypot(dx,dy);if(d>T.smokeRange){dx*=T.smokeRange/d;dy*=T.smokeRange/d}
   G.smokes.push({x:m.x+dx,y:m.y+dy,r:T.smokeR,t:0,life:T.smokeLife});m.smoke--;toast(m.nm+'：スモーク投擲','g');return true}
@@ -110,34 +122,31 @@ function step(dt){
   for(const c of G.clusters){
     if(c.type==='squad'){
       if(!c.tm||c.tm.dead){let b=null,bd=1e9;for(const m of G.mem){if(m.dead)continue;const d=dist(m,c);if(d<bd){bd=d;b=m}}c.tm=b;if(!b)c.type='heli'}
-      if(c.type==='squad'){if(dist(c,c.tm)>16)moveTo(c,c.tm.x,c.tm.y,c.sp*dt*(inSmoke(G,c)?T.smokeSlow:1));continue}}
+      if(c.type==='squad'){const far=dist(c,c.tm)>16;if(far)moveTo(c,c.tm.x,c.tm.y,c.sp*dt*(inSmoke(G,c)?T.smokeSlow:1));if(dist(c,c.tm)<T.hitR)enemyShoot(G,c,c.tm,dt,far);continue}}
     if(!c.reached){const d=dist(c,H);if(d>T.reachR)moveTo(c,0,0,c.sp*dt*(inSmoke(G,c)?T.smokeSlow:1));else{c.reached=true;G.missed++;toast('敵がヘリに到達！','r')}}
-    else G.dmg=(G.dmg||0)+c.n*T.heliDps*dt*(covered(G,c,H)?T.smokeCut:1);
+    else enemyShoot(G,c,H,dt,false);
   }
   G.dmg=G.dmg||0;
   if(G.dmg>=100){G.over=true;G.fail='heli';return}
   // 隊員への被害：敵クラスタに近い隊員は撃たれる
   for(const m of G.mem){if(m.dead)continue;
     if(m.down){m.deadT-=dt;if(m.deadT<=0){m.dead=true;m.task=null;G.lost++;toast(m.nm+'が死亡','r')}continue}
-    for(const c of G.clusters)if(c.type==='squad'&&c.tm===m&&dist(c,m)<T.hitR&&G.R()<c.n*T.memHurt*dt*(covered(G,c,m)?T.smokeCut:1)){m.hp--;toast(m.nm+'が被弾','w');
-      if(m.hp<=0){m.down=true;m.deadT=T.reviveWin;m.task=null;if(sv.carry&&sv.group&&sv.group.includes(m))sv.group=sv.group.filter(x=>x!==m);toast(m.nm+'が倒れた。救護を！','r')}break}}
+    if(m.hp<=0){m.down=true;m.deadT=T.reviveWin;m.task=null;if(sv.carry&&sv.group&&sv.group.includes(m))sv.group=sv.group.filter(x=>x!==m);toast(m.nm+'が倒れた。救護を！','r')}}
   // 隊員の行動
   const carriers=[];
   for(const m of G.mem){if(!alive(m))continue;const t=m.task;let working=null;
     if(!t){ // 警戒：その場で待機し、射程内に敵が来たら自動で攻撃
       const c=G.clusters.filter(c=>dist(c,m)<=T.visM).sort((a,b)=>dist(a,m)-dist(b,m))[0];
-      if(c){c.prog+=m.fire*dt;m.working=true;m.guardFire=true;m.prog=c.prog/c.need;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});
-        if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n}}
+      if(c){m.working=true;m.guardFire=true;memShoot(G,m,c,dt,false);m.prog=clamp(c.prog/c.need,0,1)}
       else{m.working=false;m.guardFire=false;m.prog=0}
       continue}
     if(t.k==='move'){if(dist(m,t)>1)moveTo(m,t.x,t.y,T.speed*dt);else m.task=null;
       const c=G.clusters.filter(c=>dist(c,m)<=T.visM).sort((a,b)=>dist(a,m)-dist(b,m))[0];
-      if(c){c.prog+=m.fire*dt*T.moveEff;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n}}
+      if(c)memShoot(G,m,c,dt,true);
       continue}
     if(t.k==='recall'){if(dist(m,H)<=T.boardR-6)m.task=null;else moveTo(m,m.home.x,m.home.y,T.speed*dt);continue}
     if(t.k==='fire'){const c=t.c;if(!G.clusters.includes(c)){m.task=null;continue}
-      if(dist(m,c)>T.visM)moveTo(m,c.x,c.y,T.speed*dt);else{c.prog+=m.fire*dt;working=c;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});
-        if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n;}}}
+      if(dist(m,c)>T.visM)moveTo(m,c.x,c.y,T.speed*dt);else{working=c;memShoot(G,m,c,dt,false)}}
     else if(t.k==='surv'){if(sv.aboard){m.task=null;continue}
       if(dist(m,sv)>3.5)moveTo(m,sv.x,sv.y,T.speed*dt);
       else if(!sv.treated){sv.prog+=m.med*dt;working=sv;if(sv.prog>=T.treatNeed){sv.treated=true;}}
@@ -215,7 +224,7 @@ function draw(t){
     ring(p,15,f,c.reached?'#ff3b30':f>.66?'#f0b94a':'#8497ae',3);
     if(c.prog>0)ring(p,20,c.prog/c.need,'#5fd38a',3);
     if(c.reached){ctx.strokeStyle='#ff3b3088';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(c0.x,c0.y);ctx.stroke();ctx.setLineDash([])}ctx.globalAlpha=1}
-  for(const tr of G.tracers){const a=P(tr.x1,tr.y1),b=P(tr.x2,tr.y2);ctx.strokeStyle='#9fffc4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+  for(const tr of G.tracers){const a=P(tr.x1,tr.y1),b=P(tr.x2,tr.y2);ctx.strokeStyle=tr.e?(tr.hit?'rgba(255,90,70,.95)':'rgba(255,120,100,.3)'):(tr.hit?'#9fffc4':'rgba(159,255,196,.28)');ctx.lineWidth=tr.hit?1.8:1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
   // スモーク
   for(const s of G.smokes){const p=P(s.x,s.y),f=Math.min(1,s.t/.8+.3),life=1-Math.max(0,(s.t-(s.life-3))/3),r=s.r*V.sc*f;
     for(let i=0;i<5;i++){const a=t*.4+i*1.26,ox=Math.cos(a)*r*.35,oy=Math.sin(a)*r*.35;const g=ctx.createRadialGradient(p.x+ox,p.y+oy,0,p.x+ox,p.y+oy,r*.75);g.addColorStop(0,`rgba(205,215,225,${.72*life})`);g.addColorStop(1,'rgba(205,215,225,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x+ox,p.y+oy,r*.75,0,7);ctx.fill()}
@@ -280,7 +289,7 @@ function title(){S.phase='title';S.G=null;S._chipH=null;$('#chips').innerHTML=''
   <h2>操作</h2><ul style="font-size:13px;padding-left:18px"><li>下の名前を選んでから対象をタップ。または対象を直接タップ（手の空いた最寄りの隊員が向かう）。</li><li><b>スモーク</b>：各隊員が2個持つ。隊員を選んで「スモークを投げる」→ 投げたい場所をタップ。煙の中の敵は<b>動きが鈍り、射撃が大きく弱まる</b>。敵とヘリの間・運搬の道筋に置くと、煙越しの射撃も弱まる（12秒）。</li><li>ポーズはいつでも可能。時間は流れ続ける。</li></ul>
   <div class="row"><button class="b gn" id="go" style="flex:1;min-height:52px;font-size:16px">開始</button></div></div></div>`;
   $('#go').onclick=start}
-function start(){S.seed=(Math.random()*1e9)|0;S.G=newGame(S.seed);S.phase='play';S.sel=null;$('#scr').innerHTML='';$('#log').innerHTML='';resize();renderUI();toast('着陸。敵が音に引かれて来る！','w')}
+function start(){S.seed=(Math.random()*1e9)|0;S.G=newGame(S.seed);if(S.eqPref)for(const i in S.eqPref)S.G.mem[i].eq=S.eqPref[i];S.phase='play';S.sel=null;$('#scr').innerHTML='';$('#log').innerHTML='';resize();renderUI();toast('着陸。敵が音に引かれて来る！','w')}
 function takeoff(){const G=S.G;if(G&&!G.over){G.over=true;G.sTake=true}}
 
 /* ================= 入力 ================= */
@@ -310,11 +319,15 @@ $('#chips').addEventListener('pointerdown',e=>{e.preventDefault();const b=e.targ
 $('#bSmoke').onclick=()=>{if(S.sel&&alive(S.sel)&&S.sel.smoke>0){S.aim=!S.aim;renderUI()}};
 $('#bPause').onclick=()=>{const G=S.G;if(!G||G.over)return;G.paused=!G.paused;renderUI()};
 $('#bTake').onclick=takeoff;
-(function(){try{const o=JSON.parse(localStorage.getItem('tm_set')||'{}');for(const k of ['visH','visM','enemySp','moveEff'])if(typeof o[k]==='number')T[k]=o[k]}catch(e){}
- const defs=[['sH','vH','visH'],['sM','vM','visM'],['sS','vS','enemySp'],['sE','vE','moveEff']];
+(function(){try{const o=JSON.parse(localStorage.getItem('tm_set')||'{}');for(const k of ['visH','visM','enemySp','accStop','accMove','eAcc','smokeAcc'])if(typeof o[k]==='number')T[k]=o[k]}catch(e){}
+ const defs=[['sH','vH','visH'],['sM','vM','visM'],['sS','vS','enemySp'],['sA','vA','accStop'],['sB','vB','accMove'],['sC','vC','eAcc'],['sD','vD','smokeAcc']];
  const sync=()=>defs.forEach(([i,v,k])=>{$('#'+i).value=T[k];$('#'+v).textContent=T[k]});sync();
- defs.forEach(([i,v,k])=>$('#'+i).oninput=e=>{T[k]=+e.target.value;$('#'+v).textContent=T[k];try{localStorage.setItem('tm_set',JSON.stringify({visH:T.visH,visM:T.visM,enemySp:T.enemySp,moveEff:T.moveEff}))}catch(_){}});
- $('#bSet').onclick=()=>{const p=$('#set');p.style.display=p.style.display==='none'?'block':'none'}})();
+ defs.forEach(([i,v,k])=>$('#'+i).oninput=e=>{T[k]=+e.target.value;$('#'+v).textContent=T[k];try{localStorage.setItem('tm_set',JSON.stringify({visH:T.visH,visM:T.visM,enemySp:T.enemySp,accStop:T.accStop,accMove:T.accMove,eAcc:T.eAcc,smokeAcc:T.smokeAcc}))}catch(_){}});
+
+ $('#cN').onchange=e=>{T.night=e.target.checked};
+ window.buildEq=()=>{const G=S.G;$('#eqs').innerHTML=G?'<b>装備</b>'+G.mem.map((m,i)=>`<div style="margin-top:4px">${m.nm} <select data-i="${i}" style="background:#0e1622;color:#e6edf5;border:1px solid #2a3a50;border-radius:5px;font-size:12px">${Object.entries(EQUIP).map(([k,e])=>`<option value="${k}" ${m.eq===k?'selected':''}>${e.nm}</option>`).join('')}</select></div>`).join(''):''};
+ $('#eqs').addEventListener('change',e=>{const i=+e.target.dataset.i;if(S.G&&!isNaN(i)){S.G.mem[i].eq=e.target.value;S.eqPref=S.eqPref||{};S.eqPref[i]=e.target.value}});
+ $('#bSet').onclick=()=>{const p=$('#set');p.style.display=p.style.display==='none'?'block':'none';if(p.style.display==='block')buildEq()}})();
 $('#bZoom').onclick=()=>{S.zoom=!S.zoom;$('#bZoom').textContent=S.zoom?'近景':'広域';resize()};
 $('#bRecall').onclick=()=>{const G=S.G;if(!G||G.over)return;S.aim=false;S.sel=null;for(const m of G.mem){if(!alive(m))continue;if(m.task&&m.task.k==='surv'&&G.surv.treated&&G.surv.carry)continue;m.task={k:'recall'};m.flashT=performance.now()}renderUI()};
 
