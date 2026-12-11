@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
 #chips{position:absolute;left:6px;right:6px;bottom:14px;display:flex;gap:6px;z-index:4;justify-content:center}
 .chip{flex:1 1 0;max-width:200px;min-height:56px;padding:6px 8px;border:2px solid var(--ln);background:rgba(20,30,44,.92);color:var(--tx);border-radius:10px;font-size:12px;font-family:inherit;text-align:left;position:relative;overflow:hidden}
-.chip.sel{border-color:#fff;background:#2f7fd8;color:#fff;box-shadow:0 0 0 2px #2f7fd8,0 0 14px rgba(80,160,255,.8);transform:translateY(-6px)}.chip.sel small{color:#dbeaff}.chip.down{border-color:var(--rd);opacity:.8}.chip.dead{opacity:.35}
+.chip.sel{border-color:#fff;background:#fff;color:#111;box-shadow:0 0 0 2px #fff,0 0 16px rgba(255,255,255,.7);transform:translateY(-6px)}.chip.sel small{color:#333}.chip.down{border-color:var(--rd);opacity:.8}.chip.dead{opacity:.35}
 .chip b{display:block;font-size:12px}.chip small{color:var(--dim);font-size:10px}
 .chip{display:flex;gap:6px;align-items:center;transition:transform .08s}.chip img{width:42px;height:42px;border-radius:8px;flex:none;background:#0b141f;display:block}.chip .tx{min-width:0}
 #hint{position:absolute;right:8px;top:8px;font-size:11px;color:var(--dim);text-align:right;pointer-events:none;z-index:2;max-width:38%}
@@ -180,6 +180,7 @@ function draw(t){
   for(const m of G.mem){if(m.dead)continue;const p=P(m.x,m.y);
     if(S.sel===m){ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,15+Math.sin(t*5),0,7);ctx.stroke();ctx.setLineDash([])}
     if(m.task&&alive(m)){const tg=m.task.k==='fire'?m.task.c:m.task.k==='surv'?G.surv:m.task.m;if(tg){const q=P(tg.x,tg.y);ctx.strokeStyle=m.col+'55';ctx.setLineDash([3,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([])}}
+    if(alive(m)){const rr=S.sel===m?15+2*Math.sin(performance.now()/160):10;ctx.save();ctx.strokeStyle=m.col;ctx.lineWidth=S.sel===m?4:1.5;ctx.globalAlpha=S.sel===m?1:.7;ctx.beginPath();ctx.arc(p.x,p.y,rr,0,7);ctx.stroke();if(S.sel===m){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,rr+4,0,7);ctx.stroke()}ctx.restore()}
     ctx.globalAlpha=m.down?.55:1;ctx.fillStyle=m.col;ctx.beginPath();ctx.arc(p.x,p.y,m.down?5:7,0,7);ctx.fill();ctx.globalAlpha=1;
     ctx.fillStyle='#000';ctx.font='bold 9px sans-serif';ctx.fillText(m.id,p.x-3,p.y+3);
     if(m.down){ring(p,13,m.deadT/T.reviveWin,'#ff5d4f',3);if(m.rev>0)ring(p,18,m.rev/T.reviveNeed,'#5fd38a',3)}
@@ -203,7 +204,7 @@ function renderUI(){
   [...hp.children].forEach((s,i)=>s.classList.toggle('on',i<5-Math.floor(G.dmg/20.01)));hp.classList.toggle('hot',G.dmg>=50);
   $('#sv').textContent=G.surv.aboard?'搭乗済':G.surv.carry?'運搬中':G.surv.treated?'処置済':G.surv.prog>0?'処置中':'未処置';
   $('#bPause').textContent=G.paused?'▶':'⏸';
-  $('#chips').innerHTML=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col};${S.sel===m?'':flashStyle(m)}"><img src="${face(m)}" alt=""><span class="tx"><b>${m.nm}</b><small>${jobText(m)}<br>煙 ${'●'.repeat(m.smoke)+'○'.repeat(T.smokeN-m.smoke)}</small></span></button>`).join('');
+  const _h=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col};${S.sel===m?'':flashStyle(m)}"><img src="${face(m)}" alt=""><span class="tx"><b>${m.nm}</b><small>${jobText(m)}<br>煙 ${'●'.repeat(m.smoke)+'○'.repeat(T.smokeN-m.smoke)}</small></span></button>`).join('');if(_h!==S._chipH){S._chipH=_h;$('#chips').innerHTML=_h}
   {const b=$('#bSmoke'),m=S.sel;if(m&&alive(m)&&m.smoke>0){b.style.display='block';b.textContent=S.aim?'投擲をやめる':m.nm+'：スモークを投げる（残'+m.smoke+'）';b.style.background=S.aim?'#5a3a1f':'#33475f'}else{b.style.display='none';if(!m||m.smoke<=0)S.aim=false}}
   $('#hint').textContent=S.aim?'スモークを投げる場所をタップ（範囲の円の中。遠くは最大距離まで）':S.sel?S.sel.nm+'を選択中：敵・要救助者・倒れた隊員をタップして割り当て':'隊員を選ぶか、対象を直接タップ（手の空いた最寄りの隊員が向かう）';
 }
@@ -224,7 +225,7 @@ function resultScreen(){
   <div class="row"><button class="b gn" id="again" style="flex:1;min-height:50px">もう一度</button><button class="b" id="ttl">タイトルへ</button></div></div></div>`;
   $('#again').onclick=start;$('#ttl').onclick=title;
 }
-function title(){S.phase='title';S.G=null;$('#chips').innerHTML='';$('#hint').textContent='';
+function title(){S.phase='title';S.G=null;S._chipH=null;$('#chips').innerHTML='';$('#hint').textContent='';
   $('#scr').innerHTML=`<div class="scr"><div class="in"><h1>地上フェーズ：タイムマネジメント</h1>
   <p>着陸済み。大きな音のヘリに引かれて、敵が<b>ランダムな方向</b>から押し寄せる。ヘリが壊れたら全員終わり。要救助者（橙）を処置して、ヘリまで運び、離陸する。</p>
   <h2>隊員4人を、作業に割り振る</h2>
@@ -257,7 +258,8 @@ cv.addEventListener('pointerdown',e=>{const G=S.G;if(!G||G.over||S.phase!=='play
   if(!m){toast('手が空いていない。隊員を選んで割り当て','w');renderUI();return}
   if(tp.k==='revive'&&tp.m===m)return;
   assign(m,tp);S.sel=null;renderUI()});
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!S.G)return;const m=S.G.mem[+b.dataset.i];if(m.dead)return;
+$('#chips').addEventListener('click',e=>e.preventDefault());
+$('#chips').addEventListener('pointerdown',e=>{e.preventDefault();const b=e.target.closest('.chip');if(!b||!S.G)return;const m=S.G.mem[+b.dataset.i];if(m.dead)return;
   S.aim=false;if(S.sel&&S.sel!==m&&m.down){assign(S.sel,{k:'revive',m});S.sel=null}else S.sel=S.sel===m?null:m;renderUI()});
 $('#bSmoke').onclick=()=>{if(S.sel&&alive(S.sel)&&S.sel.smoke>0){S.aim=!S.aim;renderUI()}};
 $('#bPause').onclick=()=>{const G=S.G;if(!G||G.over)return;G.paused=!G.paused;renderUI()};
