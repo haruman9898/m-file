@@ -88,7 +88,7 @@ function spawnCluster(G){const R=G.R,a=R()*Math.PI*2,n=1+Math.floor(R()*(1+Math.
   G.clusters.push({x:Math.cos(a)*T.spawnR,y:Math.sin(a)*T.spawnR,n,need:T.fireNeed*n,prog:0,reached:false,ang:a,sp:T.enemySp*(.9+R()*.2)})}
 const fl=(G,x,y,txt,col)=>G.floats.push({x,y,txt,col:col||'#9fffc4',t:0});
 function assign(m,task){if(!m||!alive(m))return false;m.task=task;const G=S.G;
-  const tg=task.k==='fire'?task.c:task.k==='surv'?G.surv:task.m;
+  const tg=task.k==='fire'?task.c:task.k==='surv'?G.surv:task.k==='move'?task:task.m;
   G.fx.push({m,tx:tg.x,ty:tg.y,t:0,col:m.col});m.flashT=performance.now();
   return true}
 
@@ -119,7 +119,13 @@ function step(dt){
   // 隊員の行動
   const carriers=[];
   for(const m of G.mem){if(!alive(m))continue;const t=m.task;let working=null;
-    if(!t){if(dist(m,m.home)>1.5)moveTo(m,m.home.x,m.home.y,T.speed*dt);continue}
+    if(!t){ // 警戒：その場で待機し、射程内に敵が来たら自動で攻撃
+      const c=G.clusters.filter(c=>dist(c,m)<=T.fireR).sort((a,b)=>dist(a,m)-dist(b,m))[0];
+      if(c){c.prog+=m.fire*dt;m.working=true;m.guardFire=true;m.prog=c.prog/c.need;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});
+        if(c.prog>=c.need){G.clusters.splice(G.clusters.indexOf(c),1);G.kills+=c.n}}
+      else{m.working=false;m.guardFire=false;m.prog=0}
+      continue}
+    if(t.k==='move'){if(dist(m,t)>1)moveTo(m,t.x,t.y,T.speed*dt);else m.task=null;continue}
     if(t.k==='recall'){if(dist(m,H)<=T.boardR-6)m.task=null;else moveTo(m,m.home.x,m.home.y,T.speed*dt);continue}
     if(t.k==='fire'){const c=t.c;if(!G.clusters.includes(c)){m.task=null;continue}
       if(dist(m,c)>T.fireR)moveTo(m,c.x,c.y,T.speed*dt);else{c.prog+=m.fire*dt;working=c;G.tracers.push({x1:m.x,y1:m.y,x2:c.x,y2:c.y,l:.08});
@@ -160,7 +166,7 @@ function draw(t){
   // 視界（ヘリ＋隊員）。見える範囲だけ少し明るい
   ctx.save();ctx.beginPath();ctx.moveTo(c0.x+T.visH*V.sc,c0.y);ctx.arc(c0.x,c0.y,T.visH*V.sc,0,7);
   for(const m of G.mem){if(m.dead)continue;const q=P(m.x,m.y);ctx.moveTo(q.x+T.visM*V.sc,q.y);ctx.arc(q.x,q.y,T.visM*V.sc,0,7)}
-  ctx.fillStyle='rgba(110,160,210,.07)';ctx.fill();ctx.strokeStyle='rgba(110,160,210,.22)';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+  ctx.fillStyle='rgba(110,160,210,.07)';ctx.fill();ctx.restore();
   ctx.strokeStyle='#1c2a3a';ctx.lineWidth=1;for(const r of [T.reachR]){ctx.beginPath();ctx.arc(c0.x,c0.y,r*V.sc,0,7);ctx.stroke()}
   // ソナーの輪：ヘリの音が外へ広がり、視界外の敵の方角だけ光る
   {const per=2.2,ph=(t%per)/per,rr=T.visH*V.sc;
@@ -199,8 +205,7 @@ function draw(t){
   if(S.aim&&S.sel&&alive(S.sel)){const p=P(S.sel.x,S.sel.y);ctx.strokeStyle='#cfe3f5';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(p.x,p.y,T.smokeRange*V.sc,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#cfe3f5';ctx.font='bold 11px sans-serif';ctx.fillText('投げる場所をタップ',p.x-40,p.y-T.smokeRange*V.sc-6)}
   // 隊員
   for(const m of G.mem){if(m.dead)continue;const p=P(m.x,m.y);
-    if(S.sel===m){ctx.strokeStyle='#5cc8ff';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,15+Math.sin(t*5),0,7);ctx.stroke();ctx.setLineDash([])}
-    if(m.task&&alive(m)){const tg=m.task.k==='fire'?m.task.c:m.task.k==='surv'?G.surv:m.task.m;if(tg){const q=P(tg.x,tg.y);ctx.strokeStyle=m.col+'55';ctx.setLineDash([3,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([])}}
+    if(m.task&&alive(m)){const tg=m.task.k==='fire'?m.task.c:m.task.k==='surv'?G.surv:m.task.k==='move'?m.task:m.task.m;if(tg){const q=P(tg.x,tg.y);if(m.task.k==='move'){ctx.save();ctx.strokeStyle=m.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x-5,q.y-5);ctx.lineTo(q.x+5,q.y+5);ctx.moveTo(q.x+5,q.y-5);ctx.lineTo(q.x-5,q.y+5);ctx.stroke();ctx.restore()}ctx.strokeStyle=m.col+'55';ctx.setLineDash([3,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([])}}
     if(alive(m)){const rr=S.sel===m?15+2*Math.sin(performance.now()/160):10;ctx.save();ctx.strokeStyle=m.col;ctx.lineWidth=S.sel===m?4:1.5;ctx.globalAlpha=S.sel===m?1:.7;ctx.beginPath();ctx.arc(p.x,p.y,rr,0,7);ctx.stroke();if(S.sel===m){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,rr+4,0,7);ctx.stroke()}ctx.restore()}
     ctx.globalAlpha=m.down?.55:1;ctx.fillStyle=m.col;ctx.beginPath();ctx.arc(p.x,p.y,m.down?5:7,0,7);ctx.fill();ctx.globalAlpha=1;
     ctx.fillStyle='#000';ctx.font='bold 9px sans-serif';ctx.fillText(m.id,p.x-3,p.y+3);
@@ -215,7 +220,7 @@ function draw(t){
 /* ================= UI ================= */
 function face(m){const k={L:{hair:'#3a2a1c',hat:'#4d5a3a',skin:'#e8b88f',extra:'<rect x="14" y="22" width="36" height="5" fill="#2b3320"/>'},D:{hair:'#1c1c1c',hat:'#e8eef2',skin:'#d9a37a',extra:'<rect x="29" y="8" width="6" height="14" fill="#d33"/><rect x="25" y="12" width="14" height="6" fill="#d33"/>'},M:{hair:'#b4482b',hat:'#e8eef2',skin:'#f1c6a2',extra:'<rect x="29" y="8" width="6" height="14" fill="#d33"/><rect x="25" y="12" width="14" height="6" fill="#d33"/><path d="M12 36 q-4 18 6 22 l2 -20z M52 36 q4 18 -6 22 l-2 -20z" fill="#b4482b"/>'},H:{hair:'#222',hat:'#3b3f4a',skin:'#c68a62',extra:'<rect x="14" y="30" width="36" height="5" fill="#111" opacity=".85"/><path d="M20 46 q12 12 24 0 v4 q-12 12 -24 0z" fill="#222"/>'}}[m.id];
 const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${m.col}"/><path d="M6 64 q4-16 26-16 q22 0 26 16z" fill="#2a3340"/><rect x="26" y="40" width="12" height="10" fill="${k.skin}"/><ellipse cx="32" cy="32" rx="15" ry="17" fill="${k.skin}"/><path d="M15 28 q0-20 17-20 q17 0 17 20 z" fill="${k.hat}"/>${k.extra}<circle cx="26" cy="35" r="2" fill="#222"/><circle cx="38" cy="35" r="2" fill="#222"/><path d="M27 44 q5 3 10 0" stroke="#7a3d2b" stroke-width="2" fill="none"/></svg>`;return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg)}
-function jobText(m){if(m.dead)return'死亡';if(m.down)return'倒れている！';const t=m.task;if(!t)return'待機';if(t.k==='recall')return'帰還中';if(t.k==='fire')return'迎撃へ';if(t.k==='surv')return S.G.surv.treated?'運搬':'処置';return'救護'}
+function jobText(m){if(m.dead)return'死亡';if(m.down)return'倒れている！';const t=m.task;if(!t)return m.guardFire?'交戦中':'警戒';if(t.k==='move')return'移動中';if(t.k==='recall')return'帰還中';if(t.k==='fire')return'迎撃へ';if(t.k==='surv')return S.G.surv.treated?'運搬':'処置';return'救護'}
 function flashStyle(m){const f=m.flashT?clamp(1-(performance.now()-m.flashT)/650,0,1):0;return f>0?`box-shadow:0 0 ${Math.round(f*16)}px rgba(95,211,138,${f});border-top-color:rgba(95,211,138,${.3+f*.7});border-right-color:rgba(95,211,138,${.3+f*.7});border-bottom-color:rgba(95,211,138,${.3+f*.7});background:rgba(40,90,62,${f*.6+.3})`:''}
 function renderUI(){
   const G=S.G;if(!G)return;
@@ -227,7 +232,7 @@ function renderUI(){
   $('#bPause').textContent=G.paused?'▶':'⏸';
   const _h=G.mem.map((m,i)=>`<button class="chip ${S.sel===m?'sel':''} ${m.down?'down':''} ${m.dead?'dead':''}" data-i="${i}" style="border-left:6px solid ${m.col};${S.sel===m?'':flashStyle(m)}"><img src="${face(m)}" alt=""><span class="tx"><b>${m.nm}</b><small>${jobText(m)}<br>煙 ${'●'.repeat(m.smoke)+'○'.repeat(T.smokeN-m.smoke)}</small></span></button>`).join('');if(_h!==S._chipH){S._chipH=_h;$('#chips').innerHTML=_h}
   {const b=$('#bSmoke'),m=S.sel;if(m&&alive(m)&&m.smoke>0){b.style.display='block';b.textContent=S.aim?'投擲をやめる':m.nm+'：スモークを投げる（残'+m.smoke+'）';b.style.background=S.aim?'#5a3a1f':'#33475f'}else{b.style.display='none';if(!m||m.smoke<=0)S.aim=false}}
-  $('#hint').textContent=S.aim?'スモークを投げる場所をタップ（範囲の円の中。遠くは最大距離まで）':S.sel?S.sel.nm+'を選択中：敵・要救助者・倒れた隊員をタップして割り当て':'隊員を選ぶか、対象を直接タップ（手の空いた最寄りの隊員が向かう）';
+  $('#hint').textContent=S.aim?'スモークを投げる場所をタップ（範囲の円の中。遠くは最大距離まで）':S.sel?S.sel.nm+'を選択中：地面をタップで移動、敵・要救助者・倒れた隊員をタップで割り当て':'隊員を選ぶか、対象を直接タップ（手の空いた最寄りの隊員が向かう）';
 }
 function resultScreen(){
   const G=S.G;let grade,col,note;const sv=G.surv;
@@ -274,7 +279,8 @@ cv.addEventListener('pointerdown',e=>{const G=S.G;if(!G||G.over||S.phase!=='play
   {let bm=null,bd=36;for(const m of G.mem){if(m.dead||m.down)continue;const p=P(m.x,m.y),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bm=m}}
     const o=pickTarget(x,y,true);
     if(bm&&(!o||bd<=o.d+10)){S.sel=S.sel===bm?null:bm;renderUI();return}}
-  const tp=pickTarget(x,y);if(!tp){S.sel=null;renderUI();return}
+  const tp=pickTarget(x,y);
+  if(!tp){const sm=S.sel;if(sm&&alive(sm)){let wx=(x-V.cx)/V.sc,wy=(y-V.cy)/V.sc;const d=Math.hypot(wx,wy),mx=T.spawnR-8;if(d>mx){wx*=mx/d;wy*=mx/d}assign(sm,{k:'move',x:wx,y:wy});S.sel=null}renderUI();return}
   let m=S.sel;if(m&&!alive(m))m=null;if(!m)m=nearestFree(G,tp);
   if(!m){toast('手が空いていない。隊員を選んで割り当て','w');renderUI();return}
   if(tp.k==='revive'&&tp.m===m)return;
