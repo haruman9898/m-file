@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>コンセプトモック</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#000;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#d8d4c8}
+.scene{position:relative;width:1280px;height:720px;overflow:hidden;background:#111}
+.scene>svg.bg{position:absolute;inset:0}
+.hud{position:absolute;font-size:15px;letter-spacing:.04em}
+.panel{position:absolute;background:rgba(10,12,14,.78);border:1px solid rgba(200,190,160,.35);padding:14px 18px;line-height:1.7}
+.panel h4{font-size:13px;color:#c9a35a;letter-spacing:.2em;margin-bottom:6px;font-weight:700}
+.tag{display:inline-block;font-size:12px;border:1px solid #c9a35a;color:#c9a35a;padding:0 6px;margin-right:6px}
+.cap{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.9));padding:40px 30px 18px;font-size:19px}
+.cap b{color:#e8b94f}
+.bar{height:10px;background:#222;border:1px solid #555;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;display:block}
+.slot{width:74px;height:74px;border:1px solid rgba(200,190,160,.5);background:rgba(10,12,14,.7);display:inline-block;margin-right:8px;text-align:center;font-size:11px;padding-top:44px;position:relative}
+.slot s{position:absolute;top:8px;left:0;right:0;text-decoration:none;font-size:26px}
+.slot em{position:absolute;top:2px;left:5px;font-style:normal;color:#c9a35a}
+</style></head><body>
+
+<!-- 共通: 巨大兵器 -->
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2229"/><stop offset=".55" stop-color="#6b5a49"/><stop offset=".8" stop-color="#b8814a"/><stop offset="1" stop-color="#3a3028"/></linearGradient>
+<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2824"/><stop offset="1" stop-color="#0c0b0a"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4e50"/><stop offset=".5" stop-color="#2a2d2f"/><stop offset="1" stop-color="#15171a"/></linearGradient>
+<linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a78" stop-opacity="0"/><stop offset="1" stop-color="#b79a78" stop-opacity=".55"/></linearGradient>
+<filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="blur2"><feGaussianBlur stdDeviation="1.6"/></filter>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffd27a"/><stop offset=".35" stop-color="#ff8a2a" stop-opacity=".8"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient>
+
+<g id="walker">
+  <!-- legs -->
+  <path d="M-150 -40 L-260 120 L-290 330 L-262 336 L-228 140 L-120 10Z" fill="url(#metal)"/>
+  <path d="M-60 -30 L-110 130 L-120 340 L-84 344 L-62 140 L-10 0Z" fill="url(#metal)"/>
+  <path d="M150 -40 L260 120 L290 330 L262 336 L228 140 L120 10Z" fill="url(#metal)"/>
+  <path d="M60 -30 L110 130 L120 340 L84 344 L62 140 L10 0Z" fill="url(#metal)"/>
+  <!-- joints -->
+  <circle cx="-258" cy="125" r="22" fill="#23262a"/><circle cx="258" cy="125" r="22" fill="#23262a"/>
+  <circle cx="-108" cy="130" r="18" fill="#23262a"/><circle cx="108" cy="130" r="18" fill="#23262a"/>
+  <!-- body -->
+  <path d="M-210 -40 L-160 -120 L160 -120 L210 -40 L150 20 L-150 20Z" fill="url(#metal)" stroke="#0a0b0c" stroke-width="3"/>
+  <path d="M-150 -118 L-110 -170 L110 -170 L150 -118Z" fill="#2d3033"/>
+  <!-- turret + cannon -->
+  <rect x="-60" y="-215" width="120" height="60" rx="8" fill="#34383b"/>
+  <rect x="-18" y="-330" width="36" height="130" fill="#26292c"/>
+  <rect x="-26" y="-345" width="52" height="30" fill="#1b1d20"/>
+  <!-- armor seams -->
+  <path d="M-150 -80 L150 -80 M-170 -30 L170 -30" stroke="#0a0b0c" stroke-width="3" opacity=".7"/>
+  <!-- sensor eye -->
+  <circle cx="0" cy="-185" r="9" fill="#ff3b2a"/>
+  <circle cx="0" cy="-185" r="26" fill="url(#glow)" opacity=".5"/>
+  <!-- rim light -->
+  <path d="M-210 -40 L-160 -120 L160 -120" fill="none" stroke="#d9a366" stroke-width="2" opacity=".55"/>
+</g>
+
+<g id="soldier"> <!-- 後ろ姿 -->
+  <ellipse cx="0" cy="-8" rx="20" ry="4" fill="#000" opacity=".5"/>
+  <path d="M-14 -90 L14 -90 L18 -40 L10 0 L-10 0 L-18 -40Z" fill="#232624"/>
+  <rect x="-20" y="-150" width="40" height="62" rx="8" fill="#2c302c"/>
+  <rect x="-30" y="-148" width="60" height="16" rx="6" fill="#3a3f3a"/>
+  <circle cx="0" cy="-168" r="14" fill="#1d201e"/>
+  <rect x="-10" y="-170" width="20" height="5" fill="#c9a35a" opacity=".8"/>
+  <rect x="18" y="-135" width="10" height="75" fill="#15171a"/>
+  <path d="M-4 -140 L-4 -90" stroke="#c9a35a" stroke-width="2" opacity=".5"/>
+</g>
+</defs></svg>
+
+<!-- ============ 場面1: 接近・観察 ============ -->
+<div class="scene" id="s1">
+<svg class="bg" viewBox="0 0 1280 720">
+ <rect width="1280" height="720" fill="url(#sky)"/>
+ <ellipse cx="640" cy="470" rx="620" ry="70" fill="#d9a366" opacity=".35" filter="url(#blur6)"/>
+ <g transform="translate(800 450) scale(.55)" opacity=".85"><use href="#walker"/></g>
+ <rect y="440" width="1280" height="40" fill="url(#fog)"/>
+ <path d="M0 520 Q300 470 640 500 T1280 490 V720 H0Z" fill="url(#ground)"/>
+ <g fill="#1a1816"><rect x="120" y="470" width="40" height="70"/><rect x="170" y="490" width="30" height="50"/><path d="M980 500 l50 -60 l30 60z"/></g>
+ <g transform="translate(250 700) scale(1.5)"><use href="#soldier"/></g>
+ <rect width="1280" height="720" fill="url(#vig)"/>
+</svg>
+<div class="hud" style="left:30px;top:24px"><span class="tag">MISSION 03</span>脚付き砲台「ガルム」撃破</div>
+<div class="hud" style="left:30px;top:56px;color:#9a9484">▸ 距離 2,400m　▸ 味方部隊：後方で待機中</div>
+<div class="panel" style="right:30px;top:90px;width:340px"><h4>▌ 無線</h4>「…砲台は脚を動かして進んでいる。動きを見ろ、必ずクセがある」<br><span style="color:#9a9484">― 司令部</span></div>
+<div class="panel" style="right:30px;top:260px;width:340px"><h4>▌ 観察ログ　2 / 6</h4>
+ <div>✔ 脚が上がると <b style="color:#e8b94f">腹の装甲が開く</b></div>
+ <div>✔ 砲塔が止まったら <b style="color:#e8b94f">主砲斉射の前兆</b></div>
+ <div style="color:#6a665c">？？？</div><div style="color:#6a665c">？？？</div>
+</div>
+<div class="cap"><b>① 接近・観察：</b>遠くから敵の動きを見て、パターンを覚える。ここで覚えた情報が、あとの攻撃の「一瞬」を狙う武器になる。</div>
+</div>
+
+<!-- ============ 場面2: 戦闘・回避 ============ -->
+<div class="scene" id="s2">
+<svg class="bg" viewBox="0 0 1280 720">
+ <rect width="1280" height="720" fill="url(#sky)"/>
+ <ellipse cx="640" cy="400" rx="700" ry="80" fill="#d9a366" opacity=".35" filter="url(#blur6)"/>
+ <g transform="translate(640 340) scale(1.15)"><use href="#walker"/></g>
+ <rect y="360" width="1280" height="140" fill="url(#fog)"/>
+ <path d="M0 540 Q300 500 640 520 T1280 510 V720 H0Z" fill="url(#ground)"/>
+ <!-- 着弾予兆 -->
+ <ellipse cx="420" cy="620" rx="190" ry="48" fill="none" stroke="#ff4a2a" stroke-width="3" stroke-dasharray="14 8"/>
+ <ellipse cx="420" cy="620" rx="190" ry="48" fill="#ff3a1a" opacity=".18"/>
+ <path d="M640 -10 L420 620" stroke="#ff4a2a" stroke-width="1.5" opacity=".5" stroke-dasharray="6 6"/>
+ <g transform="translate(770 690) scale(1.9)"><use href="#soldier"/></g>
+ <g fill="#8a7a66" opacity=".25" filter="url(#blur6)"><ellipse cx="300" cy="600" rx="140" ry="30"/><ellipse cx="900" cy="590" rx="170" ry="26"/></g>
+ <rect width="1280" height="720" fill="url(#vig)"/>
+</svg>
+<div class="hud" style="left:30px;top:24px"><span class="tag">MISSION 03</span>脚付き砲台「ガルム」</div>
+<div class="panel" style="left:30px;top:70px;width:280px;padding:10px 14px"><h4>▌ 兵士</h4>
+ HP <div class="bar"><i style="width:72%;background:#9fb07a"></i></div>
+ スタミナ <div class="bar"><i style="width:45%;background:#c9a35a"></i></div></div>
+<div class="hud" style="left:540px;top:120px;color:#ff6a4a;font-size:20px;font-weight:700;letter-spacing:.3em">▲ 主砲斉射 ▲</div>
+<div class="hud" style="left:540px;top:152px;color:#c9c3b3;font-size:14px">着弾まで 1.2s ／ 予兆：砲塔が停止した</div>
+<div style="position:absolute;left:30px;bottom:130px"><span class="slot"><em>1</em><s>▯</s>ライフル</span><span class="slot"><em>2</em><s>✸</s>吸着爆薬</span><span class="slot"><em>3</em><s>◎</s>砲撃要請</span><span class="slot"><em>4</em><s>☁</s>煙幕</span></div>
+<div class="cap"><b>② 戦闘・回避：</b>敵の攻撃には必ず「予兆」がある（赤い着弾円、砲塔の停止など）。覚えたパターンを見て、走って避ける。</div>
+</div>
+
+<!-- ============ 場面3: 弱点の一瞬 ============ -->
+<div class="scene" id="s3">
+<svg class="bg" viewBox="0 0 1280 720">
+ <rect width="1280" height="720" fill="url(#sky)"/>
+ <ellipse cx="640" cy="360" rx="700" ry="90" fill="#d9a366" opacity=".4" filter="url(#blur6)"/>
+ <g transform="translate(640 250) scale(1.7)"><use href="#walker"/></g>
+ <!-- 腹の装甲が開き動力部が露出 -->
+ <path d="M520 290 L760 290 L730 370 L550 370Z" fill="#0a0b0c"/>
+ <circle cx="640" cy="330" r="46" fill="url(#glow)"/>
+ <circle cx="640" cy="330" r="18" fill="#ffe5a8"/>
+ <rect y="470" width="1280" height="90" fill="url(#fog)"/>
+ <path d="M0 610 Q300 570 640 590 T1280 580 V720 H0Z" fill="url(#ground)"/>
+ <g transform="translate(400 715) scale(2.1)"><use href="#soldier"/></g>
+ <!-- 照準 -->
+ <g transform="translate(640 330)" fill="none" stroke="#e8b94f">
+  <circle r="86" stroke-width="3" opacity=".9"/><circle r="52" stroke-width="2" stroke-dasharray="6 5"/>
+  <path d="M-110 0H-30M30 0H110M0 -110V-30M0 30V110" stroke-width="2"/>
+  <circle r="4" fill="#e8b94f"/>
+ </g>
+ <rect width="1280" height="720" fill="url(#vig)"/>
+</svg>
+<div class="hud" style="left:520px;top:80px;font-size:34px;font-weight:700;color:#ffd27a;letter-spacing:.5em;text-shadow:0 0 20px #ff8a2a">今　だ</div>
+<div class="panel" style="left:470px;top:140px;width:340px;padding:8px 16px;text-align:center"><h4>▌ 弱点露出：動力部</h4>
+ <div class="bar"><i style="width:35%;background:linear-gradient(90deg,#ff7a2a,#ffd27a)"></i></div>
+ <span style="font-size:13px;color:#c9c3b3">残り 0.8秒（脚が下りるまで）</span></div>
+<div style="position:absolute;left:30px;bottom:130px"><span class="slot"><em>1</em><s>▯</s>ライフル</span><span class="slot"><em>2</em><s>✸</s>吸着爆薬</span><span class="slot" style="border-color:#e8b94f"><em>3</em><s>◎</s>砲撃要請</span><span class="slot"><em>4</em><s>☁</s>煙幕</span></div>
+<div class="cap"><b>③ 弱点の一瞬：</b>覚えたパターンどおりに脚が上がり、腹の装甲が開く。<b>約1秒だけ露出する動力部</b>を、撃つ・爆薬・砲撃要請のどれかで確実に当てる。ここが一番気持ちいい瞬間。</div>
+</div>
+
+<!-- ============ 場面4: 配合 ============ -->
+<div class="scene" id="s4" style="background:radial-gradient(circle at 50% 40%,#2a2a26,#0d0e0f)">
+<div class="hud" style="left:40px;top:28px;font-size:22px;color:#c9a35a;letter-spacing:.3em">▌ 工房 ─ 素材配合</div>
+<div class="panel" style="left:40px;top:90px;width:260px;height:480px"><h4>▌ 所持素材</h4>
+ <div>◆ 冷却コア <small style="color:#9a9484">(ガルム)</small> ×1</div>
+ <div>◆ 多層装甲板 <small style="color:#9a9484">(ガルム)</small> ×2</div>
+ <div>◆ 焼けた配線 ×4</div>
+ <div>◆ 鉄くず ×12</div>
+ <div style="color:#6a665c">◆ ？？？</div>
+ <div style="margin-top:26px;color:#9a9484;font-size:13px">配合図鑑 3 / 40</div></div>
+<!-- 配合スロット -->
+<div style="position:absolute;left:380px;top:130px;width:520px;height:230px">
+ <div style="position:absolute;left:0;top:30px;width:150px;height:150px;border:2px solid #c9a35a;background:rgba(10,12,14,.8);text-align:center;padding-top:40px">
+  <div style="font-size:50px">◆</div>冷却コア<div style="font-size:12px;color:#9a9484">熱に強い／火力＋</div></div>
+ <div style="position:absolute;left:185px;top:70px;font-size:60px;color:#c9a35a">＋</div>
+ <div style="position:absolute;left:280px;top:30px;width:150px;height:150px;border:2px solid #c9a35a;background:rgba(10,12,14,.8);text-align:center;padding-top:40px">
+  <div style="font-size:50px;color:#7c8a92">▰</div>多層装甲板<div style="font-size:12px;color:#9a9484">防御＋／重い</div></div>
+</div>
+<div style="position:absolute;left:380px;top:400px;width:520px;text-align:center;font-size:44px;color:#c9a35a">▼</div>
+<div class="panel" style="left:380px;top:470px;width:520px;text-align:center;border-color:#e8b94f">
+ <h4>▌ 配合結果</h4><span style="font-size:24px;color:#ffd27a">NEW！ 耐熱吸着爆薬</span><br>
+ <span style="color:#c9c3b3;font-size:14px">特性：<b>粘着</b> ＋ <b>高熱破壊</b>　「装甲の継ぎ目を溶かして崩す」</span></div>
+<div class="panel" style="right:40px;top:90px;width:300px;height:480px"><h4>▌ 配合図鑑（発見済）</h4>
+ <div>冷却コア＋鉄くず → 冷却弾</div>
+ <div>装甲板＋鉄くず → 補強ベスト</div>
+ <div style="color:#ffd27a">冷却コア＋装甲板 → <b>耐熱吸着爆薬 NEW</b></div>
+ <div style="color:#6a665c">？？？＋？？？ → ？？？</div>
+ <div style="margin-top:20px;color:#9a9484;font-size:13px">▸ 次の敵「ヴェルグ」の素材と組み合わせると…？</div></div>
+<div class="cap"><b>④ 配合：</b>敵ごとの固有素材を組み合わせ、特性の付いた装備を作る。最初は何が出るか分からない（発見）→ 図鑑が埋まると「あの素材でこれを狙う」と計画できる。強い装備ができる瞬間が一番の報酬。</div>
+</div>
+
+<!-- ============ 場面5: ループ ============ -->
+<div class="scene" id="s5" style="background:#0f1113">
+<div class="hud" style="left:40px;top:30px;font-size:22px;color:#c9a35a;letter-spacing:.3em">▌ ゲーム全体の流れ（1回 15〜30分）</div>
+<svg class="bg" viewBox="0 0 1280 720" style="font-size:20px">
+ <defs><marker id="ar" markerWidth="12" markerHeight="12" refX="8" refY="6" orient="auto"><path d="M0 0L10 6L0 12Z" fill="#c9a35a"/></marker></defs>
+ <g fill="#171a1c" stroke="#c9a35a" stroke-width="2">
+  <rect x="60" y="150" width="210" height="130"/><rect x="330" y="150" width="210" height="130"/>
+  <rect x="600" y="150" width="210" height="130"/><rect x="870" y="150" width="210" height="130"/>
+  <rect x="870" y="420" width="210" height="130"/><rect x="600" y="420" width="210" height="130"/><rect x="330" y="420" width="210" height="130"/>
+ </g>
+ <g fill="#d8d4c8" text-anchor="middle">
+  <text x="165" y="195" font-weight="700" fill="#e8b94f">① 出撃準備</text><text x="165" y="230" font-size="15">装備・支援を選ぶ</text><text x="165" y="255" font-size="15">(2分)</text>
+  <text x="435" y="195" font-weight="700" fill="#e8b94f">② 接近・観察</text><text x="435" y="230" font-size="15">動きを見て覚える</text><text x="435" y="255" font-size="15">(3分)</text>
+  <text x="705" y="195" font-weight="700" fill="#e8b94f">③ 戦闘</text><text x="705" y="230" font-size="15">予兆を読んで避ける</text><text x="705" y="255" font-size="15">一瞬の弱点を撃つ (10分)</text>
+  <text x="975" y="195" font-weight="700" fill="#e8b94f">④ 撃破</text><text x="975" y="230" font-size="15">巨大兵器が崩れ落ちる</text><text x="975" y="255" font-size="15">固有素材を回収</text>
+  <text x="975" y="465" font-weight="700" fill="#e8b94f">⑤ 配合</text><text x="975" y="500" font-size="15">素材A＋B→特性付き装備</text><text x="975" y="525" font-size="15">図鑑が埋まる</text>
+  <text x="705" y="465" font-weight="700" fill="#e8b94f">⑥ 強くなる</text><text x="705" y="500" font-size="15">装備で戦い方が変わる</text><text x="705" y="525" font-size="15">前の敵が楽になる</text>
+  <text x="435" y="465" font-weight="700" fill="#e8b94f">⑦ もっと強い敵へ</text><text x="435" y="500" font-size="15">パターンが多い終盤の敵</text><text x="435" y="525" font-size="15">新素材がある</text>
+ </g>
+ <g stroke="#c9a35a" stroke-width="3" fill="none" marker-end="url(#ar)">
+  <path d="M270 215H322"/><path d="M540 215H592"/><path d="M810 215H862"/>
+  <path d="M975 280V412"/><path d="M870 485H818"/><path d="M600 485H548"/>
+  <path d="M435 420V300 H300 V150 " style="display:none"/>
+ </g>
+ <path d="M330 485 H165 V290" stroke="#c9a35a" stroke-width="3" fill="none" marker-end="url(#ar)"/>
+</svg>
+<div class="cap"><b>→ ループ：</b>巨大な敵を倒す → 固有素材 → 配合して装備 → 強くなる → もっと巨大な敵へ。MHの「ハマった流れ」と、DQMの配合の発見が、一つにつながる。</div>
+</div>
+</body></html>
