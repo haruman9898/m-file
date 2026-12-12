@@ -30,6 +30,7 @@ canvas{position:absolute;inset:0;width:100%!important;height:100%!important;disp
 #scope{left:50%;top:calc(var(--u)*56);width:calc(var(--u)*250);height:calc(var(--u)*250);transform:translateX(-50%);border:3px solid #e8b94f;box-shadow:0 0 24px rgba(255,160,50,.45);display:none}
 #scope:before,#scope:after{content:"";position:absolute;background:#e8b94f;opacity:.85}
 #scope:before{left:50%;top:0;bottom:0;width:1px}#scope:after{top:50%;left:0;right:0;height:1px}
+#scope b{position:absolute;inset:0;background:#fff;opacity:var(--f,0);pointer-events:none}
 #scope i{position:absolute;left:50%;top:50%;width:calc(var(--u)*40);height:calc(var(--u)*40);margin:calc(var(--u)*-20) 0 0 calc(var(--u)*-20);border:2px solid #e8b94f;border-radius:50%}
 .mk{width:calc(var(--u)*46);height:calc(var(--u)*46);margin:calc(var(--u)*-23) 0 0 calc(var(--u)*-23);display:none}
 .mk:before,.mk:after{content:"";position:absolute;background:#ff7a4a}
@@ -58,7 +59,9 @@ canvas{position:absolute;inset:0;width:100%!important;height:100%!important;disp
 .wbtn.on .ring{background:conic-gradient(#e8b94f calc(var(--p)*1%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 66%,#000 68%);mask:radial-gradient(circle,transparent 66%,#000 68%)}
 #bSN.on .ring{background:conic-gradient(#8fd0ff calc(var(--p)*1%),transparent 0)}
 #heat{left:50%;bottom:calc(var(--u)*172);transform:translateX(-50%);width:calc(var(--u)*220);height:calc(var(--u)*10);background:#1c1c1c;border:1px solid #555}
-#heat i{position:absolute;inset:0 auto 0 0;background:#c9a35a;display:block}
+#heat i{position:absolute;inset:0 auto 0 0;background:#c9a35a;display:block;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(var(--u)*2.5),transparent 0 calc(var(--u)*3.67));mask:repeating-linear-gradient(90deg,#000 0 calc(var(--u)*2.5),transparent 0 calc(var(--u)*3.67))}
+#heat.sn i{-webkit-mask:none;mask:none}
+#rlMark{width:calc(var(--u)*72);height:calc(var(--u)*72);margin:calc(var(--u)*-36) 0 0 calc(var(--u)*-36);border-radius:50%;--p:0;background:conic-gradient(#8fd0ff calc(var(--p)*1%),rgba(0,0,0,.35) 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);display:none}
 #dirs{left:0;right:0;bottom:calc(var(--u)*64);display:flex;justify-content:center;gap:calc(var(--u)*26);color:#e8b94f}
 #dirs .ic{width:calc(var(--u)*50);height:calc(var(--u)*50)}#dirL .ic{transform:scaleX(-1)}
 #flash{inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,30,10,.55));opacity:0}
@@ -75,7 +78,8 @@ canvas{position:absolute;inset:0;width:100%!important;height:100%!important;disp
   <div id="hud">
     <div class="abs panel" id="tl"><div class="row"><span id="hud-robot"></span><div class="bar"><i id="hpBar" style="width:100%;background:#9fb07a"></i></div></div><div id="hud-res"></div></div>
     <div class="abs panel" id="tr"><div id="hud-enemy"></div><div id="hud-core"></div></div>
-    <div class="abs" id="scope"><i></i></div>
+    <div class="abs" id="scope"><i></i><b></b></div>
+    <div class="abs" id="rlMark"></div>
     <div class="abs" id="aimMark"></div><div id="hm"></div>
     <div id="worldIcons"></div>
     <div class="abs" id="heat"><i id="heatBar" style="width:0%"></i></div>

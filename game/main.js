@@ -208,7 +208,7 @@ laserBeam.visible = laserHalo.visible = false; scene.add(laserBeam, laserHalo);
 let laserArc = null; const arcMat = new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, fog: false });
 const boomLight = new THREE.PointLight(0xff8a3a, 0, 60, 2); scene.add(boomLight);
 let boomT = 0;
-function explosion(pos, size = 5) { for (let i = 0; i < 4; i++) flash(pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * size * 0.6, Math.random() * size * 0.5, (Math.random() - 0.5) * size * 0.6)), size * (0.8 + Math.random() * 0.8), 0.5 + Math.random() * 0.3, i % 2 ? 0xff8a30 : 0xffd090, 2.2); boomLight.position.copy(pos).add(new THREE.Vector3(0, 3, 0)); boomLight.intensity = 900; boomT = 0.35; }
+function explosion(pos, size = 5) { sfx('boom'); for (let i = 0; i < 4; i++) flash(pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * size * 0.6, Math.random() * size * 0.5, (Math.random() - 0.5) * size * 0.6)), size * (0.8 + Math.random() * 0.8), 0.5 + Math.random() * 0.3, i % 2 ? 0xff8a30 : 0xffd090, 2.2); boomLight.position.copy(pos).add(new THREE.Vector3(0, 3, 0)); boomLight.intensity = 900; boomT = 0.35; }
 // ミサイル
 const missileGeo = new THREE.CylinderGeometry(0.28, 0.28, 2.6, 8).rotateX(Math.PI / 2);
 const missiles = Array.from({ length: 6 }, () => {
@@ -225,7 +225,8 @@ const V_ORBIT = 4.2;             // 周回速度 m/s
 const DASH_V = 17;               // ローリング時の加速
 const ROLL_DUR = 0.34;
 const PART_MAX = { leg0: 420, leg1: 420, leg2: 420, leg3: 420, turret: 500, core: 3600 };
-const WEAPON = { ar: { dmg: 6, rate: 12, spread: 0.004, core: 0.2 }, sn: { dmg: 70, reload: 1.1, spread: 0.0003, core: 2.6, others: 1.2 } };
+const WEAPON = { ar: { dmg: 6, rate: 12, mag: 60, reload: 1.0, spread: 0.004, core: 0.2 }, sn: { dmg: 70, reload: 0.5, spread: 0.0003, core: 2.6, others: 1.2 } };
+const AIM_OFF = 120;   // タッチ時、照準を指の上にずらす量（720基準のpx）
 const S = {}; let E;
 const RP = new THREE.Vector3();       // ロボットの位置
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -233,7 +234,7 @@ const orbitPos = (th, out = new THREE.Vector3()) => out.set(E.pos.x + Math.sin(t
 function reset() {
   Object.assign(S, {
     phase: 'title', t: 0, theta: 0, thetaC: 0, dir: 1, rollT: -1, rollDir: 1, rollCd: 0, inv: 0, gait: 0, dustT: 0,
-    hp: 100, units: 3, respawn: 0, alive: true, heat: 0, overheat: false, fireAcc: 0, weapon: 'ar', snT: 0.4, prevAim: false,
+    hp: 100, units: 3, respawn: 0, alive: true, ammo: 60, reloadT: 0, fireAcc: 0, weapon: 'ar', snT: 0, kick: 0, scopeFlash: 0,
     aim: { on: false, x: 0, y: 0 }, cd: { air: 6, rail: 10 }, shake: 0, hurtFlash: 0, endT: 0, result: null,
     hit: { kind: '', t: 0 }, stats: { shots: 0, hits: 0, rolls: 0, missilesDown: 0, by: {} }
   });
@@ -260,6 +261,7 @@ function roll(dir) {
 const G_ = { pid: null };
 const SWIPE_PX = 40, SWIPE_MS = 200, HOLD_MS = 120, HOLD_MOVE = 10;
 function localXY(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function tAim(x, y) { setAim(x, y - AIM_OFF * W / 720, true); }
 function setAim(x, y, on) { S.aim.x = clamp(x, 0, W); S.aim.y = clamp(y, 0, H); S.aim.on = on; }
 const pend = new Map();
 const isUI = e => e.target.closest && (e.target.closest('.btn') || e.target.closest('.go'));
@@ -270,21 +272,21 @@ stage.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') { G_.pid = e.pointerId; setAim(x, y, true); return; }
   const p = { sx: x, sy: y, st: performance.now(), swiped: false, aim: false };
   pend.set(e.pointerId, p);
-  p.timer = setTimeout(() => { if (pend.get(e.pointerId) === p && !p.swiped && G_.pid === null) { p.aim = true; G_.pid = e.pointerId; setAim(p.sx, p.sy, true); } }, HOLD_MS);
+  p.timer = setTimeout(() => { if (pend.get(e.pointerId) === p && !p.swiped && G_.pid === null) { p.aim = true; G_.pid = e.pointerId; tAim(p.sx, p.sy); } }, HOLD_MS);
 });
 stage.addEventListener('pointermove', e => {
   const [x, y] = localXY(e);
   if (e.pointerType === 'mouse') { if (G_.pid === e.pointerId) setAim(x, y, true); return; }
   const p = pend.get(e.pointerId); if (!p) return;
-  if (p.aim) { setAim(x, y, true); return; }
+  if (p.aim) { tAim(x, y); return; }
   if (p.swiped) return;
   const dx = x - p.sx, dy = y - p.sy, dt = performance.now() - p.st;
   if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.2 && dt <= SWIPE_MS) { p.swiped = true; clearTimeout(p.timer); roll(Math.sign(dx)); }
-  else if (G_.pid === null && Math.hypot(dx, dy) >= HOLD_MOVE && dt > SWIPE_MS) { clearTimeout(p.timer); p.aim = true; G_.pid = e.pointerId; setAim(x, y, true); }
+  else if (G_.pid === null && Math.hypot(dx, dy) >= HOLD_MOVE && dt > SWIPE_MS) { clearTimeout(p.timer); p.aim = true; G_.pid = e.pointerId; tAim(x, y); }
 });
 function endPointer(e) {
   const p = pend.get(e.pointerId); if (p) { clearTimeout(p.timer); pend.delete(e.pointerId); }
-  if (G_.pid === e.pointerId) { G_.pid = null; S.aim.on = false; }
+  if (G_.pid === e.pointerId) { if (e.type === 'pointerup') releaseFire(); G_.pid = null; S.aim.on = false; }
 }
 stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);
 addEventListener('keydown', e => {
@@ -293,11 +295,20 @@ addEventListener('keydown', e => {
   else if (k === 'q') useSupport('air'); else if (k === 'w') useSupport('rail');
   else if (k === '1') setWeapon('ar'); else if (k === '2') setWeapon('sn'); else if (k === 'e' || k === ' ') setWeapon(S.weapon === 'ar' ? 'sn' : 'ar');
 });
-function setWeapon(w) { if (S.phase !== 'play' || S.weapon === w) return; S.weapon = w; S.snT = Math.max(S.snT, 0.35); S.fireAcc = 0; }
+function setWeapon(w) { if (S.phase !== 'play') return; if (S.weapon === w) { if (w === 'ar') startReload(); return; } S.weapon = w; S.fireAcc = 0; }
 const bindBtn = (id, fn) => $(id).addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); fn(); });
 bindBtn('bAR', () => setWeapon('ar')); bindBtn('bSN', () => setWeapon('sn')); bindBtn('bAir', () => useSupport('air')); bindBtn('bRail', () => useSupport('rail'));
 $('btnStart').addEventListener('click', () => startGame()); $('btnRetry').addEventListener('click', () => startGame());
-function startGame() { reset(); S.phase = 'play'; $('ovTitle').style.display = 'none'; $('ovEnd').style.display = 'none'; }
+function startGame() { audioInit(); reset(); S.phase = 'play'; $('ovTitle').style.display = 'none'; $('ovEnd').style.display = 'none'; }
+
+// ================= 効果音（WebAudio合成） =================
+let AC = null; function audioInit() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.resume) AC.resume(); } catch (_) { AC = null; } }
+function noise(dur, freq, gain, type = 'lowpass', to) { if (!AC) return; const n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); const src = AC.createBufferSource(); src.buffer = b; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (to) f.frequency.exponentialRampToValueAtTime(to, AC.currentTime + dur); const g = AC.createGain(); g.gain.value = gain; src.connect(f); f.connect(g); g.connect(AC.destination); src.start(); }
+function tone(f0, f1, dur, gain, type = 'square') { if (!AC) return; const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, AC.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), AC.currentTime + dur); const g = AC.createGain(); g.gain.setValueAtTime(gain, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur); }
+const SFX = { ar: () => noise(0.05, 2200, 0.16, 'bandpass'), sn: () => { noise(0.4, 1400, 0.7, 'lowpass', 120); tone(160, 40, 0.35, 0.5, 'sawtooth'); },
+  reload: () => { tone(420, 220, 0.06, 0.15); setTimeout(() => tone(300, 160, 0.06, 0.15), 120); }, reload2: () => { tone(200, 520, 0.05, 0.18); noise(0.04, 3000, 0.1, 'highpass'); }, empty: () => tone(180, 120, 0.05, 0.12),
+  boom: () => { noise(0.5, 500, 0.5, 'lowpass', 80); }, hurt: () => { tone(120, 50, 0.25, 0.4, 'sawtooth'); noise(0.2, 800, 0.3, 'lowpass', 100); } };
+let sfxT = 0; function sfx(k) { if (!AC) return; const now = performance.now(); if (k === 'boom') { if (now - sfxT < 70) return; sfxT = now; } SFX[k] && SFX[k](); }
 
 // ================= 射撃・ヒット =================
 const ray = new THREE.Raycaster(); ray.far = 1000;
@@ -356,23 +367,21 @@ function shoot(kind) {
   S.hit = { kind: r === 'blocked' ? 'block' : r === 'armor' ? 'armor' : part === 'core' ? 'core' : 'hit', t: 0.25 };
   if (kind === 'sn') S.shake = Math.max(S.shake, 0.5);
 }
+function startReload() { if (S.reloadT > 0 || S.ammo >= WEAPON.ar.mag) return; S.reloadT = WEAPON.ar.reload; sfx('reload'); }
+function releaseFire() {   // スナイパー：指を離した瞬間に発射
+  if (S.weapon !== 'sn' || !S.aim.on || S.phase !== 'play' || !S.alive || S.respawn > 0) return;
+  if (S.snT > 0) { sfx('empty'); return; }
+  shoot('sn'); S.snT = WEAPON.sn.reload; S.kick = 1; S.scopeFlash = 1; sfx('sn');
+}
 function fireTick(dt) {
   S.snT = Math.max(0, S.snT - dt);
-  if (S.aim.on && !S.prevAim) { S.snT = Math.max(S.snT, 0.35); S.fireAcc = 0; }
-  S.prevAim = S.aim.on;
+  if (S.reloadT > 0) { S.reloadT -= dt; if (S.reloadT <= 0) { S.reloadT = 0; S.ammo = WEAPON.ar.mag; sfx('reload2'); } }
   const can = S.aim.on && S.phase === 'play' && S.alive && S.respawn <= 0;
-  if (S.weapon === 'ar') {
-    if (can && !S.overheat) {
-      S.fireAcc += dt * WEAPON.ar.rate;
-      while (S.fireAcc >= 1) { S.fireAcc -= 1; S.heat = Math.min(100, S.heat + 2.4); shoot('ar'); }
-      if (S.heat >= 100) S.overheat = true;
-    } else S.fireAcc = 0;
-    if (!(can && !S.overheat)) S.heat = Math.max(0, S.heat - dt * 34);
-    if (S.overheat && S.heat <= 35) S.overheat = false;
-  } else {
-    S.heat = Math.max(0, S.heat - dt * 40); if (S.heat < 35) S.overheat = false;
-    if (can && S.snT <= 0) { shoot('sn'); S.snT = WEAPON.sn.reload; }
-  }
+  if (S.weapon === 'ar' && can && S.reloadT <= 0) {
+    S.fireAcc = Math.min(S.fireAcc + dt * WEAPON.ar.rate, 3);
+    while (S.fireAcc >= 1 && S.ammo > 0) { S.fireAcc -= 1; S.ammo--; shoot('ar'); sfx('ar'); }
+    if (S.ammo <= 0) startReload();
+  } else S.fireAcc = 0;
 }
 function useSupport(k) {
   if (S.phase !== 'play' || !S.alive || S.respawn > 0 || S.cd[k] > 0) return false;
@@ -448,7 +457,7 @@ function robotHurt(n) {
   if (!S.alive || S.respawn > 0) return false;
   const rolling = S.rollT >= 0 && S.rollT / ROLL_DUR > 0.08 && S.rollT / ROLL_DUR < 0.88;
   if (rolling || S.inv > 0) return false;
-  S.hp -= n; S.inv = 0.7; S.hurtFlash = 1; S.shake = 1;
+  S.hp -= n; S.inv = 0.7; S.hurtFlash = 1; S.shake = 1; sfx('hurt');
   explosion(RP.clone().add(new THREE.Vector3(0, 1.2, 0)), 3);
   if (S.hp <= 0) {
     S.hp = 0; S.alive = false; S.units--; explosion(RP.clone().add(new THREE.Vector3(0, 1.3, 0)), 6);
@@ -537,7 +546,7 @@ function step(dt) {
     if (S.rollT >= 0) { S.rollT += dt; const u = clamp(S.rollT / ROLL_DUR, 0, 1); v += DASH_V * Math.sin(Math.PI * u); rig.rotation.z = -S.rollDir * u * Math.PI * 2; if (u >= 1) { S.rollT = -1; S.rollCd = 0.08; rig.rotation.z = 0; } }
     if (S.alive && S.respawn <= 0 || S.phase !== 'play') S.theta += S.dir * v / R * dt;
     S.gait += dt * v * 1.4;
-    if (S.respawn > 0) { S.respawn -= dt; if (S.respawn <= 0) { S.alive = true; S.hp = 100; S.inv = 1.6; S.rollT = -1; S.heat = 0; S.overheat = false; } }
+    if (S.respawn > 0) { S.respawn -= dt; if (S.respawn <= 0) { S.alive = true; S.hp = 100; S.inv = 1.6; S.rollT = -1; S.ammo = WEAPON.ar.mag; S.reloadT = 0; } }
   }
   orbitPos(S.theta, RP);
   robot.position.copy(RP); robot.rotation.y = S.theta;
@@ -562,7 +571,7 @@ function step(dt) {
     if (S.endT > 3.2) finish('win');
   }
   if (S.phase === 'lose_anim') { S.endT += dt; if (S.endT > 1.6) finish('lose'); }
-  S.shake = Math.max(0, S.shake - dt * 2.2); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
+  S.kick = Math.max(0, S.kick - dt * 5); S.scopeFlash = Math.max(0, S.scopeFlash - dt * 6); S.shake = Math.max(0, S.shake - dt * 2.2); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
   // --- 動力部ハッチ ---
   for (const h of hatches) { const a = h.userData.a; const r = lerp(4, 14, E.open); h.position.x = Math.cos(a) * r; h.position.z = Math.sin(a) * r; }
   coreMesh.material.emissiveIntensity = lerp(2, 16, E.open) * (E.dead ? 2 : 1); coreLight.intensity = E.dead ? 14000 : lerp(300, 9000, E.open);
@@ -622,7 +631,7 @@ $('bAR').innerHTML = ic('ar') + '<div class="ring" id="rAR"></div>'; $('bSN').in
 $('bAir').innerHTML = ic('air') + '<div class="cd" id="cdAir"></div><em>Q</em>'; $('bRail').innerHTML = ic('rail') + '<div class="cd" id="cdRail"></div><em>W</em>';
 $('dirL').innerHTML = ic('chevR'); $('dirR').innerHTML = ic('chevR');
 $('howIcons').innerHTML = `<div>${ic('swipe')}<span>ローリング</span></div><div>${ic('hold')}<span>長押し 射撃</span></div><div>${ic('ar')}${ic('sn')}<span>武器切替</span></div><div>${ic('core', 'amber')}<span>露出を狙え</span></div>`;
-const els = { hp: $('hpBar'), heat: $('heatBar'), scope: $('scope'), mark: $('aimMark'), hm: $('hm'), flash: $('flash'), cdA: $('cdAir'), cdR: $('cdRail'), bA: $('bAir'), bR: $('bRail'), bAR: $('bAR'), bSN: $('bSN'), rAR: $('rAR'), rSN: $('rSN'), core: $('coreBar'), dirL: $('dirL'), dirR: $('dirR'), wr: $('worldIcons') };
+const els = { rl: $('rlMark'), hp: $('hpBar'), heat: $('heatBar'), scope: $('scope'), mark: $('aimMark'), hm: $('hm'), flash: $('flash'), cdA: $('cdAir'), cdR: $('cdRail'), bA: $('bAir'), bR: $('bRail'), bAR: $('bAR'), bSN: $('bSN'), rAR: $('rAR'), rSN: $('rSN'), core: $('coreBar'), dirL: $('dirL'), dirR: $('dirR'), wr: $('worldIcons') };
 const pidIds = ['hull', 'turret', 'barrel', 'l0', 'l1', 'l2', 'l3', 'core'].map(k => $('p_' + k));
 const pEl = { hull: $('p_hull'), turret: $('p_turret'), barrel: $('p_barrel'), l0: $('p_l0'), l1: $('p_l1'), l2: $('p_l2'), l3: $('p_l3'), core: $('p_core') };
 const hpColor = (r, broken) => broken ? '#2a2a2a' : `hsl(${Math.round(r * 110)},62%,${44 + (r < 0.4 ? 6 : 0)}%)`;
@@ -646,11 +655,14 @@ function hud() {
   pEl.turret.style.fill = pEl.barrel.style.fill = hpColor(parts.turret.hp / parts.turret.max, parts.turret.broken); pEl.hull.style.fill = '#6c6f70';
   pEl.core.style.fill = E.exposed ? '#ffc860' : '#e8a030';
   els.core.style.width = (parts.core.hp / parts.core.max * 100) + '%';
-  els.heat.style.width = (S.weapon === 'ar' ? S.heat : 100 - clamp(S.snT / WEAPON.sn.reload, 0, 1) * 100) + '%'; els.heat.style.background = S.overheat ? '#c85a3a' : S.weapon === 'sn' ? '#8fd0ff' : '#c9a35a';
   const sn = S.weapon === 'sn';
+  const snP = 100 - clamp(S.snT / WEAPON.sn.reload, 0, 1) * 100, arP = S.reloadT > 0 ? (1 - S.reloadT / WEAPON.ar.reload) * 100 : S.ammo / WEAPON.ar.mag * 100;
+  els.heat.style.width = (sn ? snP : arP) + '%'; els.heat.style.background = sn ? '#8fd0ff' : S.reloadT > 0 ? '#6fb8ff' : S.ammo < 12 ? '#c85a3a' : '#c9a35a'; $('heat').classList.toggle('sn', sn);
   els.bAR.classList.toggle('on', !sn); els.bSN.classList.toggle('on', sn);
-  els.rSN.style.setProperty('--p', sn ? (100 - clamp(S.snT / WEAPON.sn.reload, 0, 1) * 100) : 100);
-  els.rAR.style.setProperty('--p', 100 - S.heat);
+  els.rSN.style.setProperty('--p', snP); els.rAR.style.setProperty('--p', arP);
+  const rl = S.aim.on && (sn ? S.snT > 0 : S.reloadT > 0);
+  els.rl.style.display = rl ? 'block' : 'none'; if (rl) { els.rl.style.left = S.aim.x + 'px'; els.rl.style.top = S.aim.y + 'px'; els.rl.style.setProperty('--p', sn ? snP : arP); }
+  els.scope.style.setProperty('--f', S.scopeFlash);
   els.scope.style.display = (S.aim.on && sn) ? 'block' : 'none';
   els.mark.style.display = S.aim.on ? 'block' : 'none'; els.mark.className = 'abs ' + (sn ? 'mk sn' : 'mk');
   if (S.aim.on) { els.mark.style.left = S.aim.x + 'px'; els.mark.style.top = S.aim.y + 'px'; }
@@ -683,7 +695,7 @@ function renderScope() {
   if (!(S.aim.on && S.weapon === 'sn')) return;
   const u = W / 720, size = Math.floor(250 * u), left = Math.floor((W - size) / 2), top = Math.floor(56 * u);
   aimRay(S.aim.x, S.aim.y);
-  scopeCam.position.copy(cam.position); scopeCam.lookAt(cam.position.clone().add(ray.ray.direction)); scopeCam.fov = 4.5; scopeCam.updateProjectionMatrix();
+  const kd = ray.ray.direction.clone(); kd.y += S.kick * 0.006; scopeCam.position.copy(cam.position); scopeCam.lookAt(cam.position.clone().add(kd)); scopeCam.fov = 4.5; scopeCam.updateProjectionMatrix();
   renderer.setScissorTest(true); renderer.setViewport(left, H - top - size, size, size); renderer.setScissor(left, H - top - size, size, size);
   renderer.render(scene, scopeCam);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
@@ -720,7 +732,7 @@ if (DEBUG) {
   const wp = new THREE.Vector3();
   const toScreen = v => { cam.updateMatrixWorld(); const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   window.G = {
-    S, get E() { return E; }, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon, WEAPON, ROLL_DUR, V_ORBIT,
+    S, get E() { return E; }, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
     setAim: (x, y, on = true) => setAim(x, y, on), toScreen, orbitPos, angDiff,
     robotScreen() { return toScreen(RP.clone().add(new THREE.Vector3(0, 1.5, 0))); },
     partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legs[i].localToWorld(wp.set(30, 20, 0)); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
