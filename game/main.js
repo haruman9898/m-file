@@ -29,7 +29,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 stage.insertBefore(renderer.domElement, stage.firstChild);
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x9a7d62, 0.0042);
-const cam = new THREE.PerspectiveCamera(60, 9 / 16, 0.1, 4000);
+const cam = new THREE.PerspectiveCamera(64, 9 / 16, 0.1, 4000);
 const scopeCam = new THREE.PerspectiveCamera(8, 1, 0.1, 4000);
 let composer;
 
@@ -45,7 +45,7 @@ const skyMat = new THREE.ShaderMaterial({
     c+=vec3(1.,.62,.28)*pow(s,24.)*.9 + vec3(1.,.8,.5)*pow(s,400.)*3.;
     gl_FragColor=vec4(c,1.);}`
 });
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(3000, 24, 12), skyMat));
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(3000, 24, 12), skyMat); scene.add(skyMesh);
 {
   const pm = new THREE.PMREMGenerator(renderer);
   const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), skyMat));
@@ -53,7 +53,7 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(3000, 24, 12), skyMat));
 }
 const sun = new THREE.DirectionalLight(0xffb77a, 4.2);
 sun.position.set(-350, 140, -900); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 2400 });
+Object.assign(sun.shadow.camera, { left: -105, right: 105, top: 105, bottom: -105, near: 1, far: 2400 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.5;
 sun.target.position.set(0, 0, -60);
 scene.add(sun, sun.target, new THREE.HemisphereLight(0x6a7f9a, 0x3a2e24, 0.7));
@@ -76,11 +76,11 @@ const brokenMat = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, metalness: 0
 const amberMat = new THREE.MeshStandardMaterial({ color: 0x221400, emissive: 0xffa030, emissiveIntensity: 5 });
 
 // ---- 地面 ----
-const gh = (x, z) => Math.sin(x * 0.011) * Math.cos(z * 0.013) * 1.6 + Math.sin(x * 0.05 + z * 0.03) * 0.35;
+const gh = (x, z) => { const k = clamp((Math.hypot(x, z) - 170) / 120, 0, 1); return (Math.sin(x * 0.011) * Math.cos(z * 0.013) * 5 + Math.sin(x * 0.05 + z * 0.03) * 1.2) * k; };
 {
   const g = new THREE.PlaneGeometry(2400, 2400, 150, 150); g.rotateX(-Math.PI / 2);
   const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); const flat = clamp(Math.hypot(x, z + 10) / 40, 0, 1); pos.setY(i, gh(x, z) * flat); }
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, gh(x, z)); }
   g.computeVertexNormals();
   const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...pbr('aerial_mud_1', 700, 0x5d544d), roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.5, 1.5) }));
   ground.receiveShadow = true; scene.add(ground);
@@ -89,7 +89,7 @@ const gh = (x, z) => Math.sin(x * 0.011) * Math.cos(z * 0.013) * 1.6 + Math.sin(
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ ...pbr('rock_wall_08', 1, 0x5a524a), metalness: 0, roughness: 1 }), 70);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (let i = 0; i < 70; i++) {
-    let x = (rnd() - 0.5) * 300, z = 40 - rnd() * 300; if (Math.abs(x) < 9 && z > -8) x += 18;
+    const a = rnd() * Math.PI * 2, rr = 150 + rnd() * 140; let x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     const s = 0.5 + rnd() ** 2 * 4;
     e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e);
     m4.compose(new THREE.Vector3(x, gh(x, z) + s * 0.3, z), q, new THREE.Vector3(s, s * 0.6, s)); rocks.setMatrixAt(i, m4);
@@ -145,48 +145,54 @@ let coreMesh, coreLight, turretEye;
   for (let i = 0; i < 4; i++) { const ring = addTo(turretG, new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.6, 8, 20), armorMat2), 'turret'); ring.position.set(0, 6.2, -24 - i * 12); }
   addTo(turretG, bevelBox(8, 6, 10, 0.6, darkMetal), 'turret').position.set(0, 6.4, -78);
   turretEye = addTo(turretG, new THREE.Mesh(new THREE.SphereGeometry(1.7, 14, 10), redGlow.clone()), 'turret'); turretEye.position.set(0, 7, -13.5);
-  const cav = addTo(hull, new THREE.Mesh(new THREE.CylinderGeometry(15, 12, 7, 6), darkMetal), 'hull'); cav.position.y = -4;
-  coreMesh = addTo(hull, new THREE.Mesh(new THREE.SphereGeometry(5.5, 28, 18), coreMat.clone()), 'core'); coreMesh.position.y = -6.8;
-  coreLight = new THREE.PointLight(0xff7a2a, 0, 90, 2); coreLight.position.set(0, -9, 0); hull.add(coreLight);
+  const cav = addTo(hull, new THREE.Mesh(new THREE.CylinderGeometry(15, 13, 3, 6), darkMetal), 'hull'); cav.position.y = -1.5;
+  coreMesh = addTo(hull, new THREE.Mesh(new THREE.SphereGeometry(6.2, 28, 18), coreMat.clone()), 'core'); coreMesh.position.y = -9.8;
+  coreLight = new THREE.PointLight(0xff7a2a, 0, 90, 2); coreLight.position.set(0, -12, 0); hull.add(coreLight);
   // 動力部のハッチ（見た目のみ・開閉）
-  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; const h = new THREE.Mesh(bevelBox(9, 1.4, 8, 0.3, armorMat2).geometry, armorMat2); h.castShadow = true; h.userData.a = a; h.position.set(Math.cos(a) * 4, -12.2, Math.sin(a) * 4); h.rotation.y = -a; hull.add(h); hatches.push(h); }
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; const h = new THREE.Mesh(bevelBox(9, 1.4, 8, 0.3, armorMat2).geometry, armorMat2); h.castShadow = true; h.userData.a = a; h.position.set(Math.cos(a) * 4, -15.6, Math.sin(a) * 4); h.rotation.y = -a; hull.add(h); hatches.push(h); }
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; const l = addTo(hull, new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), redGlow), 'hull'); l.position.set(Math.cos(a) * 44, 11, Math.sin(a) * 36); }
 }
-const WALKER_Z = -92, WS = 0.55;
-walker.position.set(0, 0, WALKER_Z); walker.rotation.y = 0.35; walker.scale.setScalar(WS);
+const WS = 0.55;
+walker.scale.setScalar(WS);
 const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+
 
 // ================= 自機ロボット（仮造形・後ろ姿） =================
 const robot = new THREE.Group(); scene.add(robot);
 const rig = new THREE.Group(); rig.position.y = 1.7; robot.add(rig);
-let muzzleObj;
+let muzzleObj; const robotLegs = []; let robotBody;
 {
   const add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y - 1.7 / 1.25, z); o.castShadow = true; o.receiveShadow = true; rig.add(o); return o; };
   const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  for (const s of [-1, 1]) { add(bx(0.42, 1.0, 0.5), armorMat2, s * 0.4, 0.5, 0); add(bx(0.55, 0.22, 0.85), darkMetal, s * 0.4, 0.11, -0.1); }
-  add(bevelBox(1.4, 0.95, 0.9, 0.1, armorMat).geometry, armorMat, 0, 1.45, 0);
-  add(bx(1.0, 0.85, 0.5), armorMat2, 0, 1.5, 0.65);
-  add(new THREE.SphereGeometry(0.36, 14, 10), armorMat, 0, 2.08, 0);
-  add(bx(0.5, 0.1, 0.05), amberMat, 0, 2.08, 0.34);
-  add(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 6), darkMetal, 0.35, 2.4, 0.72);
-  add(new THREE.SphereGeometry(0.06, 8, 6), redGlow, 0.35, 2.97, 0.72);
-  add(bx(0.3, 0.3, 0.8), armorMat2, 0.88, 1.55, -0.2);
-  add(bx(0.26, 0.32, 1.2), darkMetal, 0.88, 1.55, -1.05);
-  const barrel = add(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), pistonMat, 0.88, 1.55, -1.95); barrel.rotation.x = Math.PI / 2;
-  for (const s of [-1, 1]) add(bx(0.18, 0.1, 0.3), amberMat, s * 0.5, 1.95, 0.1);
-  muzzleObj = new THREE.Object3D(); muzzleObj.position.set(0.88, 1.55 - 1.7 / 1.25, -2.45); rig.add(muzzleObj);
+  for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * 0.4, 0.95 - 1.7 / 1.25, 0); rig.add(l); robotLegs.push(l);
+    const m1 = new THREE.Mesh(bx(0.42, 1.0, 0.5), armorMat2), m2 = new THREE.Mesh(bx(0.55, 0.22, 0.85), darkMetal); m1.position.y = -0.45; m2.position.set(0, -0.84, -0.1); m1.castShadow = m2.castShadow = true; l.add(m1, m2); }
+  robotBody = new THREE.Group(); rig.add(robotBody);
+  const addB = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y - 1.7 / 1.25, z); o.castShadow = true; o.receiveShadow = true; robotBody.add(o); return o; };
+  addB(bevelBox(1.4, 0.95, 0.9, 0.1, armorMat).geometry, armorMat, 0, 1.45, 0);
+  addB(bx(1.0, 0.85, 0.5), armorMat2, 0, 1.5, 0.65);
+  addB(new THREE.SphereGeometry(0.36, 14, 10), armorMat, 0, 2.08, 0);
+  addB(bx(0.5, 0.1, 0.05), amberMat, 0, 2.08, 0.34);
+  addB(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 6), darkMetal, 0.35, 2.4, 0.72);
+  addB(new THREE.SphereGeometry(0.06, 8, 6), redGlow, 0.35, 2.97, 0.72);
+  addB(bx(0.3, 0.3, 0.8), armorMat2, 0.88, 1.55, -0.2);
+  addB(bx(0.26, 0.32, 1.2), darkMetal, 0.88, 1.55, -1.05);
+  const barrel = addB(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), pistonMat, 0.88, 1.55, -1.95); barrel.rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) addB(bx(0.18, 0.1, 0.3), amberMat, s * 0.5, 1.95, 0.1);
+  muzzleObj = new THREE.Object3D(); muzzleObj.position.set(0.88, 1.55 - 1.7 / 1.25, -2.45); robotBody.add(muzzleObj);
   rig.scale.setScalar(1.25);
 }
-const robotLight = new THREE.PointLight(0xff9a5a, 18, 12, 2); robotLight.position.set(0, 3, -2); robot.add(robotLight);
+const robotLight = new THREE.PointLight(0xff9a5a, 26, 14, 2); robotLight.position.set(0, 3, 4); robot.add(robotLight);
 
 // ================= エフェクト =================
-const fxScene = scene;
-const flashPool = Array.from({ length: 28 }, () => { const m = new THREE.SpriteMaterial({ map: smokeTex, color: 0xffa050, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); const s = new THREE.Sprite(m); s.visible = false; fxScene.add(s); return { s, t: 1, life: 0.2, size: 1, grow: 1 }; });
+const flashPool = Array.from({ length: 36 }, () => { const m = new THREE.SpriteMaterial({ map: smokeTex, color: 0xffa050, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); const s = new THREE.Sprite(m); s.visible = false; scene.add(s); return { s, t: 1, life: 0.2, size: 1, grow: 1 }; });
 let flashIdx = 0;
 function flash(pos, size, life, color = 0xffa050, grow = 2) { const f = flashPool[flashIdx++ % flashPool.length]; f.s.position.copy(pos); f.s.material.color.setHex(color); f.t = 0; f.life = life; f.size = size; f.grow = grow; f.s.visible = true; }
-const tracers = Array.from({ length: 16 }, () => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); mesh.visible = false; fxScene.add(mesh); return { mesh, t: 1, life: 0.1, from: new THREE.Vector3(), to: new THREE.Vector3() }; });
+const dustPool = Array.from({ length: 24 }, () => { const m = new THREE.SpriteMaterial({ map: smokeTex, color: 0xa08868, transparent: true, depthWrite: false, opacity: 0.4 }); const s = new THREE.Sprite(m); s.visible = false; scene.add(s); return { s, t: 1, life: 1, size: 1, vy: 0 }; });
+let dustIdx = 0;
+function dust(pos, size, life = 1.1) { const d = dustPool[dustIdx++ % dustPool.length]; d.s.position.copy(pos); d.t = 0; d.life = life; d.size = size; d.vy = size * 0.25; d.s.visible = true; }
+const tracers = Array.from({ length: 18 }, () => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); mesh.visible = false; scene.add(mesh); return { mesh, t: 1, life: 0.1, from: new THREE.Vector3(), to: new THREE.Vector3() }; });
 let trIdx = 0;
-function tracer(from, to) { const t = tracers[trIdx++ % tracers.length]; t.from.copy(from); t.to.copy(to); t.t = 0; t.mesh.visible = true; }
+function tracer(from, to, life = 0.1, color = 0xffb050) { const t = tracers[trIdx++ % tracers.length]; t.from.copy(from); t.to.copy(to); t.t = 0; t.life = life; t.mesh.material.color.setHex(color); t.mesh.visible = true; }
 const discGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), ringGeo = new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2);
 const bombFx = Array.from({ length: 4 }, () => {
   const g = new THREE.Group();
@@ -194,63 +200,71 @@ const bombFx = Array.from({ length: 4 }, () => {
   const r = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xff5a30, transparent: true, opacity: 0.95, depthWrite: false, fog: false }));
   const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), redGlow); const tr = cyl(0.12, 0.12, 6, new THREE.MeshBasicMaterial({ color: 0xff8040, transparent: true, opacity: 0.6, fog: false }), 6); tr.position.y = 0.4;
   b.add(tr); g.add(d, r); scene.add(g, b); g.visible = false; b.visible = false;
-  return { g, d, r, b };
+  return { g, d, r, b, c: new THREE.Vector3() };
 });
 const laserBeam = new THREE.Mesh(new THREE.BoxGeometry(0.7, 24, 0.7), new THREE.MeshBasicMaterial({ color: 0xffd8b0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-const laserHalo = new THREE.Mesh(new THREE.BoxGeometry(2.2, 24, 2.2), new THREE.MeshBasicMaterial({ color: 0xff3010, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-const laserWarn = new THREE.Mesh(new THREE.BoxGeometry(26, 0.06, 0.9), new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.5, depthWrite: false, fog: false }));
-const laserArrow = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.2, 3), new THREE.MeshBasicMaterial({ color: 0xff6a3a, fog: false }));
-laserArrow.rotation.z = -Math.PI / 2;
-laserBeam.visible = laserHalo.visible = laserWarn.visible = laserArrow.visible = false;
-scene.add(laserBeam, laserHalo, laserWarn, laserArrow);
+const laserHalo = new THREE.Mesh(new THREE.BoxGeometry(2.4, 24, 2.4), new THREE.MeshBasicMaterial({ color: 0xff3010, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+laserBeam.visible = laserHalo.visible = false; scene.add(laserBeam, laserHalo);
+let laserArc = null; const arcMat = new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, fog: false });
 const boomLight = new THREE.PointLight(0xff8a3a, 0, 60, 2); scene.add(boomLight);
 let boomT = 0;
 function explosion(pos, size = 5) { for (let i = 0; i < 4; i++) flash(pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * size * 0.6, Math.random() * size * 0.5, (Math.random() - 0.5) * size * 0.6)), size * (0.8 + Math.random() * 0.8), 0.5 + Math.random() * 0.3, i % 2 ? 0xff8a30 : 0xffd090, 2.2); boomLight.position.copy(pos).add(new THREE.Vector3(0, 3, 0)); boomLight.intensity = 900; boomT = 0.35; }
+// ミサイル
+const missileGeo = new THREE.CylinderGeometry(0.28, 0.28, 2.6, 8).rotateX(Math.PI / 2);
+const missiles = Array.from({ length: 6 }, () => {
+  const g = new THREE.Group(); const body = new THREE.Mesh(missileGeo, new THREE.MeshStandardMaterial({ color: 0x8a8a84, metalness: 0.8, roughness: 0.4, emissive: 0x401000, emissiveIntensity: 0.6 }));
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.8, 8).rotateX(Math.PI / 2), redGlow); nose.position.z = 1.6;
+  const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); fl.scale.setScalar(5); fl.position.z = -1.6;
+  g.add(body, nose, fl); g.visible = false; scene.add(g);
+  return { g, pos: new THREE.Vector3(), vel: new THREE.Vector3(), hp: 0, alive: false, age: 0 };
+});
 
 // ================= ゲーム状態 =================
-const LANES = [-5, -2.5, 0, 2.5, 5];
+const R = 85;                    // 周回半径
+const V_ORBIT = 4.2;             // 周回速度 m/s
+const DASH_V = 17;               // ローリング時の加速
 const ROLL_DUR = 0.34;
-const PART_MAX = { leg0: 250, leg1: 250, leg2: 250, leg3: 250, turret: 350, core: 800 };
-const PART_NAME = { leg0: '脚', leg1: '脚', leg2: '脚', leg3: '脚', turret: '砲塔', core: '動力部', hull: '装甲' };
-const S = {};
-let E;
+const PART_MAX = { leg0: 420, leg1: 420, leg2: 420, leg3: 420, turret: 500, core: 3600 };
+const WEAPON = { ar: { dmg: 6, rate: 12, spread: 0.004, core: 0.2 }, sn: { dmg: 70, reload: 1.1, spread: 0.0003, core: 2.6, others: 1.2 } };
+const S = {}; let E;
+const RP = new THREE.Vector3();       // ロボットの位置
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const orbitPos = (th, out = new THREE.Vector3()) => out.set(E.pos.x + Math.sin(th) * R, 0, E.pos.z + Math.cos(th) * R);
 function reset() {
   Object.assign(S, {
-    phase: 'title', t: 0, lane: 2, x: 0, rollT: -1, rollDir: 0, rollFrom: 0, rollTo: 0, rollCd: 0, inv: 0,
-    hp: 100, unit: 0, units: 3, respawn: 0, alive: true, heat: 0, overheat: false, fireAcc: 0,
+    phase: 'title', t: 0, theta: 0, thetaC: 0, dir: 1, rollT: -1, rollDir: 1, rollCd: 0, inv: 0, gait: 0, dustT: 0,
+    hp: 100, units: 3, respawn: 0, alive: true, heat: 0, overheat: false, fireAcc: 0, weapon: 'ar', snT: 0.4, prevAim: false,
     aim: { on: false, x: 0, y: 0 }, cd: { air: 6, rail: 10 }, shake: 0, hurtFlash: 0, endT: 0, result: null,
-    hitInfo: '', hitInfoT: 0, stats: { shots: 0, hits: 0, rolls: 0 }
+    hit: { kind: '', t: 0 }, stats: { shots: 0, hits: 0, rolls: 0, missilesDown: 0, by: {} }
   });
-  E = { state: 'idle', t: -1.2, seq: 0, vol: 0, circles: [], laser: { dir: 1, hit: false, x: 0 }, exposed: false, exposeDur: 3, open: 0, dead: false, deadT: 0, bombDone: false };
+  E = { pos: new THREE.Vector3(35, 0, 0), walk: 0, step: 0, lift: [0, 0, 0, 0], state: 'idle', t: -1.2, seq: 0, vol: 0, circles: [], laser: { dir: 1, phi: 0, phi0: 0, phi1: 0, hit: false }, missilesLeft: 0, spawnT: 0, exposed: false, exposeDur: 3, open: 0, dead: false, deadT: 0, bombDone: false, sink: 0, turretYaw: 0 };
   for (const k in PART_MAX) parts[k] = { hp: PART_MAX[k], max: PART_MAX[k], broken: false };
   turretG.traverse(o => { if (o.userData && o.userData.part === 'turret' && !hitMeshes.includes(o)) hitMeshes.push(o); });
   for (const m of hitMeshes) m.material = m.userData.mat0;
-  turretG.visible = true; walker.position.y = 0; walker.rotation.z = 0;
+  turretG.visible = true; walker.rotation.z = 0; legs.forEach(l => { l.position.y = 0; });
   coreMesh.material.emissiveIntensity = 2;
-  robot.visible = true; rig.rotation.z = 0; robot.position.set(0, gh(0, 0), 0);
-  laserBeam.visible = laserHalo.visible = laserWarn.visible = laserArrow.visible = false;
+  robot.visible = true; rig.rotation.z = 0;
+  laserBeam.visible = laserHalo.visible = false; if (laserArc) { scene.remove(laserArc); laserArc.geometry.dispose(); laserArc = null; }
   for (const b of bombFx) { b.g.visible = false; b.b.visible = false; }
+  for (const m of missiles) { m.alive = false; m.g.visible = false; }
+  walkerUpdate(0.001, true);
 }
-reset();
 
-// ---- 入力：ローリング ----
+// ---- ローリング ----
 function roll(dir) {
   if (S.phase !== 'play' || !S.alive || S.rollT >= 0 || S.rollCd > 0 || S.respawn > 0) return false;
-  const nl = clamp(S.lane + dir, 0, LANES.length - 1);
-  S.rollFrom = S.x; S.rollTo = LANES[nl]; S.lane = nl; S.rollDir = dir; S.rollT = 0; S.stats.rolls++;
-  return true;
+  S.dir = dir; S.rollDir = dir; S.rollT = 0; S.stats.rolls++; return true;
 }
-const easeIO = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
 
 // ---- 入力：ポインタ ----
-const G_ = { pid: null, mode: null, sx: 0, sy: 0, st: 0, timer: 0 };
+const G_ = { pid: null };
 const SWIPE_PX = 40, SWIPE_MS = 200, HOLD_MS = 120, HOLD_MOVE = 10;
 function localXY(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 function setAim(x, y, on) { S.aim.x = clamp(x, 0, W); S.aim.y = clamp(y, 0, H); S.aim.on = on; }
-const pend = new Map(); // pointerId -> {sx,sy,st,swiped}
+const pend = new Map();
+const isUI = e => e.target.closest && (e.target.closest('.btn') || e.target.closest('.go'));
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('.btn') || e.target.closest('.go')) return;
-  if (S.phase !== 'play') return;
+  if (isUI(e) || S.phase !== 'play') return;
   try { stage.setPointerCapture(e.pointerId); } catch (_) {}
   const [x, y] = localXY(e);
   if (e.pointerType === 'mouse') { G_.pid = e.pointerId; setAim(x, y, true); return; }
@@ -269,20 +283,20 @@ stage.addEventListener('pointermove', e => {
   else if (G_.pid === null && Math.hypot(dx, dy) >= HOLD_MOVE && dt > SWIPE_MS) { clearTimeout(p.timer); p.aim = true; G_.pid = e.pointerId; setAim(x, y, true); }
 });
 function endPointer(e) {
-  const p = pend.get(e.pointerId);
-  if (p) { clearTimeout(p.timer); pend.delete(e.pointerId); }
+  const p = pend.get(e.pointerId); if (p) { clearTimeout(p.timer); pend.delete(e.pointerId); }
   if (G_.pid === e.pointerId) { G_.pid = null; S.aim.on = false; }
 }
 stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);
 addEventListener('keydown', e => {
-  if (e.repeat) return;
-  const k = e.key.toLowerCase();
+  if (e.repeat) return; const k = e.key.toLowerCase();
   if (k === 'a' || k === 'arrowleft') roll(-1); else if (k === 'd' || k === 'arrowright') roll(1);
   else if (k === 'q') useSupport('air'); else if (k === 'w') useSupport('rail');
+  else if (k === '1') setWeapon('ar'); else if (k === '2') setWeapon('sn'); else if (k === 'e' || k === ' ') setWeapon(S.weapon === 'ar' ? 'sn' : 'ar');
 });
-for (const [id, k] of [['bAir', 'air'], ['bRail', 'rail']]) $(id).addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); useSupport(k); });
-$('btnStart').addEventListener('click', () => { startGame(); });
-$('btnRetry').addEventListener('click', () => { startGame(); });
+function setWeapon(w) { if (S.phase !== 'play' || S.weapon === w) return; S.weapon = w; S.snT = Math.max(S.snT, 0.35); S.fireAcc = 0; }
+const bindBtn = (id, fn) => $(id).addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); fn(); });
+bindBtn('bAR', () => setWeapon('ar')); bindBtn('bSN', () => setWeapon('sn')); bindBtn('bAir', () => useSupport('air')); bindBtn('bRail', () => useSupport('rail'));
+$('btnStart').addEventListener('click', () => startGame()); $('btnRetry').addEventListener('click', () => startGame());
 function startGame() { reset(); S.phase = 'play'; $('ovTitle').style.display = 'none'; $('ovEnd').style.display = 'none'; }
 
 // ================= 射撃・ヒット =================
@@ -291,54 +305,74 @@ const ndc = new THREE.Vector2();
 function aimRay(px, py) { ndc.set(px / W * 2 - 1, -(py / H) * 2 + 1); cam.updateMatrixWorld(); ray.setFromCamera(ndc, cam); return ray; }
 function raycastPart(px, py, jitter = 0) {
   aimRay(px, py);
-  if (jitter) { const d = ray.ray.direction; d.x += (Math.random() - 0.5) * jitter; d.y += (Math.random() - 0.5) * jitter; d.normalize(); }
+  if (jitter) { const d = ray.ray.direction; d.x += (Math.random() - 0.5) * jitter; d.y += (Math.random() - 0.5) * jitter; d.z += (Math.random() - 0.5) * jitter; d.normalize(); }
   const hits = ray.intersectObjects(hitMeshes, false);
   return hits.length ? hits[0] : null;
 }
-function damagePart(name, dmg, point) {
-  const p = parts[name]; if (!p) { return 'armor'; }
+const tmpV = new THREE.Vector3();
+function raycastMissile(maxT = Infinity) {
+  let best = null, bt = maxT;
+  for (const m of missiles) { if (!m.alive) continue; tmpV.copy(m.pos).sub(ray.ray.origin); const t = tmpV.dot(ray.ray.direction); if (t < 0 || t > bt) continue; if (ray.ray.distanceToPoint(m.pos) < 1.7 + t * 0.004) { best = m; bt = t; } }
+  return best ? { m: best, t: bt } : null;
+}
+function damagePart(name, dmg) {
+  const p = parts[name]; if (!p) return 'armor';
   if (name === 'core' && !E.exposed) return 'blocked';
   if (p.broken || E.dead) return 'armor';
-  p.hp = Math.max(0, p.hp - dmg);
-  if (p.hp <= 0) breakPart(name, point);
-  return 'ok';
+  p.hp = Math.max(0, p.hp - dmg); if (p.hp <= 0) breakPart(name); return 'ok';
 }
-function breakPart(name, point) {
+function brokenLegs() { return [0, 1, 2, 3].filter(i => parts['leg' + i].broken).length; }
+function breakPart(name) {
   const p = parts[name]; p.broken = true;
   if (name.startsWith('leg')) {
     const idx = +name[3]; legs[idx].traverse(o => { if (o.isMesh) o.material = brokenMat; });
-    walker.position.y -= 1.6; walker.rotation.z += (idx % 2 ? -1 : 1) * 0.012;
     explosion(legs[idx].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 14, 0)), 9); S.shake = 1.2;
   } else if (name === 'turret') {
-    turretG.visible = false; for (let i = hitMeshes.length - 1; i >= 0; i--) if (hitMeshes[i].userData.part === 'turret') hitMeshes.splice(i, 1); explosion(turretG.getWorldPosition(new THREE.Vector3()), 12); S.shake = 1.5;
-  } else if (name === 'core') {
-    E.dead = true; E.deadT = 0; S.shake = 2;
-    for (const m of hitMeshes) if (m.userData.part === 'turret' || m.userData.part === 'hull') m.material = m.userData.mat0;
-    explosion(coreMesh.getWorldPosition(new THREE.Vector3()), 22);
-  }
+    turretG.visible = false; for (let i = hitMeshes.length - 1; i >= 0; i--) if (hitMeshes[i].userData.part === 'turret') hitMeshes.splice(i, 1);
+    explosion(turretG.getWorldPosition(new THREE.Vector3()), 12); S.shake = 1.5;
+  } else if (name === 'core') { E.dead = true; E.deadT = 0; S.shake = 2; explosion(coreMesh.getWorldPosition(new THREE.Vector3()), 22); }
 }
-const aimPoint = { x: 0, y: 0 };
+function killMissile(m, big = false) { m.alive = false; m.g.visible = false; explosion(m.pos.clone(), big ? 6 : 4); E.missilesLeft = Math.max(0, E.missilesLeft); }
+function shoot(kind) {
+  const W_ = WEAPON[kind];
+  S.stats.shots++;
+  const h = raycastPart(S.aim.x, S.aim.y, W_.spread);
+  const mh = raycastMissile(h ? h.distance : Infinity);
+  const muzzle = muzzleObj.getWorldPosition(new THREE.Vector3());
+  if (mh) {
+    const m = mh.m; m.hp -= kind === 'sn' ? 99 : W_.dmg;
+    tracer(muzzle, m.pos, 0.09, 0xffe0a0); flash(m.pos, 3, 0.15, 0xffe0a0, 1.6); S.hit = { kind: 'missile', t: 0.25 };
+    if (m.hp <= 0) { killMissile(m); S.stats.missilesDown++; S.hit = { kind: 'kill', t: 0.35 }; }
+    S.stats.hits++; return;
+  }
+  const target = h ? h.point : ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(160));
+  tracer(muzzle, target, kind === 'sn' ? 0.18 : 0.1, kind === 'sn' ? 0xfff0c0 : 0xffb050);
+  if (!h) return;
+  S.stats.hits++;
+  const part = h.object.userData.part; let dmg = W_.dmg;
+  if (part === 'core') dmg *= W_.core; else if (part !== 'hull' && W_.others) dmg *= W_.others;
+  const r = damagePart(part, dmg); const key = kind + ':' + part + ':' + r; S.stats.by[key] = (S.stats.by[key] || 0) + 1;
+  flash(h.point, kind === 'sn' ? 5 : 2.2, kind === 'sn' ? 0.3 : 0.16, r === 'ok' ? (part === 'core' ? 0xffd070 : 0xffa050) : 0x9aa0a8, 1.6);
+  S.hit = { kind: r === 'blocked' ? 'block' : r === 'armor' ? 'armor' : part === 'core' ? 'core' : 'hit', t: 0.25 };
+  if (kind === 'sn') S.shake = Math.max(S.shake, 0.5);
+}
 function fireTick(dt) {
-  const canFire = S.aim.on && S.phase === 'play' && S.alive && S.respawn <= 0 && !S.overheat;
-  if (canFire) {
-    S.fireAcc += dt * 14;
-    while (S.fireAcc >= 1) {
-      S.fireAcc -= 1; S.stats.shots++; S.heat = Math.min(100, S.heat + 2);
-      const h = raycastPart(S.aim.x, S.aim.y, 0.004);
-      const muzzle = muzzleObj.getWorldPosition(new THREE.Vector3());
-      const target = h ? h.point : ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(160));
-      tracer(muzzle, target);
-      if (h) {
-        S.stats.hits++;
-        const part = h.object.userData.part, r = damagePart(part, 7, h.point); S.stats.by = S.stats.by || {}; S.stats.by[part + ':' + r] = (S.stats.by[part + ':' + r] || 0) + 1;
-        flash(h.point, 2.2, 0.16, r === 'ok' ? 0xffa050 : 0x9aa0a8, 1.6);
-        S.hitInfo = r === 'blocked' ? '動力部：装甲で弾かれた' : r === 'armor' ? '装甲' : PART_NAME[part] + (part === 'core' ? '　命中！' : ''); S.hitInfoT = 0.4;
-      }
-    }
-    if (S.heat >= 100) { S.overheat = true; }
-  } else { S.fireAcc = 0; }
-  S.heat = Math.max(0, S.heat - (S.aim.on && canFire ? 0 : 1) * dt * 38);
-  if (S.overheat && S.heat <= 35) S.overheat = false;
+  S.snT = Math.max(0, S.snT - dt);
+  if (S.aim.on && !S.prevAim) { S.snT = Math.max(S.snT, 0.35); S.fireAcc = 0; }
+  S.prevAim = S.aim.on;
+  const can = S.aim.on && S.phase === 'play' && S.alive && S.respawn <= 0;
+  if (S.weapon === 'ar') {
+    if (can && !S.overheat) {
+      S.fireAcc += dt * WEAPON.ar.rate;
+      while (S.fireAcc >= 1) { S.fireAcc -= 1; S.heat = Math.min(100, S.heat + 2.4); shoot('ar'); }
+      if (S.heat >= 100) S.overheat = true;
+    } else S.fireAcc = 0;
+    if (!(can && !S.overheat)) S.heat = Math.max(0, S.heat - dt * 34);
+    if (S.overheat && S.heat <= 35) S.overheat = false;
+  } else {
+    S.heat = Math.max(0, S.heat - dt * 40); if (S.heat < 35) S.overheat = false;
+    if (can && S.snT <= 0) { shoot('sn'); S.snT = WEAPON.sn.reload; }
+  }
 }
 function useSupport(k) {
   if (S.phase !== 'play' || !S.alive || S.respawn > 0 || S.cd[k] > 0) return false;
@@ -348,48 +382,94 @@ function useSupport(k) {
   if (k === 'air') {
     S.cd.air = 18;
     for (let i = 0; i < 5; i++) setTimeout(() => { if (S.phase !== 'play') return; explosion(point.clone().add(new THREE.Vector3((Math.random() - 0.5) * 16, (Math.random() - 0.3) * 10, (Math.random() - 0.5) * 8)), 8); }, i * 120);
-    if (h) { for (let i = 0; i < 4; i++) damagePart('leg' + i, 70, point); damagePart(h.object.userData.part, 140, point); }
-    S.hitInfo = '爆撃要請'; S.hitInfoT = 1; S.shake = 0.8;
+    for (const m of missiles) if (m.alive) { killMissile(m, true); S.stats.missilesDown++; }   // 対空弾幕でミサイルも一掃
+    if (h) { for (let i = 0; i < 4; i++) damagePart('leg' + i, 45); damagePart(h.object.userData.part, 100); }
+    S.shake = 0.8;
   } else {
-    S.cd.rail = 28;
-    const from = muzzleObj.getWorldPosition(new THREE.Vector3());
-    for (let i = 0; i < 5; i++) tracer(from, point);
-    explosion(point, 12);
-    if (h) { const r = damagePart(h.object.userData.part, 380, point); S.hitInfo = r === 'blocked' ? 'レールガン：動力部は装甲で閉じている' : 'レールガン命中'; S.hitInfoT = 1.2; }
-    S.shake = 1.2;
+    S.cd.rail = 28; const from = muzzleObj.getWorldPosition(new THREE.Vector3());
+    for (let i = 0; i < 5; i++) tracer(from, point, 0.25, 0xa0d0ff);
+    explosion(point, 12); if (h) damagePart(h.object.userData.part, 300); S.shake = 1.2;
   }
   return true;
 }
 
+// ================= 巨大兵器の歩行 =================
+const WALK_R = 34;
+function walkerUpdate(dt, force) {
+  const slow = E.exposed ? 0.35 : 1, brk = 1 - brokenLegs() * 0.15;
+  E.walk += dt * 0.05 * slow * brk;
+  const w = E.walk; E.pos.set(Math.cos(w) * WALK_R, 0, Math.sin(w) * WALK_R);
+  const tx = -Math.sin(w), tz = Math.cos(w);
+  walker.rotation.y = Math.atan2(-tx, -tz);
+  const prevStep = E.step; E.step += dt * 2.2 * slow * brk;
+  for (let i = 0; i < 4; i++) {
+    const ph = E.step + (i === 0 || i === 3 ? 0 : Math.PI), s = Math.sin(ph), lift = parts['leg' + i].broken ? -0.8 : Math.max(0, s) * 3.4;
+    const was = E.lift[i]; E.lift[i] = lift; legs[i].position.y = lift;
+    if (!force && !parts['leg' + i].broken && was > 0.5 && lift <= 0.5) { // 着地
+      const foot = legs[i].localToWorld(new THREE.Vector3(38, 0, 0)); foot.y = 0.5; dust(foot, 14, 1.6); dust(foot.clone().add(new THREE.Vector3(3, 1, 2)), 9, 1.3); S.shake = Math.max(S.shake, 0.4);
+    }
+  }
+  const bob = Math.sin(E.step * 2) * 0.5, sink = brokenLegs() * 1.6 + E.sink;
+  hull.position.y = 58 + bob; walker.position.set(E.pos.x, -sink, E.pos.z);
+  // 砲塔は自機の方を向く
+  const dx = RP.x - E.pos.x, dz = RP.z - E.pos.z; const want = Math.atan2(-dx, -dz) - walker.rotation.y;
+  E.turretYaw += angDiff(want, E.turretYaw) * clamp(dt * 1.6, 0, 1); turretG.rotation.y = E.turretYaw;
+}
+
 // ================= 敵AI =================
-function brokenLegs() { return [0, 1, 2, 3].filter(i => parts['leg' + i].broken).length; }
 function startBombVolley() {
-  const lanes = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
-  const n = 3;
-  const pick = lanes.slice(0, n);
-  if (E.vol === 0 && !pick.includes(S.lane)) pick[0] = S.lane; // 最初の1発目は今いる場所を狙う
-  E.circles = pick.map(l => ({ x: LANES[l], r: 1.5 }));
-  E.circles.forEach((c, i) => { const b = bombFx[i]; b.g.visible = true; b.g.position.set(c.x, gh(c.x, 0) + 0.06, 0); b.g.scale.set(c.r, 1, c.r); b.b.visible = false; });
+  const lead = V_ORBIT * 1.55, sgn = Math.random() < 0.65 ? 1 : -1;   // 65%：進行方向の先に落とす／35%：後ろに落とす
+  const pick = [-1, 0, 1].map(i => S.theta + S.dir * sgn * (lead + i * 4.6) / R);
+  if (sgn === 1) pick[0] = S.theta - S.dir * 17 / R;                   // 後ろにも1つ置き、反転ダッシュで抜ける形にする
+  E.circles = pick.map((a, i) => { const c = orbitPos(a); return { x: c.x, z: c.z, r: 3.6 }; });
+  E.circles.forEach((c, i) => { const b = bombFx[i]; b.g.visible = true; b.g.position.set(c.x, 0.08, c.z); b.g.scale.set(c.r, 1, c.r); b.b.visible = false; });
   E.state = 'bomb_warn'; E.t = 0; E.bombDone = false;
 }
 function startLaser() {
-  E.laser.dir = Math.random() < 0.5 ? 1 : -1; E.laser.hit = false; E.laser.x = -10 * E.laser.dir;
-  laserWarn.visible = true; laserWarn.position.set(0, gh(0, 0) + 0.1, 0);
-  laserArrow.visible = true; laserArrow.position.set(-10 * E.laser.dir, 1.5, 0); laserArrow.rotation.z = E.laser.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+  const L = E.laser; L.dir = Math.random() < 0.5 ? 1 : -1; L.hit = false;
+  L.phi0 = S.theta - L.dir * 22 / R; L.phi1 = S.theta + L.dir * 34 / R; L.phi = L.phi0;
+  // 掃射ルートの予告（地面の赤い帯）
+  const N = 36, pos = [], idx = [];
+  for (let i = 0; i <= N; i++) { const a = lerp(L.phi0, L.phi1, i / N); for (const rr of [R - 0.9, R + 0.9]) pos.push(E.pos.x + Math.sin(a) * rr, 0.09, E.pos.z + Math.cos(a) * rr); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  if (laserArc) { scene.remove(laserArc); laserArc.geometry.dispose(); } laserArc = new THREE.Mesh(g, arcMat); scene.add(laserArc);
   E.state = 'laser_warn'; E.t = 0;
 }
-function endAttack() { E.state = 'expose'; E.t = 0; E.exposed = true; E.exposeDur = 3 + brokenLegs() * 1.0; }
+function startMissiles() { E.state = 'missile_warn'; E.t = 0; E.missilesLeft = 4; E.spawnT = 0; E.launched = 0; }
+function launchMissile() {
+  const m = missiles.find(x => !x.alive); if (!m) return;
+  const from = turretG.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3((Math.random() - 0.5) * 8, 4, (Math.random() - 0.5) * 8));
+  const T = 3.7 + Math.random() * 0.5, g = 16;
+  const tgt = orbitPos(S.theta + S.dir * (V_ORBIT * T) / R); tgt.x += (Math.random() - 0.5) * 3; tgt.z += (Math.random() - 0.5) * 3;
+  m.pos.copy(from); m.vel.set((tgt.x - from.x) / T, (1.0 - from.y) / T + 0.5 * g * T, (tgt.z - from.z) / T);
+  m.hp = 10; m.alive = true; m.age = 0; m.g.visible = true; m.g.position.copy(from);
+}
 function robotHurt(n) {
   if (!S.alive || S.respawn > 0) return false;
   const rolling = S.rollT >= 0 && S.rollT / ROLL_DUR > 0.08 && S.rollT / ROLL_DUR < 0.88;
   if (rolling || S.inv > 0) return false;
   S.hp -= n; S.inv = 0.7; S.hurtFlash = 1; S.shake = 1;
-  explosion(robot.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 3);
+  explosion(RP.clone().add(new THREE.Vector3(0, 1.2, 0)), 3);
   if (S.hp <= 0) {
-    S.hp = 0; S.alive = false; robot.visible = false; S.units--; explosion(robot.position.clone().add(new THREE.Vector3(0, 1.3, 0)), 6);
+    S.hp = 0; S.alive = false; S.units--; explosion(RP.clone().add(new THREE.Vector3(0, 1.3, 0)), 6);
     if (S.units <= 0) { S.endT = 0; S.phase = 'lose_anim'; } else S.respawn = 1.6;
   }
   return true;
+}
+function endAttack() { E.state = 'expose'; E.t = 0; E.exposed = true; E.exposeDur = 2.6 + brokenLegs() * 0.6; }
+function missilesUpdate(dt) {
+  for (const m of missiles) {
+    if (!m.alive) continue;
+    m.age += dt; const g = 16;
+    // ゆるい誘導：残り時間から必要な水平速度を求めてブレンド
+    const dxz = new THREE.Vector2(RP.x - m.pos.x, RP.z - m.pos.z); const tRem = Math.max(0.25, (m.vel.y + Math.sqrt(Math.max(0, m.vel.y * m.vel.y + 2 * g * (m.pos.y - 1.2)))) / g);
+    const want = dxz.multiplyScalar(1 / tRem); m.vel.x = lerp(m.vel.x, want.x, clamp(dt * 0.9, 0, 1)); m.vel.z = lerp(m.vel.z, want.y, clamp(dt * 0.9, 0, 1));
+    m.vel.y -= g * dt; m.pos.addScaledVector(m.vel, dt); m.g.position.copy(m.pos);
+    m.g.lookAt(m.pos.clone().add(m.vel)); if (Math.random() < dt * 30) flash(m.pos, 1.6, 0.35, 0xffb070, 1.5);
+    const dh = Math.hypot(RP.x - m.pos.x, RP.z - m.pos.z);
+    if (m.pos.y < 2.6 && dh < 2.4 && S.alive) { killMissile(m, true); robotHurt(26); continue; }
+    if (m.pos.y < 0.4) { killMissile(m); continue; }
+  }
 }
 function enemyUpdate(dt) {
   if (E.dead) return;
@@ -397,126 +477,213 @@ function enemyUpdate(dt) {
   const turretOk = !parts.turret.broken;
   switch (E.state) {
     case 'idle':
-      if (E.t > 1.6) { const seq = turretOk ? ['bomb', 'laser'] : ['bomb', 'bomb']; E.cur = seq[E.seq++ % seq.length]; E.vol = 0; if (E.cur === 'bomb') startBombVolley(); else startLaser(); }
+      if (E.t > 1.5) { const seq = turretOk ? ['bomb', 'missile', 'laser', 'bomb', 'missile', 'laser'] : ['bomb', 'missile', 'bomb', 'missile']; E.cur = seq[E.seq++ % seq.length]; E.vol = 0; if (E.cur === 'bomb') startBombVolley(); else if (E.cur === 'laser') startLaser(); else startMissiles(); }
       break;
     case 'bomb_warn': {
       const t = E.t;
-      E.circles.forEach((c, i) => { const b = bombFx[i]; const k = Math.min(1, t / 1.5); b.d.material.opacity = 0.18 + 0.25 * Math.abs(Math.sin(t * 12)); b.r.material.opacity = 0.6 + 0.4 * (t > 1.0 ? Math.abs(Math.sin(t * 20)) : 1);
-        if (t > 1.0) { b.b.visible = true; const u = clamp((t - 1.0) / 0.5, 0, 1); b.b.position.set(c.x, lerp(46, gh(c.x, 0) + 0.5, u * u), 0); } });
+      E.circles.forEach((c, i) => { const b = bombFx[i]; b.d.material.opacity = 0.18 + 0.25 * Math.abs(Math.sin(t * 12)); b.r.material.opacity = 0.6 + 0.4 * (t > 1.0 ? Math.abs(Math.sin(t * 20)) : 1);
+        if (t > 1.0) { b.b.visible = true; const u = clamp((t - 1.0) / 0.5, 0, 1); b.b.position.set(c.x, lerp(46, 0.5, u * u), c.z); } });
       if (t >= 1.5 && !E.bombDone) {
         E.bombDone = true;
-        E.circles.forEach((c, i) => { const b = bombFx[i]; b.b.visible = false; b.g.visible = false; explosion(new THREE.Vector3(c.x, gh(c.x, 0) + 1, 0), 6); if (Math.abs(S.x - c.x) < c.r + 0.6) robotHurt(34); });
+        E.circles.forEach((c, i) => { const b = bombFx[i]; b.b.visible = false; b.g.visible = false; explosion(new THREE.Vector3(c.x, 1, c.z), 6); if (Math.hypot(RP.x - c.x, RP.z - c.z) < c.r + 0.7) robotHurt(34); });
         E.t = 0; E.state = 'bomb_after';
       }
       break;
     }
-    case 'bomb_after':
-      if (E.t > 0.55) { E.vol++; if (E.vol < 2) startBombVolley(); else endAttack(); }
-      break;
+    case 'bomb_after': if (E.t > 0.55) { E.vol++; if (E.vol < 2) startBombVolley(); else endAttack(); } break;
     case 'laser_warn':
-      laserWarn.material.opacity = 0.25 + 0.35 * Math.abs(Math.sin(E.t * 14)); turretEye.material.emissiveIntensity = 8 + 14 * (E.t / 1.35);
-      if (E.t >= 1.35) { E.state = 'laser_sweep'; E.t = 0; laserBeam.visible = laserHalo.visible = true; laserArrow.visible = false; }
+      arcMat.opacity = 0.2 + 0.3 * Math.abs(Math.sin(E.t * 14)); turretEye.material.emissiveIntensity = 8 + 14 * (E.t / 1.35);
+      if (E.t >= 1.35) { E.state = 'laser_sweep'; E.t = 0; laserBeam.visible = laserHalo.visible = true; }
       break;
     case 'laser_sweep': {
-      const u = clamp(E.t / 1.0, 0, 1); E.laser.x = lerp(-10, 10, u) * E.laser.dir;
-      laserBeam.position.set(E.laser.x, gh(E.laser.x, 0) + 12, 0); laserHalo.position.copy(laserBeam.position);
-      if (!E.laser.hit && Math.abs(S.x - E.laser.x) < 0.95) { if (robotHurt(44)) E.laser.hit = true; }
-      if (E.t >= 1.05) { laserBeam.visible = laserHalo.visible = laserWarn.visible = false; turretEye.material.emissiveIntensity = 8; E.t = 0; E.state = 'laser_after'; }
+      const L = E.laser, dur = Math.abs(L.phi1 - L.phi0) * R / 20; const u = clamp(E.t / dur, 0, 1); const prev = L.phi; L.phi = lerp(L.phi0, L.phi1, u);
+      const bp = orbitPos(L.phi); laserBeam.position.set(bp.x, 12, bp.z); laserHalo.position.copy(laserBeam.position); laserBeam.lookAt(camPosFlat()); laserHalo.rotation.y = laserBeam.rotation.y;
+      // 取りこぼし防止のため、前フレームから今フレームの間に自機を跨いだかを判定
+      if (!L.hit) { const d0 = angDiff(prev, S.theta), d1 = angDiff(L.phi, S.theta); if (Math.abs(d1) * R < 1.0 || (d0 * d1 < 0 && Math.abs(d0) < 0.3)) { robotHurt(44); L.hit = true; } }
+      if (u >= 1) { laserBeam.visible = laserHalo.visible = false; if (laserArc) { scene.remove(laserArc); laserArc.geometry.dispose(); laserArc = null; } turretEye.material.emissiveIntensity = 8; E.t = 0; E.state = 'laser_after'; }
       break;
     }
     case 'laser_after': if (E.t > 0.3) endAttack(); break;
-    case 'expose':
-      if (E.t >= E.exposeDur) { E.exposed = false; E.state = 'idle'; E.t = 0; }
+    case 'missile_warn':
+      turretEye.material.emissiveIntensity = 8 + 10 * Math.abs(Math.sin(E.t * 10));
+      if (E.t >= 0.9) { E.state = 'missile_fly'; E.t = 0; E.spawnT = 0; E.launched = 0; }
       break;
+    case 'missile_fly':
+      E.spawnT += dt; if (E.launched < 4 && E.spawnT >= 0.3 * E.launched) { launchMissile(); E.launched++; }
+      missilesUpdate(dt);
+      if (E.launched >= 4 && !missiles.some(m => m.alive)) { turretEye.material.emissiveIntensity = 8; E.t = 0; E.state = 'missile_after'; }
+      if (E.t > 9) { for (const m of missiles) if (m.alive) killMissile(m); }
+      break;
+    case 'missile_after': if (E.t > 0.4) endAttack(); break;
+    case 'expose': if (E.t >= E.exposeDur) { E.exposed = false; E.state = 'idle'; E.t = 0; } break;
   }
+  if (E.state !== 'missile_fly') missilesUpdate(dt);
 }
+const camFlat = new THREE.Vector3(); function camPosFlat() { return camFlat.set(cam.position.x, 12, cam.position.z); }
 
 // ================= 毎フレーム更新 =================
+const sunBase = new THREE.Vector3(-350, 140, -900);
 function step(dt) {
   if (NORENDER) scene.updateMatrixWorld();
   S.t += dt;
   E.open = lerp(E.open, E.exposed ? 1 : 0, clamp(dt * 7, 0, 1));
-  if (S.phase === 'play' || S.phase === 'win_anim' || S.phase === 'lose_anim') {
-    // ロボット移動・ロール
+  const moving = S.phase === 'play' || S.phase === 'win_anim' || S.phase === 'lose_anim';
+  // --- 周回移動 ---
+  if (moving) {
     S.inv = Math.max(0, S.inv - dt); S.rollCd = Math.max(0, S.rollCd - dt);
-    if (S.rollT >= 0) {
-      S.rollT += dt; const u = clamp(S.rollT / ROLL_DUR, 0, 1);
-      S.x = lerp(S.rollFrom, S.rollTo, easeIO(u)); rig.rotation.z = -S.rollDir * u * Math.PI * 2;
-      if (u >= 1) { S.rollT = -1; S.rollCd = 0.08; rig.rotation.z = 0; S.x = S.rollTo; }
-    }
-    if (S.respawn > 0) { S.respawn -= dt; if (S.respawn <= 0) { S.alive = true; S.hp = 100; S.lane = 2; S.x = 0; S.inv = 1.6; S.rollT = -1; robot.visible = true; S.heat = 0; S.overheat = false; } }
-    robot.position.set(S.x, gh(S.x, 0), 0);
-    robot.visible = S.alive && (S.inv <= 0 || Math.floor(S.t * 20) % 2 === 0 || S.rollT >= 0);
+    const scoped = S.aim.on && S.weapon === 'sn' && S.phase === 'play';
+    S.slow = lerp(S.slow ?? 1, scoped ? 0.4 : 1, clamp(dt * 8, 0, 1));
+    let v = V_ORBIT * S.slow;
+    if (S.rollT >= 0) { S.rollT += dt; const u = clamp(S.rollT / ROLL_DUR, 0, 1); v += DASH_V * Math.sin(Math.PI * u); rig.rotation.z = -S.rollDir * u * Math.PI * 2; if (u >= 1) { S.rollT = -1; S.rollCd = 0.08; rig.rotation.z = 0; } }
+    if (S.alive && S.respawn <= 0 || S.phase !== 'play') S.theta += S.dir * v / R * dt;
+    S.gait += dt * v * 1.4;
+    if (S.respawn > 0) { S.respawn -= dt; if (S.respawn <= 0) { S.alive = true; S.hp = 100; S.inv = 1.6; S.rollT = -1; S.heat = 0; S.overheat = false; } }
   }
+  orbitPos(S.theta, RP);
+  robot.position.copy(RP); robot.rotation.y = S.theta;
+  if (S.rollT < 0) rig.rotation.z = -S.dir * 0.14;      // 進行方向へ傾く
+  rig.position.y = 1.7 + Math.abs(Math.sin(S.gait)) * 0.12;
+  robotLegs[0].rotation.x = Math.sin(S.gait) * 0.5; robotLegs[1].rotation.x = -Math.sin(S.gait) * 0.5;
+  robotBody.rotation.y = -S.dir * 0.1 * (S.rollT < 0 ? 1 : 0);
+  robot.visible = S.alive && (S.inv <= 0 || Math.floor(S.t * 20) % 2 === 0 || S.rollT >= 0);
+  if (S.alive && moving && (S.dustT -= dt) <= 0) { S.dustT = 0.22; dust(RP.clone().add(new THREE.Vector3(0, 0.4, 0)), 2.2, 0.9); }
+  // --- 敵 ---
+  walkerUpdate(dt);
   if (S.phase === 'play') {
     fireTick(dt);
     S.cd.air = Math.max(0, S.cd.air - dt); S.cd.rail = Math.max(0, S.cd.rail - dt);
     enemyUpdate(dt);
-    if (E.dead) { S.phase = 'win_anim'; S.endT = 0; }
+    if (E.dead) { S.phase = 'win_anim'; S.endT = 0; for (const m of missiles) if (m.alive) killMissile(m); }
   }
   if (S.phase === 'win_anim') {
     S.endT += dt; E.deadT += dt;
     if (Math.random() < dt * 9) explosion(hull.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 20)), 10 + Math.random() * 8);
-    walker.position.y = Math.max(-9, walker.position.y - dt * 3.2); S.shake = Math.max(S.shake, 0.6);
+    E.sink = Math.min(9, E.sink + dt * 3.2); S.shake = Math.max(S.shake, 0.6);
     if (S.endT > 3.2) finish('win');
   }
   if (S.phase === 'lose_anim') { S.endT += dt; if (S.endT > 1.6) finish('lose'); }
-  S.shake = Math.max(0, S.shake - dt * 2.2); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hitInfoT = Math.max(0, S.hitInfoT - dt);
-  // ハッチ・動力部の見た目
+  S.shake = Math.max(0, S.shake - dt * 2.2); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
+  // --- 動力部ハッチ ---
   for (const h of hatches) { const a = h.userData.a; const r = lerp(4, 14, E.open); h.position.x = Math.cos(a) * r; h.position.z = Math.sin(a) * r; }
-  const ce = lerp(2, 16, E.open) * (E.dead ? 2 : 1); coreMesh.material.emissiveIntensity = ce; coreLight.intensity = lerp(300, 9000, E.open);
-  if (E.dead) coreLight.intensity = 14000;
-  // エフェクト
+  coreMesh.material.emissiveIntensity = lerp(2, 16, E.open) * (E.dead ? 2 : 1); coreLight.intensity = E.dead ? 14000 : lerp(300, 9000, E.open);
+  // --- エフェクト ---
   for (const f of flashPool) if (f.s.visible) { f.t += dt; const u = f.t / f.life; if (u >= 1) { f.s.visible = false; continue; } f.s.scale.setScalar(f.size * (1 + u * f.grow)); f.s.material.opacity = 1 - u; }
+  for (const d of dustPool) if (d.s.visible) { d.t += dt; const u = d.t / d.life; if (u >= 1) { d.s.visible = false; continue; } d.s.position.y += d.vy * dt; d.s.scale.setScalar(d.size * (0.6 + u * 1.2)); d.s.material.opacity = 0.38 * (1 - u); }
   for (const t of tracers) if (t.mesh.visible) { t.t += dt; const u = t.t / t.life; if (u >= 1) { t.mesh.visible = false; continue; } const dir = t.to.clone().sub(t.from); const len = dir.length(); dir.normalize(); const head = t.from.clone().addScaledVector(dir, Math.min(len, len * u * 1.6)); const tail = Math.min(len * 0.25, 14); const mid = head.clone().addScaledVector(dir, -tail / 2); t.mesh.position.copy(mid); t.mesh.lookAt(head); t.mesh.scale.set(1, 1, tail); }
   if (boomT > 0) { boomT -= dt; boomLight.intensity = Math.max(0, boomLight.intensity - dt * 3000); }
-  // カメラ
-  const cx = S.x * 0.45 + (Math.random() - 0.5) * S.shake * 0.5, cy = 4.5 + (Math.random() - 0.5) * S.shake * 0.4;
-  cam.position.set(cx, cy, 19); cam.lookAt(S.x * 0.1, 17, -95);
+  // --- カメラ（自機の真後ろ。太陽が常に敵の背後になるよう空ごと回す） ---
+  S.thetaC += angDiff(S.theta, S.thetaC) * clamp(dt * 1.2, 0, 1);   // 追従に遅れを持たせ、自機が画面上を左右に動いて見えるようにする
+  const sx = Math.sin(S.thetaC), cz = Math.cos(S.thetaC), CD = R + 24;
+  const sh = S.shake;
+  cam.position.set(E.pos.x + sx * CD + (Math.random() - 0.5) * sh * 0.5, 5.8 + (Math.random() - 0.5) * sh * 0.4, E.pos.z + cz * CD);
+  cam.lookAt(E.pos.x, 17, E.pos.z);
+  skyMesh.rotation.y = S.thetaC; scene.environmentRotation.y = S.thetaC;
+  sun.position.copy(sunBase).applyAxisAngle(YAXIS, S.thetaC).add(E.pos); sun.target.position.copy(E.pos);
 }
+const YAXIS = new THREE.Vector3(0, 1, 0);
 function finish(kind) {
   if (S.phase === 'end') return; S.phase = 'end';
-  const legsB = brokenLegs();
-  let title, desc;
-  if (kind === 'win') { title = '任務成功'; desc = `巨大兵器ガルムを撃破！<br><br>獲得経験：300<br>素材：冷却コア ×1　多層装甲板 ×${2 + legsB}<br>命中率：${S.stats.shots ? Math.round(S.stats.hits / S.stats.shots * 100) : 0}%　使用機体：${3 - S.units + (S.alive ? 1 : 0)}機`; }
-  else { title = '任務失敗'; desc = `予備機が尽きた…<br><br>持ち帰り：経験 ${60 + legsB * 30}　素材：多層装甲板 ×${legsB}<br>動力部の残り耐久：${Math.round(parts.core.hp / parts.core.max * 100)}%`; }
+  const lb = brokenLegs(); let title, desc;
+  if (kind === 'win') { title = '任務成功'; desc = `ガルム撃破！<br><br>経験 +300<br>素材：冷却コア ×1　多層装甲板 ×${2 + lb}<br>撃墜したミサイル ${S.stats.missilesDown}`; }
+  else { title = '任務失敗'; desc = `予備機が尽きた<br><br>持ち帰り：経験 +${60 + lb * 30}　多層装甲板 ×${lb}<br>動力部の残り ${Math.round(parts.core.hp / parts.core.max * 100)}%`; }
   S.result = kind; $('endT').textContent = title; $('endT').style.color = kind === 'win' ? '#e8b94f' : '#c85a3a'; $('endD').innerHTML = desc; $('ovEnd').style.display = 'flex';
 }
 
+// ================= ピクトグラム（塗りつぶし・48グリッド・単色） =================
+const IC = {
+  robot: '<path d="M21 3h6v5h10a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3h10z"/><rect x="12" y="15" width="24" height="6" class="cut"/><rect x="10" y="37" width="10" height="8"/><rect x="28" y="37" width="10" height="8"/>',
+  ar: '<path d="M2 21h8v-3h28v6h8v5H38l-3 2H24l-2 12h-8l2-12H10v6l-8 2z"/><rect x="16" y="11" width="12" height="5"/>',
+  sn: '<path d="M1 24h44v4H33v3H20l-1 4h-6l1-4H8l-7 4z"/><rect x="14" y="14" width="22" height="7"/><circle cx="14" cy="17.5" r="4.5"/><circle cx="36" cy="17.5" r="4"/>',
+  bomb: '<circle cx="22" cy="28" r="14"/><rect x="28" y="8" width="5" height="12" transform="rotate(35 30 14)"/><path d="M38 4l2 5 5 1-4 3 1 5-4-3-5 2 2-5-3-4 5 0z"/>',
+  missile: '<path d="M24 2l7 12v22H17V14z"/><path d="M17 26L8 40l9-2zM31 26l9 14-9-2z"/><path d="M19 38h10l-5 9z"/>',
+  laser: '<rect x="2" y="21" width="44" height="6"/><rect x="8" y="14" width="32" height="3"/><rect x="8" y="31" width="32" height="3"/><rect x="14" y="8" width="20" height="2"/><rect x="14" y="38" width="20" height="2"/>',
+  warn: '<path d="M24 3l23 41H1z"/><rect x="21.5" y="16" width="5" height="15" class="cut"/><circle cx="24" cy="37" r="3" class="cut"/>',
+  target: '<path fill-rule="evenodd" d="M24 4a20 20 0 1 0 0 40a20 20 0 0 0 0-40zm0 7a13 13 0 1 1 0 26a13 13 0 0 1 0-26z"/><circle cx="24" cy="24" r="6"/><rect x="22" y="0" width="4" height="9"/><rect x="22" y="39" width="4" height="9"/><rect x="0" y="22" width="9" height="4"/><rect x="39" y="22" width="9" height="4"/>',
+  core: '<path fill-rule="evenodd" d="M24 4a20 20 0 1 0 0 40a20 20 0 0 0 0-40zm0 9a11 11 0 1 1 0 22a11 11 0 0 1 0-22z"/><circle cx="24" cy="24" r="6"/>',
+  turret: '<path d="M8 38h32l-5-14H13z"/><rect x="22" y="6" width="5" height="20"/>',
+  rail: '<path d="M30 2L10 28h12l-4 18 22-28H27z"/>',
+  air: '<path d="M24 2l4 14 18 10v5l-18-4-2 10 7 5v3l-9-2-9 2v-3l7-5-2-10-18 4v-5l18-10z"/>',
+  chevR: '<path d="M10 6l22 18-22 18v-9l12-9-12-9zM26 6l20 18-20 18v-9l10-9-10-9z"/>',
+  hitX: '<path d="M6 6l6-4 12 12 12-12 6 4-12 12 12 12-6 4-12-12-12 12-6-4 12-12z"/>',
+  shield: '<path d="M24 3l18 6v14c0 10-8 18-18 22C14 41 6 33 6 23V9z"/>',
+  star: '<path d="M24 2l5 15 15-1-12 9 5 15-13-9-13 9 5-15-12-9 15 1z"/>',
+  swipe: '<path d="M2 24l12-10v7h20v-7l12 10-12 10v-7H14v7z"/>',
+  hold: '<circle cx="24" cy="24" r="8"/><path fill-rule="evenodd" d="M24 4a20 20 0 1 0 0 40a20 20 0 0 0 0-40zm0 5a15 15 0 1 1 0 30a15 15 0 0 1 0-30z"/>'
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 48 48" fill="currentColor">${IC[n]}</svg>`;
+const walkerSvg = `<svg viewBox="0 0 48 48" class="wsil"><polygon id="p_turret" points="18,12 30,12 28,19 20,19"/><rect id="p_barrel" x="22" y="3" width="4" height="10"/><polygon id="p_hull" points="8,19 40,19 36,29 12,29"/><circle id="p_core" cx="24" cy="31.5" r="4.6"/><polygon id="p_l0" points="10,27 15,27 8,45 3,45"/><polygon id="p_l1" points="33,27 38,27 45,45 40,45"/><polygon id="p_l2" points="16,28 21,28 18,45 13,45"/><polygon id="p_l3" points="27,28 32,28 35,45 30,45"/></svg>`;
+
 // ================= HUD =================
-const partsEl = $('parts');
-const barIds = ['core', 'turret', 'leg0', 'leg1', 'leg2', 'leg3'];
-partsEl.innerHTML = barIds.map(k => `<div style="display:flex;align-items:center;gap:calc(var(--u)*6);font-size:calc(var(--u)*11);color:#9a9484"><span style="width:calc(var(--u)*44)">${k.startsWith('leg') ? '脚' + (+k[3] + 1) : PART_NAME[k]}</span><div class="bar" style="flex:1"><i id="pb_${k}" style="width:100%;background:${k === 'core' ? '#e8a030' : '#c85a3a'}"></i></div></div>`).join('');
-const els = { hp: $('hpBar'), unit: $('unitLab'), res: $('resLab'), heat: $('heatBar'), warn: $('warn'), sub: $('sub'), hit: $('hitlab'), scope: $('scope'), hint: $('scopeHint'), mark: $('aimMark'), flash: $('flash'), cdA: $('cdAir'), cdR: $('cdRail'), bA: $('bAir'), bR: $('bRail') };
+$('hud-robot').innerHTML = ic('robot', 'big');
+$('hud-res').innerHTML = [0, 1, 2].map(i => `<span id="ru${i}">${ic('robot')}</span>`).join('');
+$('hud-enemy').innerHTML = walkerSvg;
+$('hud-core').innerHTML = ic('core') + '<div class="bar"><i id="coreBar"></i></div>';
+$('bAR').innerHTML = ic('ar') + '<div class="ring" id="rAR"></div>'; $('bSN').innerHTML = ic('sn') + '<div class="ring" id="rSN"></div>';
+$('bAir').innerHTML = ic('air') + '<div class="cd" id="cdAir"></div><em>Q</em>'; $('bRail').innerHTML = ic('rail') + '<div class="cd" id="cdRail"></div><em>W</em>';
+$('dirL').innerHTML = ic('chevR'); $('dirR').innerHTML = ic('chevR');
+$('howIcons').innerHTML = `<div>${ic('swipe')}<span>ローリング</span></div><div>${ic('hold')}<span>長押し 射撃</span></div><div>${ic('ar')}${ic('sn')}<span>武器切替</span></div><div>${ic('core', 'amber')}<span>露出を狙え</span></div>`;
+const els = { hp: $('hpBar'), heat: $('heatBar'), scope: $('scope'), mark: $('aimMark'), hm: $('hm'), flash: $('flash'), cdA: $('cdAir'), cdR: $('cdRail'), bA: $('bAir'), bR: $('bRail'), bAR: $('bAR'), bSN: $('bSN'), rAR: $('rAR'), rSN: $('rSN'), core: $('coreBar'), dirL: $('dirL'), dirR: $('dirR'), wr: $('worldIcons') };
+const pidIds = ['hull', 'turret', 'barrel', 'l0', 'l1', 'l2', 'l3', 'core'].map(k => $('p_' + k));
+const pEl = { hull: $('p_hull'), turret: $('p_turret'), barrel: $('p_barrel'), l0: $('p_l0'), l1: $('p_l1'), l2: $('p_l2'), l3: $('p_l3'), core: $('p_core') };
+const hpColor = (r, broken) => broken ? '#2a2a2a' : `hsl(${Math.round(r * 110)},62%,${44 + (r < 0.4 ? 6 : 0)}%)`;
+const wIcons = []; // 世界に貼るアイコン（DOM）
+function worldIcon(id, html, cls = '') { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.className = 'wi ' + cls; e.innerHTML = html; els.wr.appendChild(e); } return e; }
+const projV = new THREE.Vector3();
+function placeWorld(el, wx, wy, wz, scaleByDist = false, clampEdge = false) {
+  projV.set(wx, wy, wz).project(cam); let x = (projV.x + 1) / 2 * W, y = (1 - projV.y) / 2 * H; const behind = projV.z > 1;
+  if (clampEdge) { x = clamp(x, W * 0.1, W * 0.9); y = clamp(y, H * 0.12, H * 0.8); }
+  if (behind) { el.style.display = 'none'; return; }
+  el.style.display = 'block'; el.style.left = x + 'px'; el.style.top = y + 'px';
+  if (scaleByDist) { const d = Math.hypot(wx - cam.position.x, wz - cam.position.z); el.style.setProperty('--s', clamp(70 / d * 1.4, 0.45, 1.4)); }
+}
+let wiOn = {};
 function hud() {
   els.hp.style.width = S.hp + '%'; els.hp.style.background = S.hp > 50 ? '#9fb07a' : S.hp > 25 ? '#c9a35a' : '#c85a3a';
-  const idx = Math.min(2, 3 - Math.max(S.units, 1) + (S.alive || S.respawn > 0 ? 0 : 0));
-  els.unit.textContent = `機体 ${'ABC'[clamp(3 - S.units + (S.units === 3 ? 0 : 0), 0, 2)]}　${clamp(3 - S.units + 1, 1, 3)}/3`;
-  els.res.textContent = '予備 ' + '▮'.repeat(Math.max(0, S.units - 1)) + '▯'.repeat(Math.max(0, 3 - Math.max(S.units, 1)));
-  for (const k of barIds) $('pb_' + k).style.width = (parts[k].hp / parts[k].max * 100) + '%';
-  els.heat.style.width = S.heat + '%'; els.heat.style.background = S.overheat ? '#c85a3a' : '#c9a35a';
-  let w = '', c = '#ff6a4a', sub = '';
-  if (S.phase === 'play') {
-    if (E.state.startsWith('bomb')) { w = '▲ 上空爆撃 ▲'; sub = '赤い円から離れろ'; }
-    else if (E.state.startsWith('laser')) { w = '▲ レーザー薙ぎ払い ▲'; sub = '光が通る瞬間にローリング！'; }
-    else if (E.state === 'expose') { w = '動力部 露出！ 撃て！'; c = '#ffc860'; sub = `あと ${(E.exposeDur - E.t).toFixed(1)} 秒`; }
-    if (S.respawn > 0) { w = '予備機 起動中…'; c = '#c9c3b3'; sub = ''; }
-    if (S.overheat) sub = '過熱！ 冷却中…';
-  }
-  els.warn.textContent = w; els.warn.style.color = c; els.sub.textContent = sub;
-  els.hit.textContent = S.hitInfoT > 0 ? S.hitInfo : '';
-  els.scope.style.display = S.aim.on ? 'block' : 'none'; els.hint.style.display = (S.aim.on || S.phase !== 'play') ? 'none' : 'flex';
-  els.mark.style.display = S.aim.on ? 'block' : 'none'; if (S.aim.on) { els.mark.style.left = S.aim.x + 'px'; els.mark.style.top = S.aim.y + 'px'; }
+  const cur = clamp(3 - S.units, 0, 2);
+  for (let i = 0; i < 3; i++) { const e = $('ru' + i); e.className = i < cur ? 'lost' : i === cur ? 'now' : ''; }
+  // 敵のシルエット：部位ごとのHPで色分け
+  for (const k of [0, 1, 2, 3]) { const p = parts['leg' + k]; pEl['l' + k].style.fill = hpColor(p.hp / p.max, p.broken); }
+  pEl.turret.style.fill = pEl.barrel.style.fill = hpColor(parts.turret.hp / parts.turret.max, parts.turret.broken); pEl.hull.style.fill = '#6c6f70';
+  pEl.core.style.fill = E.exposed ? '#ffc860' : '#e8a030';
+  els.core.style.width = (parts.core.hp / parts.core.max * 100) + '%';
+  els.heat.style.width = (S.weapon === 'ar' ? S.heat : 100 - clamp(S.snT / WEAPON.sn.reload, 0, 1) * 100) + '%'; els.heat.style.background = S.overheat ? '#c85a3a' : S.weapon === 'sn' ? '#8fd0ff' : '#c9a35a';
+  const sn = S.weapon === 'sn';
+  els.bAR.classList.toggle('on', !sn); els.bSN.classList.toggle('on', sn);
+  els.rSN.style.setProperty('--p', sn ? (100 - clamp(S.snT / WEAPON.sn.reload, 0, 1) * 100) : 100);
+  els.rAR.style.setProperty('--p', 100 - S.heat);
+  els.scope.style.display = (S.aim.on && sn) ? 'block' : 'none';
+  els.mark.style.display = S.aim.on ? 'block' : 'none'; els.mark.className = 'abs ' + (sn ? 'mk sn' : 'mk');
+  if (S.aim.on) { els.mark.style.left = S.aim.x + 'px'; els.mark.style.top = S.aim.y + 'px'; }
+  // ヒットマーカー
+  if (S.hit.t > 0 && S.aim.on) { const k = S.hit.kind; els.hm.style.display = 'block'; els.hm.style.left = S.aim.x + 'px'; els.hm.style.top = S.aim.y + 'px'; els.hm.dataset.k = k; if (els.hm._k !== k) { els.hm._k = k; els.hm.innerHTML = ic(k === 'block' ? 'shield' : k === 'core' || k === 'kill' ? 'star' : k === 'armor' ? 'hitX' : 'hitX'); } els.hm.style.opacity = clamp(S.hit.t / 0.25, 0, 1); } else els.hm.style.display = 'none';
   els.flash.style.opacity = S.hurtFlash;
   for (const [cd, k, b] of [[els.cdA, 'air', els.bA], [els.cdR, 'rail', els.bR]]) { const max = k === 'air' ? 18 : 28; cd.style.height = (S.cd[k] > 0 ? S.cd[k] / max * 100 : 0) + '%'; b.classList.toggle('rdy', S.cd[k] <= 0); }
+  els.dirL.style.opacity = S.dir < 0 ? 0.9 : 0.15; els.dirR.style.opacity = S.dir > 0 ? 0.9 : 0.15;
+  // --- 世界に貼る警告アイコン ---
+  const show = {};
+  if (S.phase === 'play') {
+    if (E.state === 'bomb_warn') E.circles.forEach((c, i) => { const e = worldIcon('wb' + i, ic('warn', 'red') + ic('bomb', 'sm')); placeWorld(e, c.x, 4, c.z, true); show['wb' + i] = 1; });
+    if (E.state === 'laser_warn' || E.state === 'laser_sweep') {
+      const L = E.laser; const e = worldIcon('wl', ic('warn', 'red') + ic('laser', 'sm')); const a = E.state === 'laser_warn' ? L.phi0 : L.phi; const p = orbitPos(a);
+      placeWorld(e, p.x, 6, p.z, false, true); show.wl = 1;
+      const ar = worldIcon('wla', ic('chevR', 'red'), 'arrow'); placeWorld(ar, p.x, 6, p.z, false, true); ar.style.transform = `translate(-50%,-50%) scale(${1}) scaleX(${(L.phi1 > L.phi0 ? 1 : -1) * (S.thetaC !== undefined ? 1 : 1)})`; show.wla = 1;
+      // 画面上の進行方向に合わせて矢印を反転（ワールドの角度増加＝画面右）
+      ar.style.transform = `translate(-50%,-50%) scaleX(${L.phi1 > L.phi0 ? 1 : -1})`; ar.style.marginTop = '70px';
+    }
+    if (E.state === 'missile_warn') { const e = worldIcon('wm0', ic('warn', 'red') + ic('missile', 'sm')); const tp = turretG.getWorldPosition(projV.clone()); placeWorld(e, tp.x, tp.y + 6, tp.z, true); show.wm0 = 1; }
+    missiles.forEach((m, i) => { if (m.alive) { const e = worldIcon('wmi' + i, ic('warn', 'red'), 'tiny'); placeWorld(e, m.pos.x, m.pos.y + 3, m.pos.z, true); show['wmi' + i] = 1; } });
+    if (E.exposed) { const e = worldIcon('wx', ic('target', 'amber') + '<div class="timer" id="wxT"></div>'); const cp = coreMesh.getWorldPosition(projV.clone()); placeWorld(e, cp.x, cp.y, cp.z, true); show.wx = 1; $('wxT').style.setProperty('--p', 100 - clamp(E.t / E.exposeDur, 0, 1) * 100); }
+  }
+  for (const id of Object.keys(wiOn)) if (!show[id]) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+  wiOn = show;
 }
 
 // ================= スコープ描画（本編の後処理なし・低コスト） =================
 function renderScope() {
-  if (!S.aim.on) return;
-  const size = Math.floor(250 * (W / 720)), left = Math.floor((W - size) / 2), top = Math.floor(56 * (W / 720));
+  if (!(S.aim.on && S.weapon === 'sn')) return;
+  const u = W / 720, size = Math.floor(250 * u), left = Math.floor((W - size) / 2), top = Math.floor(56 * u);
   aimRay(S.aim.x, S.aim.y);
-  scopeCam.position.copy(cam.position); scopeCam.lookAt(cam.position.clone().add(ray.ray.direction)); scopeCam.fov = 8; scopeCam.updateProjectionMatrix();
+  scopeCam.position.copy(cam.position); scopeCam.lookAt(cam.position.clone().add(ray.ray.direction)); scopeCam.fov = 4.5; scopeCam.updateProjectionMatrix();
   renderer.setScissorTest(true); renderer.setViewport(left, H - top - size, size, size); renderer.setScissor(left, H - top - size, size, size);
   renderer.render(scene, scopeCam);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
@@ -538,15 +705,12 @@ function initComposer() {
   }));
   composer.addPass(new OutputPass());
 }
-initComposer(); layout(); addEventListener('resize', layout);
-
+reset(); initComposer(); layout(); addEventListener('resize', layout);
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   step(dt); hud();
-  if (!NORENDER) {
-    renderer.shadowMap.needsUpdate = true; composer.render(); renderScope();
-  }
+  if (!NORENDER) { renderer.shadowMap.needsUpdate = true; composer.render(); renderScope(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -554,11 +718,15 @@ requestAnimationFrame(frame);
 // ================= デバッグ用 =================
 if (DEBUG) {
   const wp = new THREE.Vector3();
+  const toScreen = v => { cam.updateMatrixWorld(); const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   window.G = {
-    S, get E() { return E; }, parts, LANES, roll, useSupport, startGame, step, hud,
-    setAim: (x, y, on = true) => setAim(x, y, on),
-    partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name); m.getWorldPosition(wp); cam.updateMatrixWorld(); const v = wp.clone().project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; },
+    S, get E() { return E; }, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon, WEAPON, ROLL_DUR, V_ORBIT,
+    setAim: (x, y, on = true) => setAim(x, y, on), toScreen, orbitPos, angDiff,
+    robotScreen() { return toScreen(RP.clone().add(new THREE.Vector3(0, 1.5, 0))); },
+    partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legs[i].localToWorld(wp.set(30, 20, 0)); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
     aimAt(name) { const [x, y] = this.partScreen(name); setAim(x, y, true); },
-    gestureTest: null
+    aimMissile(m) { const [x, y] = toScreen(m.pos); setAim(x, y, true); },
+    pick: (x, y) => { const h = raycastPart(x, y); return h ? h.object.userData.part : null; },
+    walkerPos: () => E.pos.clone()
   };
 }
