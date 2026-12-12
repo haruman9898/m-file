@@ -23,6 +23,7 @@ function layout() {
 
 // ================= レンダラ =================
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.info.autoReset = false;
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
@@ -496,7 +497,7 @@ function enemyUpdate(dt) {
         if (t > 1.0) { b.b.visible = true; const u = clamp((t - 1.0) / 0.5, 0, 1); b.b.position.set(c.x, lerp(46, 0.5, u * u), c.z); } });
       if (t >= 1.5 && !E.bombDone) {
         E.bombDone = true;
-        E.circles.forEach((c, i) => { const b = bombFx[i]; b.b.visible = false; b.g.visible = false; explosion(new THREE.Vector3(c.x, 1, c.z), 6); if (Math.hypot(RP.x - c.x, RP.z - c.z) < c.r + 0.7) robotHurt(34); });
+        E.circles.forEach((c, i) => { const b = bombFx[i]; b.b.visible = false; b.g.visible = false; explosion(new THREE.Vector3(c.x, 1, c.z), 6); allyBlast(c.x, c.z); if (Math.hypot(RP.x - c.x, RP.z - c.z) < c.r + 0.7) robotHurt(34); });
         E.t = 0; E.state = 'bomb_after';
       }
       break;
@@ -532,6 +533,91 @@ function enemyUpdate(dt) {
 }
 const camFlat = new THREE.Vector3(); function camPosFlat() { return camFlat.set(cam.position.x, 12, cam.position.z); }
 
+// ================= 味方ロボット（演出のみ・本体へのダメージなし） =================
+import { mergeGeometries } from './addons/utils/BufferGeometryUtils.js';
+const NALLY = Q.has('noallies') ? 0 : 8;
+const allyGeo = (() => {
+  const parts = [];
+  const bx = (x, y, z, w, h, d, c) => { const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z); const col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g); };
+  for (const s of [-1, 1]) { bx(s * 0.4, 0.5, 0, 0.42, 1, 0.5, 0x4a4e50); bx(s * 0.4, 0.11, -0.1, 0.55, 0.22, 0.85, 0x15171a); bx(s * 0.5, 1.95, 0.1, 0.18, 0.1, 0.3, 0xffa030); }
+  bx(0, 1.45, 0, 1.4, 0.95, 0.9, 0x6a6e70); bx(0, 1.5, 0.65, 1, 0.85, 0.5, 0x5a5d5e); bx(0, 2.08, 0, 0.6, 0.6, 0.6, 0x6a6e70); bx(0, 2.08, 0.32, 0.5, 0.1, 0.06, 0xffa030);
+  bx(0.35, 2.4, 0.72, 0.05, 1.1, 0.05, 0x15171a); bx(0.35, 2.97, 0.72, 0.12, 0.12, 0.12, 0xff2a1a);
+  bx(0.88, 1.55, -0.2, 0.3, 0.3, 0.8, 0x5a5d5e); bx(0.88, 1.55, -1.05, 0.26, 0.32, 1.2, 0x15171a); bx(0.88, 1.55, -1.95, 0.12, 0.12, 0.9, 0xa8aaa8);
+  return mergeGeometries(parts);
+})();
+const allyMesh = new THREE.InstancedMesh(allyGeo, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.55 }), Math.max(1, NALLY));
+allyMesh.castShadow = true; allyMesh.frustumCulled = false; allyMesh.count = NALLY; scene.add(allyMesh);
+const NTR = 64;
+const atrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.28, 1), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), NTR);
+atrMesh.frustumCulled = false; scene.add(atrMesh);
+const atr = Array.from({ length: NTR }, () => ({ t: 1, life: 0.2, from: new THREE.Vector3(), to: new THREE.Vector3() }));
+let atrIdx = 0;
+const NSP = 96;
+const spPos = new Float32Array(NSP * 3), spCol = new Float32Array(NSP * 3);
+const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3)); spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3));
+const spPts = new THREE.Points(spGeo, new THREE.PointsMaterial({ map: smokeTex, size: 2.4, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+spPts.frustumCulled = false; scene.add(spPts);
+const sp = Array.from({ length: NSP }, () => ({ t: 1, life: 0.3, p: new THREE.Vector3(), v: new THREE.Vector3(), c: [1, 0.65, 0.3] }));
+let spIdx = 0;
+function spark(p, vx, vy, vz, life, c) { const s = sp[spIdx++ % NSP]; s.t = 0; s.life = life; s.p.copy(p); s.v.set(vx, vy, vz); s.c = c; }
+const allies = Array.from({ length: NALLY }, (_, i) => ({ th: i / NALLY * Math.PI * 2 + Math.random(), R: 52 + (i % 4) * 8 + Math.random() * 3, dir: i % 2 ? 1 : -1, v: 3.4 + Math.random() * 1.6, rollT: -1, flipT: 2 + Math.random() * 5, fireOn: Math.random() < 0.5, fireT: Math.random() * 1.5, shotT: 0, dead: 0, boomT: 14 + Math.random() * 22, gait: Math.random() * 6, pos: new THREE.Vector3() }));
+const _o = new THREE.Object3D(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Vector3();
+const atTargets = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+function allyBoom(a) { for (let i = 0; i < 3; i++) flash(_a.copy(a.pos).add(_b.set((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 3)), 6 + Math.random() * 3, 0.5, 0xffa050, 2.2); dust(_a.copy(a.pos).setY(1), 5, 1.2); for (let i = 0; i < 8; i++) spark(a.pos, (Math.random() - 0.5) * 14, 4 + Math.random() * 8, (Math.random() - 0.5) * 14, 0.6, [1, 0.7, 0.35]); a.dead = 3.5 + Math.random() * 2; a.boomT = 16 + Math.random() * 24; }
+function hideAlly(i) { _o.scale.setScalar(0); _o.updateMatrix(); allyMesh.setMatrixAt(i, _o.matrix); }
+function allyUpdate(dt) {
+  if (!NALLY) return;
+  hull.getWorldPosition(atTargets[0]); turretG.getWorldPosition(atTargets[1]);
+  for (let i = 0; i < 4; i++) legs[i].localToWorld(atTargets[2 + i].set(26, 36, 0));
+  const fighting = !E.dead;
+  for (let i = 0; i < NALLY; i++) {
+    const a = allies[i];
+    if (a.dead > 0) { a.dead -= dt; if (a.dead <= 0) { a.th = Math.random() * Math.PI * 2; a.R = 52 + Math.random() * 26; a.dir = Math.random() < 0.5 ? 1 : -1; } hideAlly(i); continue; }
+    a.boomT -= dt; if (a.boomT <= 0 && S.phase === 'play') { allyBoom(a); hideAlly(i); continue; }
+    let v = a.v;
+    if ((a.flipT -= dt) <= 0) { a.flipT = 3 + Math.random() * 6; a.dir = -a.dir; a.rollT = 0; }
+    let spin = 0;
+    if (a.rollT >= 0) { a.rollT += dt; const u = clamp(a.rollT / 0.34, 0, 1); v += 12 * Math.sin(Math.PI * u); spin = -a.dir * u * Math.PI * 2; if (u >= 1) a.rollT = -1; }
+    a.th += a.dir * v / a.R * dt; a.gait += dt * a.v * 1.4;
+    a.pos.set(E.pos.x + Math.sin(a.th) * a.R, 0, E.pos.z + Math.cos(a.th) * a.R);
+    if (a.rollT < 0) spin = -a.dir * 0.14;
+    _o.position.copy(a.pos); _o.position.y = Math.abs(Math.sin(a.gait)) * 0.12; _o.rotation.set(0, a.th, spin, 'YXZ'); _o.scale.setScalar(1.25); _o.updateMatrix(); allyMesh.setMatrixAt(i, _o.matrix);
+    // 射撃（バースト）
+    if ((a.fireT -= dt) <= 0) { a.fireOn = !a.fireOn; a.fireT = a.fireOn ? 0.8 + Math.random() * 1.0 : 0.5 + Math.random() * 1.0; }
+    if (fighting && a.fireOn && a.rollT < 0 && (a.shotT -= dt) <= 0) {
+      a.shotT = 0.11;
+      const sn = Math.sin(a.th), cs = Math.cos(a.th);
+      _a.set(a.pos.x - sn * 2.8 + cs * 1.1, 2.0, a.pos.z - cs * 2.8 - sn * 1.1);
+      const tg = atTargets[Math.random() < 0.4 ? 0 : (Math.random() * 6) | 0];
+      _b.set(tg.x + (Math.random() - 0.5) * 8, tg.y + (Math.random() - 0.5) * 6, tg.z + (Math.random() - 0.5) * 8);
+      const t = atr[atrIdx++ % NTR]; t.t = 0; t.life = 0.16 + Math.random() * 0.06; t.from.copy(_a); t.to.copy(_b);
+      spark(_a, 0, 0, 0, 0.07, [1, 0.8, 0.5]);
+    }
+  }
+  allyMesh.instanceMatrix.needsUpdate = true;
+  // 弾道
+  for (let i = 0; i < NTR; i++) {
+    const t = atr[i];
+    if (t.t >= 1) { _o.scale.setScalar(0); _o.updateMatrix(); atrMesh.setMatrixAt(i, _o.matrix); continue; }
+    const prev = t.t; t.t += dt / t.life;
+    if (t.t >= 1) { spark(t.to, (Math.random() - 0.5) * 10, 2 + Math.random() * 7, (Math.random() - 0.5) * 10, 0.3, [1, 0.6, 0.25]); _o.scale.setScalar(0); _o.updateMatrix(); atrMesh.setMatrixAt(i, _o.matrix); continue; }
+    _a.lerpVectors(t.from, t.to, t.t); _b.lerpVectors(t.from, t.to, Math.max(0, t.t - 0.12));
+    _o.position.copy(_a).add(_b).multiplyScalar(0.5); _o.lookAt(_a); _o.scale.set(1, 1, Math.max(0.1, _a.distanceTo(_b))); _o.updateMatrix(); atrMesh.setMatrixAt(i, _o.matrix);
+  }
+  atrMesh.instanceMatrix.needsUpdate = true;
+  // 火花
+  for (let i = 0; i < NSP; i++) {
+    const s = sp[i];
+    if (s.t >= 1) { spCol[i * 3] = spCol[i * 3 + 1] = spCol[i * 3 + 2] = 0; continue; }
+    s.t += dt / s.life; s.v.y -= 22 * dt; s.p.addScaledVector(s.v, dt);
+    const f = Math.max(0, 1 - s.t); spPos[i * 3] = s.p.x; spPos[i * 3 + 1] = s.p.y; spPos[i * 3 + 2] = s.p.z;
+    spCol[i * 3] = s.c[0] * f; spCol[i * 3 + 1] = s.c[1] * f; spCol[i * 3 + 2] = s.c[2] * f;
+  }
+  spGeo.attributes.position.needsUpdate = true; spGeo.attributes.color.needsUpdate = true;
+}
+// 爆撃に巻き込まれた味方
+function allyBlast(x, z) { for (const a of allies) if (a.dead <= 0 && Math.hypot(a.pos.x - x, a.pos.z - z) < 12) { allyBoom(a); } }
+
 // ================= 毎フレーム更新 =================
 const sunBase = new THREE.Vector3(-350, 140, -900);
 function step(dt) {
@@ -560,6 +646,7 @@ function step(dt) {
   if (S.alive && moving && (S.dustT -= dt) <= 0) { S.dustT = 0.22; dust(RP.clone().add(new THREE.Vector3(0, 0.4, 0)), 2.2, 0.9); }
   // --- 敵 ---
   walkerUpdate(dt);
+  allyUpdate(dt);
   if (S.phase === 'play') {
     fireTick(dt);
     S.cd.air = Math.max(0, S.cd.air - dt); S.cd.rail = Math.max(0, S.cd.rail - dt);
@@ -724,7 +811,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   step(dt); hud();
-  if (!NORENDER) { renderer.shadowMap.needsUpdate = true; composer.render(); renderScope(); }
+  if (!NORENDER) { renderer.shadowMap.needsUpdate = true; if (DEBUG) renderer.info.reset(); composer.render(); if (DEBUG) window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderScope(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
