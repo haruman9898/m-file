@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{background:#000;font-family:"Noto Sans CJK JP",sans-serif;color:#d8d4c8}
+#s{position:relative;width:720px;height:1280px;overflow:hidden;background:url(gfx/portrait_wide.png) center/cover}
+.p{position:absolute;background:rgba(10,12,14,.72);border:1px solid rgba(200,190,160,.4);padding:8px 12px;font-size:14px;line-height:1.5}
+.bar{height:8px;background:#222;border:1px solid #555;position:relative;margin:3px 0}.bar i{position:absolute;inset:0 auto 0 0}
+.t{position:absolute;font-size:13px;letter-spacing:.15em;color:#e8e0d0;text-shadow:0 0 6px #000}
+.btn{position:absolute;bottom:34px;width:120px;height:120px;border:2px solid #c9a35a;background:rgba(10,12,14,.78);text-align:center;font-size:14px;padding-top:78px}
+.btn s{position:absolute;top:16px;left:0;right:0;text-decoration:none;font-size:38px}.btn em{position:absolute;top:-1px;left:-1px;background:#c9a35a;color:#111;font-size:12px;padding:0 6px;font-style:normal}
+.cd{opacity:.4}
+</style></head><body><div id="s">
+<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,transparent 50%,rgba(0,0,0,.5))"></div>
+<!-- スコープ（小型・上部） -->
+<div style="position:absolute;left:255px;top:50px;width:210px;height:210px;border-radius:50%;overflow:hidden;border:3px solid #e8b94f;box-shadow:0 0 26px rgba(255,160,50,.6)">
+ <div style="position:absolute;inset:0;background:url(gfx/portrait_wide.png) -975px -1545px/2160px 3840px"></div>
+ <svg style="position:absolute;inset:0" width="210" height="210"><g stroke="#e8b94f" fill="none"><circle cx="105" cy="105" r="22" stroke-width="1.5"/><path d="M0 105H70M140 105H210M105 0V70M105 140V210" stroke-width="1"/><circle cx="105" cy="105" r="2" fill="#e8b94f"/></g></svg></div>
+<div class="t" style="left:150px;top:134px;text-align:right;width:95px">AMMO<br><b style="font-size:34px;letter-spacing:0">120</b></div>
+<div class="t" style="left:478px;top:134px">CHARGE<br><b style="font-size:34px;letter-spacing:0;color:#ffb060">250%</b></div>
+<div class="t" style="left:268px;top:268px;width:184px;text-align:center;color:#e8b94f">▌ 動力部　×3.0</div>
+<!-- 本編側の照準マーカー -->
+<svg style="position:absolute;inset:0" width="720" height="1280"><g fill="none" stroke="#ff6a3a" stroke-width="2"><path d="M338 528h-14v14M382 528h14v14M338 572h-14v-14M382 572h14v-14"/></g></svg>
+<!-- 左上 / 右上 -->
+<div class="p" style="left:12px;top:12px;width:190px"><b style="color:#c9a35a;font-size:12px;letter-spacing:.15em">機体 B　2/3</b><div class="bar"><i style="width:64%;background:#9fb07a"></i></div><span style="font-size:12px;color:#9a9484">予備 ▮▮</span></div>
+<div class="p" style="right:12px;top:12px;width:210px"><b style="color:#c9a35a;font-size:12px;letter-spacing:.15em">ガルム</b><div class="bar"><i style="width:82%;background:#c85a3a"></i></div><span style="font-size:11px;color:#9a9484">脚▮▮▮▯ 砲▮▮▮▮ 動▮▮▮▮</span></div>
+<div style="position:absolute;left:0;right:0;top:310px;text-align:center;color:#ff6a4a;font-size:22px;letter-spacing:.3em;font-weight:700;text-shadow:0 0 12px #000">▲ 上空爆撃 ▲</div>
+<!-- 予告円 -->
+<svg style="position:absolute;inset:0" width="720" height="1280"><g fill="#ff3a1a" fill-opacity=".16" stroke="#ff4a2a" stroke-width="3" stroke-dasharray="14 8"><ellipse cx="190" cy="1010" rx="120" ry="34"/><ellipse cx="520" cy="940" rx="90" ry="26"/></g>
+<!-- ロボット（後ろ姿・仮） -->
+<g transform="translate(360 1010)" fill="#202420" stroke="#0a0b0a" stroke-width="2"><ellipse cx="0" cy="62" rx="70" ry="10" fill="#000" opacity=".4" stroke="none"/><path d="M-46 60L-34-20 34-20 46 60Z"/><rect x="-60" y="-70" width="120" height="58" rx="10" fill="#2c302c"/><rect x="-28" y="-104" width="56" height="40" rx="12" fill="#363b36"/><rect x="-18" y="-92" width="36" height="8" fill="#c9a35a" opacity=".8" stroke="none"/><rect x="46" y="-60" width="16" height="96" fill="#15171a"/><rect x="-70" y="-62" width="20" height="40" fill="#363b36"/></g>
+<g stroke="#c9a35a" stroke-width="4" fill="none" opacity=".75"><path d="M130 1060H60M82 1040L58 1060L82 1080"/><path d="M590 1060H660M638 1040L662 1060L638 1080"/></g></svg>
+<div class="t" style="left:0;right:0;top:1096px;text-align:center;font-size:12px;color:#c9c3b3">◀ スワイプでローリング ▶</div>
+<!-- 支援ボタン -->
+<div class="btn" style="left:30px"><s>☄</s>爆撃<em>Q</em></div>
+<div class="btn" style="left:170px"><s>⚡</s>レールガン<em>W</em></div>
+<div class="btn cd" style="left:310px"><s>⌘</s>ドローン<em>E</em></div>
+<div class="btn" style="left:450px"><s>✚</s>修理<em>R</em></div>
+<div class="p" style="right:14px;top:600px;width:88px;font-size:12px;text-align:center">長押し<br>で連射</div>
+</div></body></html>
