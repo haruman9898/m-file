@@ -7,6 +7,7 @@ import { OutputPass } from './addons/postprocessing/OutputPass.js';
 
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.has('debug'), NORENDER = Q.has('norender');
+if (DEBUG) window.THREE_ = THREE;
 const $ = id => document.getElementById(id);
 const stage = $('stage');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -106,52 +107,90 @@ function cyl(r1, r2, len, mat, seg = 16) { const g = new THREE.CylinderGeometry(
 function bevelBox(w, h, d, b, mat) { const s = new THREE.Shape(); const x = w / 2, y = h / 2; s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d - b * 2, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2 }); g.translate(0, 0, -(d - b * 2) / 2); return new THREE.Mesh(g, mat); }
 function addTo(parent, m, part) { m.castShadow = true; m.receiveShadow = true; parent.add(m); m.userData.part = part; m.userData.mat0 = m.material; hitMeshes.push(m); return m; }
 
+// ---- ガルム：Muse案の画像を手作りの形に貼る ----
+const gt = (n, srgb = true) => { const t = tl.load(`textures/garm/${n}.jpg`); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const gNormal = armorMat.normalMap;
+function gm(n, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ map: o.tex || gt(n), color: o.color ?? 0xcfcfcf, metalness: o.metal ?? 0.75, roughness: o.rough ?? 0.7, normalMap: gNormal, normalScale: new THREE.Vector2(0.5, 0.5) });
+  if (o.emi) { m.emissiveMap = gt(n + '_e'); m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = o.emi; }
+  return m;
+}
+// 三角形ごとに投影面を選んでUV・マテリアルグループを作る
+function projGeo(geo, keyFn, uvFn, nKeys, multi = true) {
+  const g = geo.index ? geo.toNonIndexed() : geo; const pos = g.attributes.position, nor = g.attributes.normal, nt = pos.count / 3;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
+  const buckets = Array.from({ length: nKeys }, () => []);
+  for (let i = 0; i < nt; i++) { A.fromBufferAttribute(pos, i * 3); B.fromBufferAttribute(pos, i * 3 + 1); C.fromBufferAttribute(pos, i * 3 + 2); N.subVectors(B, A).cross(C.clone().sub(A)).normalize(); buckets[keyFn(N)].push(i); }
+  const P = [], Nn = [], U = [], groups = []; let start = 0;
+  buckets.forEach((arr, k) => { for (const t of arr) for (let v = 0; v < 3; v++) { const j = t * 3 + v; P.push(pos.getX(j), pos.getY(j), pos.getZ(j)); Nn.push(nor.getX(j), nor.getY(j), nor.getZ(j)); const uv = uvFn(k, pos.getX(j), pos.getY(j), pos.getZ(j)); U.push(uv[0], uv[1]); } if (multi && arr.length) groups.push({ start, count: arr.length * 3, materialIndex: k }); start += arr.length * 3; });
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  if (multi) groups.forEach(gr => o.addGroup(gr.start, gr.count, gr.materialIndex));
+  return o;
+}
+const HX = 48, HZ = 31, HY0 = -6, HT = 16;
 const legs = [];
+const LS = 0.0857, LP = (px, py) => new THREE.Vector3((px - 65) * LS, 52 - (py - 55) * LS, 0);
+const L_HIP = LP(65, 55), L_KNEE = LP(170, 275), L_ANK = LP(95, 540);
+const KNEE_L = L_KNEE.clone(), FOOT_L = new THREE.Vector3((119 - 65) * LS, 0, 0);
+const legM = { thigh: gm('leg_thigh'), shin: gm('leg_shin'), thighF: gm('leg_thigh_f'), shinF: gm('leg_shin_f'), foot: gm('leg_foot') };
+const discM = n => [darkMetal, gm(n, { metal: 0.85 }), gm(n, { metal: 0.85 })];
+const discMats = { hip: discM('disc_hip'), knee: discM('disc_knee'), ank: discM('disc_ankle') };
 function makeLeg(idx, sx, sz, yaw) {
   const leg = new THREE.Group(); leg.position.set(sx, 0, sz); leg.rotation.y = yaw; walker.add(leg); legs.push(leg);
   const P = 'leg' + idx;
-  const hip = new THREE.Vector3(0, 52, 0), knee = new THREE.Vector3(26, 36, 0), foot = new THREE.Vector3(38, 0, 0);
-  const seg = (a, b, r1, r2, mat) => { const d = b.clone().sub(a), len = d.length(); const m = cyl(r1, r2, len, mat, 8); m.position.copy(a); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return addTo(leg, m, P); };
-  seg(hip, knee, 4.2, 3.4, armorMat2); seg(knee, foot.clone().setY(3), 3.2, 2.6, armorMat);
-  for (const p of [hip, knee]) {
-    const j = addTo(leg, new THREE.Mesh(new THREE.SphereGeometry(5.2, 20, 14), darkMetal), P); j.position.copy(p);
-    const ring = addTo(leg, new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.9, 8, 28), hazardMat), P); ring.position.copy(p); ring.rotation.y = Math.PI / 2;
-  }
-  for (const k of [-1, 1]) {
-    const a = new THREE.Vector3(2, 56, k * 5), b = new THREE.Vector3(24, 42, k * 5.5); const d = b.clone().sub(a);
-    const sl = seg(a, b, 0.7, 0.7, pistonMat);
-    const outer = cyl(1.3, 1.3, d.length() * 0.55, darkMetal, 10); outer.position.copy(a); outer.quaternion.copy(sl.quaternion); addTo(leg, outer, P);
-  }
-  for (let i = 0; i < 5; i++) {
-    const t = (i + 0.5) / 5, p = hip.clone().lerp(knee, t);
-    for (const sgn of [-1, 1]) { const pl = addTo(leg, bevelBox(5, 5.4, 0.7, 0.18, armorMat), P); pl.position.copy(p).add(new THREE.Vector3(0, 0, sgn * (3.6 - t))); }
-  }
-  const pad = addTo(leg, bevelBox(18, 3, 18, 0.9, armorMat2), P); pad.rotation.x = Math.PI / 2; pad.position.set(foot.x, 2.2, 0);
-  const pad2 = addTo(leg, bevelBox(14, 2, 14, 0.7, hazardMat), P); pad2.rotation.x = Math.PI / 2; pad2.position.set(foot.x, 0.8, 0);
+  const disc = (p, r, len, mats) => { const g = new THREE.CylinderGeometry(r, r, len, 28).rotateX(Math.PI / 2); const m = addTo(leg, new THREE.Mesh(g, mats), P); m.position.copy(p); return m; };
+  const seg = (a, b, thick, depth, side, front) => {
+    const d = a.clone().sub(b), len = d.length();
+    const m = addTo(leg, new THREE.Mesh(new THREE.BoxGeometry(thick, len, depth), [front, front, darkMetal, darkMetal, side, side]), P);
+    m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m;
+  };
+  seg(L_HIP, L_KNEE, 7.2, 8, legM.thigh, legM.thighF);
+  seg(L_KNEE, L_ANK, 6.9, 7.6, legM.shin, legM.shinF);
+  disc(L_HIP, 5.1, 11.9, discMats.hip); disc(L_KNEE, 5.2, 12.3, discMats.knee); disc(L_ANK, 2.7, 7.4, discMats.ank);
+  const foot = addTo(leg, new THREE.Mesh(new THREE.BoxGeometry(16, 6.6, 10), [darkMetal, darkMetal, darkMetal, darkMetal, legM.foot, legM.foot]), P); foot.position.set(FOOT_L.x, 3.3, 0);
 }
-makeLeg(0, -38, -22, Math.PI); makeLeg(1, 40, -20, 0); makeLeg(2, -38, 22, Math.PI); makeLeg(3, 40, 20, 0);
+makeLeg(0, -39, -23, Math.PI); makeLeg(1, 39, -23, 0); makeLeg(2, -39, 23, Math.PI); makeLeg(3, 39, 23, 0);
 
 const hull = new THREE.Group(); hull.position.y = 58; walker.add(hull);
-const turretG = new THREE.Group(); turretG.position.set(0, 17, 0); turretG.rotation.y = 0.15; hull.add(turretG);
+const turretG = new THREE.Group(); turretG.position.set(0, 13, 0); turretG.scale.setScalar(1.2); turretG.rotation.y = 0.15; hull.add(turretG);
 const hatches = [];
 let coreMesh, coreLight, turretEye;
 {
-  const sh = new THREE.Shape(); const R = 34; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; (i ? sh.lineTo : sh.moveTo).call(sh, Math.cos(a) * R * 1.25, Math.sin(a) * R); } sh.closePath();
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 12, bevelEnabled: true, bevelSize: 2, bevelThickness: 2, bevelSegments: 3 }); g.rotateX(Math.PI / 2); g.translate(0, 8, 0);
-  addTo(hull, new THREE.Mesh(g, armorMat2), 'hull');
-  const top = addTo(hull, bevelBox(46, 10, 40, 1.2, armorMat), 'hull'); top.rotation.x = Math.PI / 2; top.position.set(0, 12, 0);
-  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; const b = addTo(hull, bevelBox(9, 5, 5, 0.5, i % 3 ? armorMat : hazardMat), 'hull'); b.rotation.x = Math.PI / 2; b.position.set(Math.cos(a) * 41, 7, Math.sin(a) * 33); b.rotation.z = -a; }
-  const tb = addTo(turretG, bevelBox(26, 12, 24, 1.4, armorMat), 'turret'); tb.rotation.x = Math.PI / 2; tb.position.y = 5;
-  const cannon = addTo(turretG, cyl(3.4, 2.8, 70, darkMetal, 20), 'turret'); cannon.rotation.x = -Math.PI / 2 + 0.05; cannon.position.set(0, 6, -10);
-  for (let i = 0; i < 4; i++) { const ring = addTo(turretG, new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.6, 8, 20), armorMat2), 'turret'); ring.position.set(0, 6.2, -24 - i * 12); }
-  addTo(turretG, bevelBox(8, 6, 10, 0.6, darkMetal), 'turret').position.set(0, 6.4, -78);
-  turretEye = addTo(turretG, new THREE.Mesh(new THREE.SphereGeometry(1.7, 14, 10), redGlow.clone()), 'turret'); turretEye.position.set(0, 7, -13.5);
-  const cav = addTo(hull, new THREE.Mesh(new THREE.CylinderGeometry(15, 13, 3, 6), darkMetal), 'hull'); cav.position.y = -1.5;
-  coreMesh = addTo(hull, new THREE.Mesh(new THREE.SphereGeometry(6.2, 28, 18), coreMat.clone()), 'core'); coreMesh.position.y = -9.8;
-  coreLight = new THREE.PointLight(0xff7a2a, 0, 90, 2); coreLight.position.set(0, -12, 0); hull.add(coreLight);
-  // 動力部のハッチ（見た目のみ・開閉）
-  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; const h = new THREE.Mesh(bevelBox(9, 1.4, 8, 0.3, armorMat2).geometry, armorMat2); h.castShadow = true; h.userData.a = a; h.position.set(Math.cos(a) * 4, -15.6, Math.sin(a) * 4); h.rotation.y = -a; hull.add(h); hatches.push(h); }
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; const l = addTo(hull, new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), redGlow), 'hull'); l.position.set(Math.cos(a) * 44, 11, Math.sin(a) * 36); }
+  // 胴体：面取りした板状。4方向の画像を投影
+  const ch = 11, sh = new THREE.Shape();
+  sh.moveTo(-HX + ch, -HZ); sh.lineTo(HX - ch, -HZ); sh.lineTo(HX, -HZ + ch); sh.lineTo(HX, HZ - ch); sh.lineTo(HX - ch, HZ); sh.lineTo(-HX + ch, HZ); sh.lineTo(-HX, HZ - ch); sh.lineTo(-HX, -HZ + ch); sh.closePath();
+  const eg = new THREE.ExtrudeGeometry(sh, { depth: HT, bevelEnabled: false }); eg.rotateX(-Math.PI / 2); eg.translate(0, HY0, 0);
+  const hg = projGeo(eg, n => Math.abs(n.y) > 0.7 ? (n.y > 0 ? 4 : 5) : (Math.abs(n.z) >= Math.abs(n.x) ? (n.z > 0 ? 0 : 1) : (n.x > 0 ? 2 : 3)), (k, x, y, z) => {
+    const vy = clamp((y - HY0) / HT, 0, 1);
+    switch (k) { case 0: return [(x + HX) / (2 * HX), vy]; case 1: return [(HX - x) / (2 * HX), vy]; case 2: return [(HZ - z) / (2 * HZ), vy]; case 3: return [(z + HZ) / (2 * HZ), vy];
+      case 4: return [(x + HX) / (2 * HX), (HZ - z) / (2 * HZ)]; default: return [(x + HX) / (2 * HX), (z + HZ) / (2 * HZ)]; }
+  }, 6);
+  const hullMats = [gm('hull_side'), gm('hull_side2'), gm('hull_end'), gm('hull_end'), gm('hull_top'), gm('hull_bot')];
+  addTo(hull, new THREE.Mesh(hg, hullMats), 'hull');
+  const mount = addTo(hull, new THREE.Mesh(new THREE.CylinderGeometry(19, 20, 3, 36), armorMat2), 'hull'); mount.position.y = 11.5;
+  // 砲塔
+  const ring = addTo(turretG, new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 5, 36), [gm('tur_ring'), darkMetal, darkMetal]), 'turret'); ring.position.y = 2.5; ring.material[0].map.wrapS = THREE.RepeatWrapping; ring.material[0].map.repeat.x = 2;
+  const sideR = gm('tur_side', { emi: 3 }); sideR.map.wrapS = THREE.RepeatWrapping; sideR.map.repeat.x = -1; sideR.map.offset.x = 1;
+  const tb = addTo(turretG, new THREE.Mesh(new THREE.BoxGeometry(34, 14, 32), [sideR, gm('tur_side', { emi: 3 }), armorMat, darkMetal, gm('tur_back', { emi: 3 }), gm('tur_front', { emi: 3 })]), 'turret'); tb.position.y = 12;
+  const hatch = addTo(turretG, new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4, 1.6, 20), armorMat2), 'turret'); hatch.position.set(0, 19.8, 6);
+  const barrel = addTo(turretG, new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 30, 20), [gm('tur_barrel', { metal: 0.9 }), darkMetal, darkMetal]), 'turret'); barrel.rotation.x = -Math.PI / 2; barrel.position.set(0, 12, -29);
+  const base = addTo(turretG, new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 7, 16), darkMetal), 'turret'); base.rotation.x = -Math.PI / 2; base.position.set(0, 12, -18);
+  addTo(turretG, bevelBox(5, 5, 6, 0.5, darkMetal), 'turret').position.set(0, 12, -44);
+  turretEye = addTo(turretG, new THREE.Mesh(new THREE.SphereGeometry(1.2, 14, 10), redGlow.clone()), 'turret'); turretEye.position.set(6, 20.2, -9);
+  // 動力部：球体（4方向画像）＋開閉する装甲板
+  const CR = 7;
+  const cg = projGeo(new THREE.SphereGeometry(CR, 36, 24), n => Math.abs(n.z) >= Math.abs(n.x) ? (n.z > 0 ? 0 : 1) : (n.x > 0 ? 2 : 3), (k, x, y, z) => {
+    const t = (y / CR + 1) / 2; let s, c, r;
+    if (k === 0) { s = (x / CR + 1) / 2; c = 0; r = 0; } else if (k === 1) { s = (-x / CR + 1) / 2; c = 0; r = 1; } else if (k === 2) { s = (-z / CR + 1) / 2; c = 1; r = 0; } else { s = (z / CR + 1) / 2; c = 1; r = 1; }
+    return [(c + clamp(s, 0, 1)) / 2, 0.5 * (1 - r) + 0.5 * t];
+  }, 4, false);
+  const coreM = new THREE.MeshStandardMaterial({ map: gt('core'), color: 0xd0d0d0, metalness: 0.65, roughness: 0.55, normalMap: gNormal, normalScale: new THREE.Vector2(0.4, 0.4), emissiveMap: gt('core_e'), emissive: new THREE.Color(0xffffff), emissiveIntensity: 2 });
+  coreMesh = addTo(hull, new THREE.Mesh(cg, coreM), 'core'); coreMesh.position.y = -12.6;
+  const neck = addTo(hull, new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 3, 16), darkMetal), 'hull'); neck.position.y = -5.6;
+  coreLight = new THREE.PointLight(0xff7a2a, 0, 90, 2); coreLight.position.set(0, -14, 0); hull.add(coreLight);
+  const plateM = gm('plate', { metal: 0.8 });
+  for (const sgn of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(9, 26, 13), plateM); h.castShadow = true; h.receiveShadow = true; h.userData.sx = sgn; h.position.set(sgn * 8.5, -14, 0); hull.add(h); hatches.push(h); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; const l = addTo(hull, new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 6), redGlow), 'hull'); l.position.set(Math.cos(a) * 42, 10.4, Math.sin(a) * 27); }
 }
 const WS = 0.55;
 walker.scale.setScalar(WS);
@@ -416,7 +455,7 @@ function walkerUpdate(dt, force) {
     const ph = E.step + (i === 0 || i === 3 ? 0 : Math.PI), s = Math.sin(ph), lift = parts['leg' + i].broken ? -0.8 : Math.max(0, s) * 3.4;
     const was = E.lift[i]; E.lift[i] = lift; legs[i].position.y = lift;
     if (!force && !parts['leg' + i].broken && was > 0.5 && lift <= 0.5) { // 着地
-      const foot = legs[i].localToWorld(new THREE.Vector3(38, 0, 0)); foot.y = 0.5; dust(foot, 14, 1.6); dust(foot.clone().add(new THREE.Vector3(3, 1, 2)), 9, 1.3); S.shake = Math.max(S.shake, 0.4);
+      const foot = legs[i].localToWorld(FOOT_L.clone()); foot.y = 0.5; dust(foot, 14, 1.6); dust(foot.clone().add(new THREE.Vector3(3, 1, 2)), 9, 1.3); S.shake = Math.max(S.shake, 0.4);
     }
   }
   const bob = Math.sin(E.step * 2) * 0.5, sink = brokenLegs() * 1.6 + E.sink;
@@ -568,7 +607,7 @@ function hideAlly(i) { _o.scale.setScalar(0); _o.updateMatrix(); allyMesh.setMat
 function allyUpdate(dt) {
   if (!NALLY) return;
   hull.getWorldPosition(atTargets[0]); turretG.getWorldPosition(atTargets[1]);
-  for (let i = 0; i < 4; i++) legs[i].localToWorld(atTargets[2 + i].set(26, 36, 0));
+  for (let i = 0; i < 4; i++) legs[i].localToWorld(atTargets[2 + i].copy(KNEE_L));
   const fighting = !E.dead;
   for (let i = 0; i < NALLY; i++) {
     const a = allies[i];
@@ -662,7 +701,7 @@ function step(dt) {
   if (S.phase === 'lose_anim') { S.endT += dt; if (S.endT > 1.6) finish('lose'); }
   S.kick = Math.max(0, S.kick - dt * 5); S.scopeFlash = Math.max(0, S.scopeFlash - dt * 6); S.shake = Math.max(0, S.shake - dt * 2.2); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
   // --- 動力部ハッチ ---
-  for (const h of hatches) { const a = h.userData.a; const r = lerp(4, 14, E.open); h.position.x = Math.cos(a) * r; h.position.z = Math.sin(a) * r; }
+  for (const h of hatches) { const sx = h.userData.sx; h.position.x = sx * lerp(8.5, 16, E.open); h.rotation.z = -sx * E.open * 0.32; }
   coreMesh.material.emissiveIntensity = lerp(2, 16, E.open) * (E.dead ? 2 : 1); coreLight.intensity = E.dead ? 14000 : lerp(300, 9000, E.open);
   // --- エフェクト ---
   for (const f of flashPool) if (f.s.visible) { f.t += dt; const u = f.t / f.life; if (u >= 1) { f.s.visible = false; continue; } f.s.scale.setScalar(f.size * (1 + u * f.grow)); f.s.material.opacity = 1 - u; }
@@ -811,6 +850,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   step(dt); hud();
+  if (DEBUG && window.__camFn) window.__camFn(cam, E, hull, turretG, coreMesh, scene);
   if (!NORENDER) { renderer.shadowMap.needsUpdate = true; if (DEBUG) renderer.info.reset(); composer.render(); if (DEBUG) window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderScope(); }
   requestAnimationFrame(frame);
 }
@@ -824,7 +864,7 @@ if (DEBUG) {
     S, get E() { return E; }, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
     setAim: (x, y, on = true) => setAim(x, y, on), toScreen, orbitPos, angDiff,
     robotScreen() { return toScreen(RP.clone().add(new THREE.Vector3(0, 1.5, 0))); },
-    partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legs[i].localToWorld(wp.set(30, 20, 0)); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
+    partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legs[i].localToWorld(wp.set(KNEE_L.x, 24, 0)); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
     aimAt(name) { const [x, y] = this.partScreen(name); setAim(x, y, true); },
     aimMissile(m) { const [x, y] = toScreen(m.pos); setAim(x, y, true); },
     pick: (x, y) => { const h = raycastPart(x, y); return h ? h.object.userData.part : null; },
