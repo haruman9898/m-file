@@ -236,7 +236,7 @@ function reset() {
     phase: 'title', t: 0, theta: 0, thetaC: 0, dir: 1, rollT: -1, rollDir: 1, rollCd: 0, inv: 0, gait: 0, dustT: 0,
     hp: 100, units: 3, respawn: 0, alive: true, ammo: 60, reloadT: 0, fireAcc: 0, weapon: 'ar', snT: 0, kick: 0, scopeFlash: 0,
     aim: { on: false, x: 0, y: 0 }, cd: { air: 6, rail: 10 }, shake: 0, hurtFlash: 0, endT: 0, result: null,
-    hit: { kind: '', t: 0 }, stats: { shots: 0, hits: 0, rolls: 0, missilesDown: 0, by: {} }
+    hit: { kind: '', t: 0 }, stats: { shots: 0, hits: 0, rolls: 0, missilesDown: 0, missileHits: 0, missileDodged: 0, by: {} }
   });
   E = { pos: new THREE.Vector3(35, 0, 0), walk: 0, step: 0, lift: [0, 0, 0, 0], state: 'idle', t: -1.2, seq: 0, vol: 0, circles: [], laser: { dir: 1, phi: 0, phi0: 0, phi1: 0, hit: false }, missilesLeft: 0, spawnT: 0, exposed: false, exposeDur: 3, open: 0, dead: false, deadT: 0, bombDone: false, sink: 0, turretYaw: 0 };
   for (const k in PART_MAX) parts[k] = { hp: PART_MAX[k], max: PART_MAX[k], broken: false };
@@ -323,7 +323,7 @@ function raycastPart(px, py, jitter = 0) {
 const tmpV = new THREE.Vector3();
 function raycastMissile(maxT = Infinity) {
   let best = null, bt = maxT;
-  for (const m of missiles) { if (!m.alive) continue; tmpV.copy(m.pos).sub(ray.ray.origin); const t = tmpV.dot(ray.ray.direction); if (t < 0 || t > bt) continue; if (ray.ray.distanceToPoint(m.pos) < 1.7 + t * 0.004) { best = m; bt = t; } }
+  for (const m of missiles) { if (!m.alive) continue; tmpV.copy(m.pos).sub(ray.ray.origin); const t = tmpV.dot(ray.ray.direction); if (t < 0 || t > bt) continue; if (ray.ray.distanceToPoint(m.pos) < 1.8 + t * 0.012) { best = m; bt = t; } }
   return best ? { m: best, t: bt } : null;
 }
 function damagePart(name, dmg) {
@@ -444,19 +444,18 @@ function startLaser() {
   if (laserArc) { scene.remove(laserArc); laserArc.geometry.dispose(); } laserArc = new THREE.Mesh(g, arcMat); scene.add(laserArc);
   E.state = 'laser_warn'; E.t = 0;
 }
-function startMissiles() { E.state = 'missile_warn'; E.t = 0; E.missilesLeft = 4; E.spawnT = 0; E.launched = 0; }
+function startMissiles() { E.state = 'missile_warn'; E.t = 0; E.missilesLeft = 5; E.spawnT = 0; E.launched = 0; }
 function launchMissile() {
   const m = missiles.find(x => !x.alive); if (!m) return;
   const from = turretG.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3((Math.random() - 0.5) * 8, 4, (Math.random() - 0.5) * 8));
-  const T = 3.7 + Math.random() * 0.5, g = 16;
-  const tgt = orbitPos(S.theta + S.dir * (V_ORBIT * T) / R); tgt.x += (Math.random() - 0.5) * 3; tgt.z += (Math.random() - 0.5) * 3;
-  m.pos.copy(from); m.vel.set((tgt.x - from.x) / T, (1.0 - from.y) / T + 0.5 * g * T, (tgt.z - from.z) / T);
+  // 垂直に打ち上げてから、自機めがけて追尾する
+  m.pos.copy(from); m.vel.set((Math.random() - 0.5) * 14, 24, (Math.random() - 0.5) * 14);
   m.hp = 10; m.alive = true; m.age = 0; m.g.visible = true; m.g.position.copy(from);
 }
-function robotHurt(n) {
+function robotHurt(n, ignoreInv = false) {
   if (!S.alive || S.respawn > 0) return false;
   const rolling = S.rollT >= 0 && S.rollT / ROLL_DUR > 0.08 && S.rollT / ROLL_DUR < 0.88;
-  if (rolling || S.inv > 0) return false;
+  if (rolling || (S.inv > 0 && !ignoreInv)) return false;
   S.hp -= n; S.inv = 0.7; S.hurtFlash = 1; S.shake = 1; sfx('hurt');
   explosion(RP.clone().add(new THREE.Vector3(0, 1.2, 0)), 3);
   if (S.hp <= 0) {
@@ -466,18 +465,21 @@ function robotHurt(n) {
   return true;
 }
 function endAttack() { E.state = 'expose'; E.t = 0; E.exposed = true; E.exposeDur = 2.6 + brokenLegs() * 0.6; }
+const MISSILE_SPEED = 27;
 function missilesUpdate(dt) {
   for (const m of missiles) {
     if (!m.alive) continue;
-    m.age += dt; const g = 16;
-    // ゆるい誘導：残り時間から必要な水平速度を求めてブレンド
-    const dxz = new THREE.Vector2(RP.x - m.pos.x, RP.z - m.pos.z); const tRem = Math.max(0.25, (m.vel.y + Math.sqrt(Math.max(0, m.vel.y * m.vel.y + 2 * g * (m.pos.y - 1.2)))) / g);
-    const want = dxz.multiplyScalar(1 / tRem); m.vel.x = lerp(m.vel.x, want.x, clamp(dt * 0.9, 0, 1)); m.vel.z = lerp(m.vel.z, want.y, clamp(dt * 0.9, 0, 1));
-    m.vel.y -= g * dt; m.pos.addScaledVector(m.vel, dt); m.g.position.copy(m.pos);
+    m.age += dt;
+    if (m.age < 0.55) { m.vel.y += 6 * dt; }                         // 打ち上げ
+    else {                                                            // 追尾：向きを自機へ旋回
+      const want = new THREE.Vector3(RP.x - m.pos.x, 1.2 - m.pos.y, RP.z - m.pos.z).normalize().multiplyScalar(MISSILE_SPEED);
+      m.vel.lerp(want, clamp(dt * 2.4, 0, 1)); const sp = m.vel.length(); if (sp > 0.01) m.vel.multiplyScalar(MISSILE_SPEED / sp);
+    }
+    m.pos.addScaledVector(m.vel, dt); m.g.position.copy(m.pos);
     m.g.lookAt(m.pos.clone().add(m.vel)); if (Math.random() < dt * 30) flash(m.pos, 1.6, 0.35, 0xffb070, 1.5);
-    const dh = Math.hypot(RP.x - m.pos.x, RP.z - m.pos.z);
-    if (m.pos.y < 2.6 && dh < 2.4 && S.alive) { killMissile(m, true); robotHurt(26); continue; }
-    if (m.pos.y < 0.4) { killMissile(m); continue; }
+    const d3 = Math.hypot(RP.x - m.pos.x, 1.2 - m.pos.y, RP.z - m.pos.z);
+    if (m.age > 0.55 && d3 < 2.8 && S.alive) { killMissile(m, true); if (robotHurt(22, true)) S.stats.missileHits++; else S.stats.missileDodged++; continue; }
+    if (m.pos.y < 0.4 || m.age > 7) { killMissile(m); continue; }
   }
 }
 function enemyUpdate(dt) {
@@ -518,9 +520,9 @@ function enemyUpdate(dt) {
       if (E.t >= 0.9) { E.state = 'missile_fly'; E.t = 0; E.spawnT = 0; E.launched = 0; }
       break;
     case 'missile_fly':
-      E.spawnT += dt; if (E.launched < 4 && E.spawnT >= 0.3 * E.launched) { launchMissile(); E.launched++; }
+      E.spawnT += dt; if (E.launched < 5 && E.spawnT >= 0.32 * E.launched) { launchMissile(); E.launched++; }
       missilesUpdate(dt);
-      if (E.launched >= 4 && !missiles.some(m => m.alive)) { turretEye.material.emissiveIntensity = 8; E.t = 0; E.state = 'missile_after'; }
+      if (E.launched >= 5 && !missiles.some(m => m.alive)) { turretEye.material.emissiveIntensity = 8; E.t = 0; E.state = 'missile_after'; }
       if (E.t > 9) { for (const m of missiles) if (m.alive) killMissile(m); }
       break;
     case 'missile_after': if (E.t > 0.4) endAttack(); break;
