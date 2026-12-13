@@ -181,7 +181,7 @@ function buildGarmGLB() {
   // ---- 砲塔・主砲 ----
   const TS = 18; turretG.position.set(0, TH / 2 + 0.43 * TS - 0.4, 0); hull.add(turretG);
   const tur = SKIN(GLB.turret.geometry, mats.turret); tur.scale.setScalar(TS); turretG.add(tur);
-  const barrelG = new THREE.Group(); barrelG.position.set(0, 1.3, 8.6); turretG.add(barrelG);
+  const barrelG = new THREE.Group(); barrelG.position.set(0, 1.3, 8.6); turretG.add(barrelG); turretG.userData.barrel = barrelG;
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 22, 18).rotateX(Math.PI / 2), pistonMat); bar.position.z = 12; bar.castShadow = true; barrelG.add(bar);
   const col = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 6, 20).rotateX(Math.PI / 2), darkMetal); col.position.z = 3; col.castShadow = true; barrelG.add(col);
   const brake = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 3.2), darkMetal); brake.position.z = 23; brake.castShadow = true; barrelG.add(brake);
@@ -445,7 +445,7 @@ function reset() {
   turretG.traverse(o => { if (o.userData && o.userData.part === 'turret' && !hitMeshes.includes(o)) hitMeshes.push(o); });
   walker.traverse(o => { if (o.isMesh && o.userData.mat0) o.material = o.userData.mat0; });
   smokers.length = 0; for (const o of sm) o.t = 1;
-  turretG.visible = true; walker.rotation.z = 0; legs.forEach(l => { l.position.y = 0; });
+  turretG.visible = true; if (turretEye) turretEye.visible = true; if (turretG.userData.barrel) turretG.userData.barrel.rotation.x = 0; turretG.traverse(o => { if (o.isMesh && o.userData.orig) o.material = o.userData.orig; }); walker.rotation.z = 0; legs.forEach(l => { l.position.y = 0; });
   coreMesh.material.emissiveIntensity = 2;
   robot.visible = true; rig.rotation.z = 0;
   laserBeam.visible = laserHalo.visible = false; if (laserArc) { scene.remove(laserArc); laserArc.geometry.dispose(); laserArc = null; }
@@ -545,7 +545,7 @@ function breakPart(name) {
     const idx = +name[3]; legs[idx].traverse(o => { if (o.isMesh && o.material !== o.userData.mat0 || o.isMesh) { const m = (o.material.clone ? o.material.clone() : brokenMat); if (m.color) m.color.multiplyScalar(0.4); if (m.emissive) { m.emissive.setHex(0x301000); m.emissiveIntensity = 0.4; } if ('emissiveMap' in m) m.emissiveMap = null; o.material = m; } });
     explosion(legKnee[idx].getWorldPosition(new THREE.Vector3()), 9); S.shake = 1.2; shockwave(legFoot[idx].getWorldPosition(new THREE.Vector3()), 9); smokers.push({ fn: o => legKnee[idx].getWorldPosition(o), rate: 7, size: 4.5, fire: true, acc: 0 });
   } else if (name === 'turret') {
-    turretG.visible = false; for (let i = hitMeshes.length - 1; i >= 0; i--) if (hitMeshes[i].userData.part === 'turret') hitMeshes.splice(i, 1);
+    turretG.traverse(o => { if (o.isMesh && o.material && o.material.clone && o.visible && o !== turretEye) { const m = o.material.clone(); o.userData.orig = o.userData.orig || o.material; if (m.color) m.color.multiplyScalar(0.4); if (m.emissive) { m.emissive.setHex(0x301000); m.emissiveIntensity = 0.4; } if ('emissiveMap' in m) m.emissiveMap = null; o.material = m; } }); if (turretEye) turretEye.visible = false; if (turretG.userData.barrel) turretG.userData.barrel.rotation.x = 0.35;
     explosion(turretG.getWorldPosition(new THREE.Vector3()), 12); S.shake = 1.5; smokers.push({ fn: o => turretG.localToWorld(o.set(0, 14, 0)), rate: 8, size: 5, fire: true, acc: 0 });
   } else if (name === 'core') { E.dead = true; E.deadT = 0; S.shake = 2; explosion(coreMesh.getWorldPosition(new THREE.Vector3()), 22); shockwave(coreMesh.getWorldPosition(new THREE.Vector3()), 22); smokers.push({ fn: o => hull.localToWorld(o.set((Math.random() - 0.5) * 30, 4, (Math.random() - 0.5) * 20)), rate: 14, size: 8, fire: true, acc: 0 }); }
 }
@@ -868,7 +868,7 @@ function step(dt) {
   if (S.phase === 'lose_anim') { S.endT += dt; if (S.endT > 1.6) finish('lose'); }
   S.kick = Math.max(0, S.kick - dt * 5); S.scopeFlash = Math.max(0, S.scopeFlash - dt * 6); S.shake = Math.max(0, S.shake - dt * (0.7 + S.shake * 1.6)); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
   // --- 動力部ハッチ ---
-  for (const h of hatches) { const sx = h.userData.sx; h.position.x = sx * lerp(SHUTTER_X0, SHUTTER_X1, E.open); h.rotation.z = -sx * E.open * 0.32; }
+  for (const h of hatches) { const sx = h.userData.sx; h.position.x = sx * lerp(SHUTTER_X0, SHUTTER_X0 + 4, E.open); if (h.userData.y !== undefined) h.position.y = h.userData.y + E.open * 15; h.rotation.z = -sx * E.open * 0.32; }
   coreMesh.material.emissiveIntensity = lerp(2, 16, E.open) * (E.dead ? 2 : 1); coreLight.intensity = E.dead ? 14000 : lerp(300, 9000, E.open);
   // --- エフェクト ---
   for (const f of flashPool) if (f.s.visible) { f.t += dt; const u = f.t / f.life; if (u >= 1) { f.s.visible = false; continue; } f.s.scale.setScalar(f.size * (1 + u * f.grow)); f.s.material.opacity = 1 - u; }
