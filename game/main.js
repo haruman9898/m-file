@@ -248,7 +248,99 @@ laserBeam.visible = laserHalo.visible = false; scene.add(laserBeam, laserHalo);
 let laserArc = null; const arcMat = new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, fog: false });
 const boomLight = new THREE.PointLight(0xff8a3a, 0, 60, 2); scene.add(boomLight);
 let boomT = 0;
-function explosion(pos, size = 5) { sfx('boom'); for (let i = 0; i < 4; i++) flash(pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * size * 0.6, Math.random() * size * 0.5, (Math.random() - 0.5) * size * 0.6)), size * (0.8 + Math.random() * 0.8), 0.5 + Math.random() * 0.3, i % 2 ? 0xff8a30 : 0xffd090, 2.2); boomLight.position.copy(pos).add(new THREE.Vector3(0, 3, 0)); boomLight.intensity = 900; boomT = 0.35; }
+// ================= 煙・爆発・衝撃波 =================
+const FXDEMO = Q.has('fxdemo'); if (FXDEMO) { const st = document.createElement('style'); st.textContent = '#ovTitle{display:none!important}'; document.head.appendChild(st); }
+const smokeNoiseTex = (() => {
+  const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N);
+  const G = 9, lat = Array.from({ length: (G + 1) * (G + 1) }, () => Math.random());
+  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, sm = t => t * t * (3 - 2 * t), L = (i, j) => lat[((j % (G + 1) + G + 1) % (G + 1)) * (G + 1) + ((i % (G + 1) + G + 1) % (G + 1))];
+    const a = L(xi, yi), b = L(xi + 1, yi), c2 = L(xi, yi + 1), d = L(xi + 1, yi + 1), u = sm(xf), v = sm(yf); return a + (b - a) * u + (c2 - a) * v + (a - b - c2 + d) * u * v; };
+  const fbm = (x, y) => { let s = 0, a = 0.5, f = 1; for (let o = 0; o < 4; o++) { s += a * vn(x * f, y * f); f *= 2; a *= 0.5; } return s; };
+  const H = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N, dx = u - 0.5, dy = v - 0.5, r = Math.hypot(dx, dy) * 2;
+    const wx = fbm(u * 3 + 5, v * 3) * 0.6, wy = fbm(u * 3, v * 3 + 9) * 0.6;
+    const n = fbm(u * 3.2 + wx, v * 3.2 + wy), fall = Math.max(0, 1 - Math.pow(r, 1.6));
+    H[y * N + x] = Math.max(0, (n - 0.28) * 2.1) * fall;
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, h = H[i], hx = H[y * N + Math.min(N - 1, x + 2)] - H[y * N + Math.max(0, x - 2)], hy = H[Math.min(N - 1, y + 2) * N + x] - H[Math.max(0, y - 2) * N + x];
+    const sh = clamp(0.62 - (hx * -0.9 + hy * -1.2) * 1.8, 0.25, 1) * (0.7 + 0.3 * Math.min(1, h * 1.5));   // 左上から光が当たる陰影
+    const a = clamp(h * 1.25, 0, 1), o = i * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = sh * 255; img.data[o + 3] = a * 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const NSM = 560;
+const smA = { pos: new Float32Array(NSM * 3), size: new Float32Array(NSM), alpha: new Float32Array(NSM), rot: new Float32Array(NSM), col: new Float32Array(NSM * 3) };
+const smGeo = new THREE.BufferGeometry();
+smGeo.setAttribute('position', new THREE.BufferAttribute(smA.pos, 3)); smGeo.setAttribute('aSize', new THREE.BufferAttribute(smA.size, 1)); smGeo.setAttribute('aAlpha', new THREE.BufferAttribute(smA.alpha, 1));
+smGeo.setAttribute('aRot', new THREE.BufferAttribute(smA.rot, 1)); smGeo.setAttribute('aCol', new THREE.BufferAttribute(smA.col, 3));
+const smMat = new THREE.ShaderMaterial({
+  uniforms: { uMap: { value: smokeNoiseTex }, uScale: { value: 500 } }, transparent: true, depthWrite: false, depthTest: true,
+  vertexShader: 'attribute float aSize; attribute float aAlpha; attribute float aRot; attribute vec3 aCol; uniform float uScale; varying float vA; varying float vR; varying vec3 vC;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(aSize * uScale / max(0.1, -mv.z), 0.0, 700.0); vA = aAlpha; vR = aRot; vC = aCol; }',
+  fragmentShader: 'uniform sampler2D uMap; varying float vA; varying float vR; varying vec3 vC;\nvoid main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5; vec4 t = texture2D(uMap, p); float a = t.a * vA; if (a < 0.004) discard; gl_FragColor = vec4(vC * (0.35 + 1.0 * t.r), a); }',
+});
+const smPts = new THREE.Points(smGeo, smMat); smPts.frustumCulled = false; smPts.renderOrder = 5; scene.add(smPts);
+const sm = Array.from({ length: NSM }, () => ({ t: 1, life: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), s0: 1, s1: 2, a: 0.5, rot: 0, vr: 0, c0: [1, 1, 1], c1: [1, 1, 1], drag: 1, buoy: 0 }));
+let smIdx = 0;
+function puff(p, vx, vy, vz, s0, s1, life, a, c0, c1, drag = 1, buoy = 0) {
+  const o = sm[smIdx++ % NSM]; o.t = 0; o.life = life; o.p.copy(p); o.v.set(vx, vy, vz); o.s0 = s0; o.s1 = s1; o.a = a; o.rot = Math.random() * 6.28; o.vr = (Math.random() - 0.5) * 0.8; o.c0 = c0; o.c1 = c1; o.drag = drag; o.buoy = buoy;
+}
+function smokeUpdate(dt) {
+  smMat.uniforms.uScale.value = (renderer.domElement.height || H) * 0.5 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  for (let i = 0; i < NSM; i++) {
+    const o = sm[i];
+    if (o.t >= 1) { smA.alpha[i] = 0; continue; }
+    o.t += dt / o.life; const u = Math.min(o.t, 1);
+    o.v.multiplyScalar(Math.exp(-o.drag * dt)); o.v.y += o.buoy * dt; o.p.addScaledVector(o.v, dt); o.rot += o.vr * dt;
+    const fi = Math.min(1, u / 0.06), fo = Math.pow(1 - u, 1.35), k = Math.min(1, u * 3);
+    smA.pos[i * 3] = o.p.x; smA.pos[i * 3 + 1] = o.p.y; smA.pos[i * 3 + 2] = o.p.z;
+    smA.size[i] = lerp(o.s0, o.s1, Math.sqrt(u)); smA.alpha[i] = o.a * fi * fo; smA.rot[i] = o.rot;
+    smA.col[i * 3] = lerp(o.c0[0], o.c1[0], k); smA.col[i * 3 + 1] = lerp(o.c0[1], o.c1[1], k); smA.col[i * 3 + 2] = lerp(o.c0[2], o.c1[2], k);
+  }
+  smGeo.attributes.position.needsUpdate = smGeo.attributes.aSize.needsUpdate = smGeo.attributes.aAlpha.needsUpdate = smGeo.attributes.aRot.needsUpdate = smGeo.attributes.aCol.needsUpdate = true;
+}
+const SMOKE_DARK = [0.035, 0.03, 0.027], SMOKE_GREY = [0.13, 0.115, 0.1], FIRE = [1.0, 0.42, 0.12], DUSTC = [0.3, 0.23, 0.16], WHITE = [0.95, 0.95, 0.97];
+const _sp = new THREE.Vector3();
+function explosionSmoke(pos, size = 5) {
+  const ground = pos.y < 4;
+  const n = Math.round(7 + size * 1.1);
+  for (let i = 0; i < n; i++) {                                    // 黒煙：炎色から始まって黒く、立ちのぼる
+    const a = Math.random() * 6.283, sp = (1 + Math.random() * size * 0.28), up = 2 + Math.random() * size * 0.32;
+    _sp.set(pos.x + (Math.random() - 0.5) * size * 0.4, pos.y + Math.random() * size * 0.2, pos.z + (Math.random() - 0.5) * size * 0.4);
+    puff(_sp, Math.cos(a) * sp, up, Math.sin(a) * sp, size * 0.5, size * (2.0 + Math.random() * 1.2), 2.8 + Math.random() * 2.4 + size * 0.05, 0.95, FIRE, i % 3 ? SMOKE_DARK : SMOKE_GREY, 0.9, 1.2);
+  }
+  for (let i = 0; i < Math.round(3 + size * 0.3); i++) {          // 灰色の遅い煙（尾を引く）
+    _sp.set(pos.x + (Math.random() - 0.5) * size, pos.y + Math.random() * size * 0.5, pos.z + (Math.random() - 0.5) * size);
+    puff(_sp, (Math.random() - 0.5) * 2, 1 + Math.random() * 2, (Math.random() - 0.5) * 2, size * 0.5, size * 2.2, 4 + Math.random() * 3, 0.5, SMOKE_GREY, [0.32, 0.3, 0.28], 0.5, 0.6);
+  }
+  if (ground) for (let i = 0; i < 7; i++) {                         // 地面の土煙が輪になって広がる
+    const a = i / 7 * 6.283 + Math.random() * 0.5; _sp.set(pos.x, 0.8, pos.z);
+    puff(_sp, Math.cos(a) * size * 1.4, 0.6, Math.sin(a) * size * 1.4, size * 0.5, size * 1.8, 1.8 + Math.random(), 0.5, DUSTC, [0.22, 0.18, 0.14], 1.6, 0.3);
+  }
+  if (size >= 5) for (let i = 0; i < 8 + size * 0.8; i++) spark(pos, (Math.random() - 0.5) * size * 2.4, 3 + Math.random() * size * 0.9, (Math.random() - 0.5) * size * 2.4, 0.5 + Math.random() * 0.5, [1, 0.6, 0.22]);
+}
+// 衝撃波リング
+const shocks = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd8a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.visible = false; scene.add(m); return { m, t: 1, size: 1 }; });
+let shIdx = 0;
+function shockwave(pos, size) { const s = shocks[shIdx++ % shocks.length]; s.m.position.set(pos.x, 0.3, pos.z); s.t = 0; s.size = size * 3.2; s.m.visible = true; }
+function shocksUpdate(dt) { for (const s of shocks) if (s.m.visible) { s.t += dt / 0.55; if (s.t >= 1) { s.m.visible = false; continue; } const e = 1 - Math.pow(1 - s.t, 3); s.m.scale.setScalar(Math.max(0.01, s.size * e)); s.m.material.opacity = 0.55 * (1 - s.t); } }
+// 壊れた部位から出続ける煙
+const smokers = [];
+function smokersUpdate(dt) {
+  for (const k of smokers) {
+    k.acc += dt * k.rate; while (k.acc >= 1) { k.acc -= 1; k.fn(_sp);
+      puff(_sp, (Math.random() - 0.5) * 1.5, 3 + Math.random() * 3, (Math.random() - 0.5) * 1.5, k.size * 0.5, k.size * 2.4, 2.8 + Math.random() * 1.6, 0.7, k.fire && Math.random() < 0.35 ? FIRE : SMOKE_GREY, SMOKE_DARK, 0.5, 1.4); }
+  }
+}
+function explosion(pos, size = 5, quiet = false) {
+  if (!quiet) sfx('boom');
+  for (let i = 0; i < 4; i++) flash(pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * size * 0.6, Math.random() * size * 0.5, (Math.random() - 0.5) * size * 0.6)), size * (0.8 + Math.random() * 0.8), 0.5 + Math.random() * 0.3, i % 2 ? 0xff8a30 : 0xffd090, 2.2);
+  explosionSmoke(pos, size); if (size >= 6 && pos.y < 6) shockwave(pos, size);
+  boomLight.position.copy(pos).add(new THREE.Vector3(0, 3, 0)); boomLight.intensity = 900; boomT = 0.35;
+  if (!quiet) { const d = Math.hypot(pos.x - RP.x, pos.z - RP.z); S.shake = Math.max(S.shake, clamp(size * 0.07 * (1.1 - d / 160), 0, 1.3)); }
+}
 // ミサイル
 const missileGeo = new THREE.CylinderGeometry(0.28, 0.28, 2.6, 8).rotateX(Math.PI / 2);
 const missiles = Array.from({ length: 6 }, () => {
@@ -282,6 +374,7 @@ function reset() {
   for (const k in PART_MAX) parts[k] = { hp: PART_MAX[k], max: PART_MAX[k], broken: false };
   turretG.traverse(o => { if (o.userData && o.userData.part === 'turret' && !hitMeshes.includes(o)) hitMeshes.push(o); });
   for (const m of hitMeshes) m.material = m.userData.mat0;
+  smokers.length = 0; for (const o of sm) o.t = 1;
   turretG.visible = true; walker.rotation.z = 0; legs.forEach(l => { l.position.y = 0; });
   coreMesh.material.emissiveIntensity = 2;
   robot.visible = true; rig.rotation.z = 0;
@@ -347,7 +440,9 @@ function noise(dur, freq, gain, type = 'lowpass', to) { if (!AC) return; const n
 function tone(f0, f1, dur, gain, type = 'square') { if (!AC) return; const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, AC.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), AC.currentTime + dur); const g = AC.createGain(); g.gain.setValueAtTime(gain, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur); }
 const SFX = { ar: () => noise(0.05, 2200, 0.16, 'bandpass'), sn: () => { noise(0.4, 1400, 0.7, 'lowpass', 120); tone(160, 40, 0.35, 0.5, 'sawtooth'); },
   reload: () => { tone(420, 220, 0.06, 0.15); setTimeout(() => tone(300, 160, 0.06, 0.15), 120); }, reload2: () => { tone(200, 520, 0.05, 0.18); noise(0.04, 3000, 0.1, 'highpass'); }, empty: () => tone(180, 120, 0.05, 0.12),
-  boom: () => { noise(0.5, 500, 0.5, 'lowpass', 80); }, hurt: () => { tone(120, 50, 0.25, 0.4, 'sawtooth'); noise(0.2, 800, 0.3, 'lowpass', 100); } };
+  alarm: () => { tone(880, 880, 0.12, 0.22, 'square'); setTimeout(() => tone(660, 660, 0.12, 0.22, 'square'), 150); }, boom: () => { noise(0.5, 500, 0.5, 'lowpass', 80); }, hurt: () => { tone(120, 50, 0.25, 0.4, 'sawtooth'); noise(0.2, 800, 0.3, 'lowpass', 100); } };
+let voiceT = 0;
+function warn(txt) { if (!AC) return; sfx('alarm'); const now = performance.now(); if (now - voiceT < 1500 || !window.speechSynthesis) return; voiceT = now; setTimeout(() => { try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 0.5; u.volume = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }, 330); }
 let sfxT = 0; function sfx(k) { if (!AC) return; const now = performance.now(); if (k === 'boom') { if (now - sfxT < 70) return; sfxT = now; } SFX[k] && SFX[k](); }
 
 // ================= 射撃・ヒット =================
@@ -377,11 +472,11 @@ function breakPart(name) {
   const p = parts[name]; p.broken = true;
   if (name.startsWith('leg')) {
     const idx = +name[3]; legs[idx].traverse(o => { if (o.isMesh) o.material = brokenMat; });
-    explosion(legs[idx].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 14, 0)), 9); S.shake = 1.2;
+    explosion(legs[idx].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 14, 0)), 9); S.shake = 1.2; shockwave(legs[idx].getWorldPosition(new THREE.Vector3()), 9); smokers.push({ fn: o => legs[idx].localToWorld(o.copy(KNEE_L)), rate: 7, size: 4.5, fire: true, acc: 0 });
   } else if (name === 'turret') {
     turretG.visible = false; for (let i = hitMeshes.length - 1; i >= 0; i--) if (hitMeshes[i].userData.part === 'turret') hitMeshes.splice(i, 1);
-    explosion(turretG.getWorldPosition(new THREE.Vector3()), 12); S.shake = 1.5;
-  } else if (name === 'core') { E.dead = true; E.deadT = 0; S.shake = 2; explosion(coreMesh.getWorldPosition(new THREE.Vector3()), 22); }
+    explosion(turretG.getWorldPosition(new THREE.Vector3()), 12); S.shake = 1.5; smokers.push({ fn: o => turretG.localToWorld(o.set(0, 14, 0)), rate: 8, size: 5, fire: true, acc: 0 });
+  } else if (name === 'core') { E.dead = true; E.deadT = 0; S.shake = 2; explosion(coreMesh.getWorldPosition(new THREE.Vector3()), 22); shockwave(coreMesh.getWorldPosition(new THREE.Vector3()), 22); smokers.push({ fn: o => hull.localToWorld(o.set((Math.random() - 0.5) * 30, 4, (Math.random() - 0.5) * 20)), rate: 14, size: 8, fire: true, acc: 0 }); }
 }
 function killMissile(m, big = false) { m.alive = false; m.g.visible = false; explosion(m.pos.clone(), big ? 6 : 4); E.missilesLeft = Math.max(0, E.missilesLeft); }
 function shoot(kind) {
@@ -472,7 +567,7 @@ function startBombVolley() {
   if (sgn === 1) pick[0] = S.theta - S.dir * 17 / R;                   // 後ろにも1つ置き、反転ダッシュで抜ける形にする
   E.circles = pick.map((a, i) => { const c = orbitPos(a); return { x: c.x, z: c.z, r: 3.6 }; });
   E.circles.forEach((c, i) => { const b = bombFx[i]; b.g.visible = true; b.g.position.set(c.x, 0.08, c.z); b.g.scale.set(c.r, 1, c.r); b.b.visible = false; });
-  E.state = 'bomb_warn'; E.t = 0; E.bombDone = false;
+  E.state = 'bomb_warn'; E.t = 0; E.bombDone = false; warn('警告。爆撃');
 }
 function startLaser() {
   const L = E.laser; L.dir = Math.random() < 0.5 ? 1 : -1; L.hit = false;
@@ -482,15 +577,15 @@ function startLaser() {
   for (let i = 0; i <= N; i++) { const a = lerp(L.phi0, L.phi1, i / N); for (const rr of [R - 0.9, R + 0.9]) pos.push(E.pos.x + Math.sin(a) * rr, 0.09, E.pos.z + Math.cos(a) * rr); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
   if (laserArc) { scene.remove(laserArc); laserArc.geometry.dispose(); } laserArc = new THREE.Mesh(g, arcMat); scene.add(laserArc);
-  E.state = 'laser_warn'; E.t = 0;
+  E.state = 'laser_warn'; E.t = 0; warn('警告。レーザー');
 }
-function startMissiles() { E.state = 'missile_warn'; E.t = 0; E.missilesLeft = 5; E.spawnT = 0; E.launched = 0; }
+function startMissiles() { E.state = 'missile_warn'; E.t = 0; E.missilesLeft = 5; E.spawnT = 0; E.launched = 0; warn('警告。ミサイル'); }
 function launchMissile() {
   const m = missiles.find(x => !x.alive); if (!m) return;
   const from = turretG.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3((Math.random() - 0.5) * 8, 4, (Math.random() - 0.5) * 8));
   // 垂直に打ち上げてから、自機めがけて追尾する
   m.pos.copy(from); m.vel.set((Math.random() - 0.5) * 14, 24, (Math.random() - 0.5) * 14);
-  m.hp = 10; m.alive = true; m.age = 0; m.g.visible = true; m.g.position.copy(from);
+  m.trailD = 0; m.hp = 10; m.alive = true; m.age = 0; m.g.visible = true; m.g.position.copy(from);
 }
 function robotHurt(n, ignoreInv = false) {
   if (!S.alive || S.respawn > 0) return false;
@@ -504,7 +599,7 @@ function robotHurt(n, ignoreInv = false) {
   }
   return true;
 }
-function endAttack() { E.state = 'expose'; E.t = 0; E.exposed = true; E.exposeDur = 2.6 + brokenLegs() * 0.6; }
+function endAttack() { E.state = 'expose'; E.t = 0; E.exposed = true; warn('動力部、露出'); E.exposeDur = 2.6 + brokenLegs() * 0.6; }
 const MISSILE_SPEED = 27;
 function missilesUpdate(dt) {
   for (const m of missiles) {
@@ -516,6 +611,7 @@ function missilesUpdate(dt) {
       m.vel.lerp(want, clamp(dt * 2.4, 0, 1)); const sp = m.vel.length(); if (sp > 0.01) m.vel.multiplyScalar(MISSILE_SPEED / sp);
     }
     m.pos.addScaledVector(m.vel, dt); m.g.position.copy(m.pos);
+    m.trailD += m.vel.length() * dt; while (m.trailD > 0.9) { m.trailD -= 0.9; _sp.copy(m.pos).addScaledVector(m.vel, -0.03 * m.trailD); puff(_sp, (Math.random() - 0.5) * 0.8, 0.2 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8, 0.9, 3.4 + Math.random() * 1.2, 1.3 + Math.random() * 0.5, 0.6, [1, 0.85, 0.6], WHITE, 1.6, 0.0); }
     m.g.lookAt(m.pos.clone().add(m.vel)); if (Math.random() < dt * 30) flash(m.pos, 1.6, 0.35, 0xffb070, 1.5);
     const d3 = Math.hypot(RP.x - m.pos.x, 1.2 - m.pos.y, RP.z - m.pos.z);
     if (m.age > 0.55 && d3 < 2.8 && S.alive) { killMissile(m, true); if (robotHurt(22, true)) S.stats.missileHits++; else S.stats.missileDodged++; continue; }
@@ -602,7 +698,7 @@ function spark(p, vx, vy, vz, life, c) { const s = sp[spIdx++ % NSP]; s.t = 0; s
 const allies = Array.from({ length: NALLY }, (_, i) => ({ th: i / NALLY * Math.PI * 2 + Math.random(), R: 52 + (i % 4) * 8 + Math.random() * 3, dir: i % 2 ? 1 : -1, v: 3.4 + Math.random() * 1.6, rollT: -1, flipT: 2 + Math.random() * 5, fireOn: Math.random() < 0.5, fireT: Math.random() * 1.5, shotT: 0, dead: 0, boomT: 14 + Math.random() * 22, gait: Math.random() * 6, pos: new THREE.Vector3() }));
 const _o = new THREE.Object3D(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Vector3();
 const atTargets = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-function allyBoom(a) { for (let i = 0; i < 3; i++) flash(_a.copy(a.pos).add(_b.set((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 3)), 6 + Math.random() * 3, 0.5, 0xffa050, 2.2); dust(_a.copy(a.pos).setY(1), 5, 1.2); for (let i = 0; i < 8; i++) spark(a.pos, (Math.random() - 0.5) * 14, 4 + Math.random() * 8, (Math.random() - 0.5) * 14, 0.6, [1, 0.7, 0.35]); a.dead = 3.5 + Math.random() * 2; a.boomT = 16 + Math.random() * 24; }
+function allyBoom(a) { explosionSmoke(_a.copy(a.pos).setY(1.5), 4); for (let i = 0; i < 3; i++) flash(_a.copy(a.pos).add(_b.set((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 3)), 6 + Math.random() * 3, 0.5, 0xffa050, 2.2); dust(_a.copy(a.pos).setY(1), 5, 1.2); for (let i = 0; i < 8; i++) spark(a.pos, (Math.random() - 0.5) * 14, 4 + Math.random() * 8, (Math.random() - 0.5) * 14, 0.6, [1, 0.7, 0.35]); a.dead = 3.5 + Math.random() * 2; a.boomT = 16 + Math.random() * 24; }
 function hideAlly(i) { _o.scale.setScalar(0); _o.updateMatrix(); allyMesh.setMatrixAt(i, _o.matrix); }
 function allyUpdate(dt) {
   if (!NALLY) return;
@@ -699,7 +795,7 @@ function step(dt) {
     if (S.endT > 3.2) finish('win');
   }
   if (S.phase === 'lose_anim') { S.endT += dt; if (S.endT > 1.6) finish('lose'); }
-  S.kick = Math.max(0, S.kick - dt * 5); S.scopeFlash = Math.max(0, S.scopeFlash - dt * 6); S.shake = Math.max(0, S.shake - dt * 2.2); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
+  S.kick = Math.max(0, S.kick - dt * 5); S.scopeFlash = Math.max(0, S.scopeFlash - dt * 6); S.shake = Math.max(0, S.shake - dt * (0.7 + S.shake * 1.6)); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
   // --- 動力部ハッチ ---
   for (const h of hatches) { const sx = h.userData.sx; h.position.x = sx * lerp(8.5, 16, E.open); h.rotation.z = -sx * E.open * 0.32; }
   coreMesh.material.emissiveIntensity = lerp(2, 16, E.open) * (E.dead ? 2 : 1); coreLight.intensity = E.dead ? 14000 : lerp(300, 9000, E.open);
@@ -707,16 +803,22 @@ function step(dt) {
   for (const f of flashPool) if (f.s.visible) { f.t += dt; const u = f.t / f.life; if (u >= 1) { f.s.visible = false; continue; } f.s.scale.setScalar(f.size * (1 + u * f.grow)); f.s.material.opacity = 1 - u; }
   for (const d of dustPool) if (d.s.visible) { d.t += dt; const u = d.t / d.life; if (u >= 1) { d.s.visible = false; continue; } d.s.position.y += d.vy * dt; d.s.scale.setScalar(d.size * (0.6 + u * 1.2)); d.s.material.opacity = 0.38 * (1 - u); }
   for (const t of tracers) if (t.mesh.visible) { t.t += dt; const u = t.t / t.life; if (u >= 1) { t.mesh.visible = false; continue; } const dir = t.to.clone().sub(t.from); const len = dir.length(); dir.normalize(); const head = t.from.clone().addScaledVector(dir, Math.min(len, len * u * 1.6)); const tail = Math.min(len * 0.25, 14); const mid = head.clone().addScaledVector(dir, -tail / 2); t.mesh.position.copy(mid); t.mesh.lookAt(head); t.mesh.scale.set(1, 1, tail); }
+  if (FXDEMO) { fxT -= dt; if (fxT <= 0) { fxT = 3.2; const i = (Math.random() * 4) | 0, pp = legs[i].localToWorld(new THREE.Vector3(KNEE_L.x * 0.5, 10, 0)); const big = Math.random() < 0.5; if (big) { explosion(pp, 14); shockwave(pp, 14); } else explosion(new THREE.Vector3(E.pos.x + (Math.random() - 0.5) * 70, 1, E.pos.z + (Math.random() - 0.5) * 70), 9, true); S.shake = Math.max(S.shake, big ? 1.3 : 0.9); } }
+  smokeUpdate(dt); shocksUpdate(dt); smokersUpdate(dt);
   if (boomT > 0) { boomT -= dt; boomLight.intensity = Math.max(0, boomLight.intensity - dt * 3000); }
   // --- カメラ（自機の真後ろ。太陽が常に敵の背後になるよう空ごと回す） ---
   S.thetaC += angDiff(S.theta, S.thetaC) * clamp(dt * 1.2, 0, 1);   // 追従に遅れを持たせ、自機が画面上を左右に動いて見えるようにする
   const sx = Math.sin(S.thetaC), cz = Math.cos(S.thetaC), CD = R + 24;
-  const sh = S.shake;
-  cam.position.set(E.pos.x + sx * CD + (Math.random() - 0.5) * sh * 0.5, 5.8 + (Math.random() - 0.5) * sh * 0.4, E.pos.z + cz * CD);
+  shT += dt; const tr = clamp(S.shake / 1.5, 0, 1), am = tr * tr;           // トラウマ方式：大きい衝撃ほど強く、すぐ収まる
+  const n = (f, p) => Math.sin(shT * f + p) + 0.55 * Math.sin(shT * f * 2.3 + p * 1.7);
+  cam.position.set(E.pos.x + sx * CD + n(31, 0.3) * am * 1.5, 5.8 + n(43, 1.1) * am * 1.1 - am * 0.6, E.pos.z + cz * CD);
   cam.lookAt(E.pos.x, 17, E.pos.z);
+  cam.rotateZ(n(27, 2.1) * am * 0.05); cam.rotateX(n(37, 0.7) * am * 0.025); cam.rotateY(n(33, 1.9) * am * 0.025);
+  const fov = 64 + am * 2.2; if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   skyMesh.rotation.y = S.thetaC; scene.environmentRotation.y = S.thetaC;
   sun.position.copy(sunBase).applyAxisAngle(YAXIS, S.thetaC).add(E.pos); sun.target.position.copy(E.pos);
 }
+let shT = 0, fxT = 1.5;
 const YAXIS = new THREE.Vector3(0, 1, 0);
 function finish(kind) {
   if (S.phase === 'end') return; S.phase = 'end';
@@ -861,7 +963,7 @@ if (DEBUG) {
   const wp = new THREE.Vector3();
   const toScreen = v => { cam.updateMatrixWorld(); const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   window.G = {
-    S, get E() { return E; }, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
+    S, get E() { return E; }, explosion, shockwave, legs, KNEE_L, smokers, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
     setAim: (x, y, on = true) => setAim(x, y, on), toScreen, orbitPos, angDiff,
     robotScreen() { return toScreen(RP.clone().add(new THREE.Vector3(0, 1.5, 0))); },
     partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legs[i].localToWorld(wp.set(KNEE_L.x, 24, 0)); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
