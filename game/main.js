@@ -542,7 +542,7 @@ function brokenLegs() { return [0, 1, 2, 3].filter(i => parts['leg' + i].broken)
 function breakPart(name) {
   const p = parts[name]; p.broken = true;
   if (name.startsWith('leg')) {
-    const idx = +name[3]; legs[idx].traverse(o => { if (o.isMesh) o.material = brokenMat; });
+    const idx = +name[3]; legs[idx].traverse(o => { if (o.isMesh && o.material !== o.userData.mat0 || o.isMesh) { const m = (o.material.clone ? o.material.clone() : brokenMat); if (m.color) m.color.multiplyScalar(0.4); if (m.emissive) { m.emissive.setHex(0x301000); m.emissiveIntensity = 0.4; } if ('emissiveMap' in m) m.emissiveMap = null; o.material = m; } });
     explosion(legKnee[idx].getWorldPosition(new THREE.Vector3()), 9); S.shake = 1.2; shockwave(legFoot[idx].getWorldPosition(new THREE.Vector3()), 9); smokers.push({ fn: o => legKnee[idx].getWorldPosition(o), rate: 7, size: 4.5, fire: true, acc: 0 });
   } else if (name === 'turret') {
     turretG.visible = false; for (let i = hitMeshes.length - 1; i >= 0; i--) if (hitMeshes[i].userData.part === 'turret') hitMeshes.splice(i, 1);
@@ -993,13 +993,21 @@ function hud() {
 }
 
 // ================= スコープ描画（本編の後処理なし・低コスト） =================
+const scopeRT = new THREE.WebGLRenderTarget(256, 256, { colorSpace: THREE.SRGBColorSpace });
+const scopeScene = new THREE.Scene(), scopeQuadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+scopeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: scopeRT.texture } }, depthTest: false, depthWrite: false, toneMapped: false,
+  vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: 'uniform sampler2D t;varying vec2 v;void main(){if(length(v-.5)>.5)discard;gl_FragColor=texture2D(t,v);gl_FragColor.rgb*=.85;\n#include <colorspace_fragment>\n}' })));
 function renderScope() {
   if (!(S.aim.on && S.weapon === 'sn')) return;
   const u = W / 720, size = Math.floor(250 * u), left = Math.floor(clamp(S.aim.x - size / 2, 0, W - size)), top = Math.floor(clamp(S.aim.y - size / 2, 0, H - size));
   aimRay(S.aim.x, S.aim.y);
   const kd = ray.ray.direction.clone(); kd.y += S.kick * 0.006; scopeCam.position.copy(cam.position); scopeCam.lookAt(cam.position.clone().add(kd)); scopeCam.fov = 4.5; scopeCam.updateProjectionMatrix();
+  const px = Math.max(64, Math.floor(size * renderer.getPixelRatio()));
+  if (scopeRT.width !== px) scopeRT.setSize(px, px);
+  const bs = renderer.shadowMap.autoUpdate; renderer.setRenderTarget(scopeRT); renderer.render(scene, scopeCam); renderer.setRenderTarget(null);
   renderer.setScissorTest(true); renderer.setViewport(left, H - top - size, size, size); renderer.setScissor(left, H - top - size, size, size);
-  renderer.render(scene, scopeCam);
+  const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(scopeScene, scopeQuadCam); renderer.autoClear = ac;
   renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
 }
 
@@ -1021,14 +1029,14 @@ function initComposer() {
 }
 reset(); initComposer(); layout(); addEventListener('resize', layout);
 let last = performance.now();
-let errShown = 0;
+let errShown = 0, shF = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   try {
     step(dt); hud();
     if (DEBUG && window.__camFn) window.__camFn(cam, E, hull, turretG, coreMesh, scene);
-    if (!NORENDER) { renderer.shadowMap.needsUpdate = true; if (DEBUG) renderer.info.reset(); composer.render(); if (DEBUG) window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderScope(); }
+    if (!NORENDER) { if ((shF++ & 1) === 0) renderer.shadowMap.needsUpdate = true; if (DEBUG) renderer.info.reset(); composer.render(); if (DEBUG) window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderScope(); }
   } catch (e) {
     console.error(e);
     if (errShown++ < 1) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:8px;right:8px;bottom:120px;color:#f96;font:11px monospace;z-index:99;pointer-events:none;word-break:break-all'; d.textContent = 'ERR ' + (e && e.stack || e).toString().slice(0, 300); stage.appendChild(d); }
@@ -1041,7 +1049,7 @@ if (DEBUG) {
   const wp = new THREE.Vector3();
   const toScreen = v => { cam.updateMatrixWorld(); const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   window.G = {
-    S, get E() { return E; }, explosion, shockwave, legs, KNEE_L, smokers, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
+    S, get E() { return E; }, breakPart, explosion, shockwave, legs, KNEE_L, smokers, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
     setAim: (x, y, on = true) => setAim(x, y, on), toScreen, orbitPos, angDiff,
     robotScreen() { return toScreen(RP.clone().add(new THREE.Vector3(0, 1.5, 0))); },
     partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legKnee[i].getWorldPosition(wp); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
