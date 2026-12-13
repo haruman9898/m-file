@@ -26,13 +26,16 @@ function layout() {
 // ================= レンダラ =================
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.info.autoReset = false;
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+const MOBILE = /iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.25 : 1.5));
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); });
+renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
 stage.insertBefore(renderer.domElement, stage.firstChild);
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x9a7d62, 0.0042);
-const cam = new THREE.PerspectiveCamera(64, 9 / 16, 0.1, 4000);
+const cam = new THREE.PerspectiveCamera(54, 9 / 16, 0.1, 4000);
 const scopeCam = new THREE.PerspectiveCamera(8, 1, 0.1, 4000);
 let composer;
 
@@ -55,7 +58,7 @@ const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(3000, 24, 12), skyMat); 
   scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9;
 }
 const sun = new THREE.DirectionalLight(0xffb77a, 4.2);
-sun.position.set(-350, 140, -900); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.position.set(-350, 140, -900); sun.castShadow = true; sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -105, right: 105, top: 105, bottom: -105, near: 1, far: 2400 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.5;
 sun.target.position.set(0, 0, -60);
@@ -879,9 +882,9 @@ function step(dt) {
   shT += dt; const tr = clamp(S.shake / 1.5, 0, 1), am = tr * tr;           // トラウマ方式：大きい衝撃ほど強く、すぐ収まる
   const n = (f, p) => Math.sin(shT * f + p) + 0.55 * Math.sin(shT * f * 2.3 + p * 1.7);
   cam.position.set(E.pos.x + sx * CD + n(31, 0.3) * am * 1.5, 5.8 + n(43, 1.1) * am * 1.1 - am * 0.6, E.pos.z + cz * CD);
-  cam.lookAt(E.pos.x, 17, E.pos.z);
+  cam.lookAt(E.pos.x, 25, E.pos.z);
   cam.rotateZ(n(27, 2.1) * am * 0.05); cam.rotateX(n(37, 0.7) * am * 0.025); cam.rotateY(n(33, 1.9) * am * 0.025);
-  const fov = 64 + am * 2.2; if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  const fov = 54 + am * 2.2; if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   skyMesh.rotation.y = S.thetaC; scene.environmentRotation.y = S.thetaC;
   sun.position.copy(sunBase).applyAxisAngle(YAXIS, S.thetaC).add(E.pos); sun.target.position.copy(E.pos);
 }
@@ -1016,12 +1019,18 @@ function initComposer() {
 }
 reset(); initComposer(); layout(); addEventListener('resize', layout);
 let last = performance.now();
+let errShown = 0;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  step(dt); hud();
-  if (DEBUG && window.__camFn) window.__camFn(cam, E, hull, turretG, coreMesh, scene);
-  if (!NORENDER) { renderer.shadowMap.needsUpdate = true; if (DEBUG) renderer.info.reset(); composer.render(); if (DEBUG) window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderScope(); }
   requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  try {
+    step(dt); hud();
+    if (DEBUG && window.__camFn) window.__camFn(cam, E, hull, turretG, coreMesh, scene);
+    if (!NORENDER) { renderer.shadowMap.needsUpdate = true; if (DEBUG) renderer.info.reset(); composer.render(); if (DEBUG) window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderScope(); }
+  } catch (e) {
+    console.error(e);
+    if (errShown++ < 1) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:8px;right:8px;bottom:120px;color:#f96;font:11px monospace;z-index:99;pointer-events:none;word-break:break-all'; d.textContent = 'ERR ' + (e && e.stack || e).toString().slice(0, 300); stage.appendChild(d); }
+  }
 }
 requestAnimationFrame(frame);
 
