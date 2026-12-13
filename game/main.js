@@ -612,11 +612,11 @@ function useSupport(k) {
 const WALK_R = 34; let dipX = 0, dipV = 0;
 function walkerUpdate(dt, force) {
   const slow = E.exposed ? 0.35 : 1, brk = 1 - brokenLegs() * 0.15;
-  E.walk += dt * 0.05 * slow * brk;
+  E.walk += dt * 0.032 * slow * brk;
   const w = E.walk; E.pos.set(Math.cos(w) * WALK_R, 0, Math.sin(w) * WALK_R);
   const tx = -Math.sin(w), tz = Math.cos(w);
   walker.rotation.y = Math.atan2(-tx, -tz);
-  const prevStep = E.step; E.step += dt * 1.8 * slow * brk;
+  const prevStep = E.step; E.step += dt * 1.2 * slow * brk;
   for (let i = 0; i < 4; i++) {
     const ph = E.step + (i === 0 || i === 3 ? 0 : Math.PI), s = Math.sin(ph), u = (((ph % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / Math.PI, lift = parts['leg' + i].broken ? -0.8 : (u < 1 ? Math.sin(Math.PI * Math.pow(u, 1.6)) * 3.6 : 0);
     const was = E.lift[i]; E.lift[i] = lift; legs[i].position.y = lift;
@@ -624,12 +624,12 @@ function walkerUpdate(dt, force) {
       const foot = legFoot[i].getWorldPosition(new THREE.Vector3()); foot.y = 0.5; dust(foot, 20, 2.0); dust(foot.clone().add(new THREE.Vector3(3, 1, 2)), 12, 1.6); dust(foot.clone().add(new THREE.Vector3(-3, 1, -2)), 10, 1.5); S.shake = Math.max(S.shake, 0.55); dipV -= 13;
     }
   }
-  dipV += (-dipX * 60 - dipV * 5) * dt; dipX += dipV * dt; dipX = clamp(dipX, -3, 1.5);
+  dipV += (-dipX * 36 - dipV * 4) * dt; dipX += dipV * dt; dipX = clamp(dipX, -3, 1.5);
   const bob = Math.sin(E.step * 2) * 0.5 + dipX, sink = brokenLegs() * 1.6 + E.sink;
   hull.position.y = HULL_Y + bob; walker.position.set(E.pos.x, -sink, E.pos.z);
   // 砲塔は自機の方を向く
   const dx = RP.x - E.pos.x, dz = RP.z - E.pos.z; const want = Math.atan2(-dx, -dz) - walker.rotation.y;
-  E.turretYaw += angDiff(want, E.turretYaw) * clamp(dt * 1.6, 0, 1); turretG.rotation.y = E.turretYaw;
+  E.turretYaw += angDiff(want, E.turretYaw) * clamp(dt * 1.0, 0, 1); turretG.rotation.y = E.turretYaw;
 }
 
 // ================= 敵AI =================
