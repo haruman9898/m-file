@@ -72,12 +72,49 @@ canvas{position:absolute;inset:0;width:100%!important;height:100%!important;disp
 #howIcons{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*22);margin-top:calc(var(--u)*26);color:#d8d2c0}
 #howIcons div{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*15);color:#9a9484;position:relative}
 #howIcons .ic{width:calc(var(--u)*60);height:calc(var(--u)*60)}#howIcons div:nth-child(3){flex-direction:column}#howIcons div:nth-child(3) .ic+.ic{margin-top:calc(var(--u)*-6)}
+
+/* ---- UI v2: 細線・最小表示（AC風） ---- */
+:root{--ink:#e8f1f0;--am:#f2b24a}
+#tl,#en{filter:drop-shadow(0 0 2px rgba(0,0,0,.75));color:var(--ink)}
+#tl{left:calc(var(--u)*30);top:calc(var(--u)*104);width:calc(var(--u)*230);padding:0;background:none;border:0}
+#tl .lab{font-size:calc(var(--u)*15);letter-spacing:.2em;opacity:.55}
+#tl .num{font-size:calc(var(--u)*44);font-weight:300;letter-spacing:.06em;line-height:1.05;opacity:.92}
+.ln{position:relative;height:1px;background:rgba(232,241,240,.28);margin-top:calc(var(--u)*8)}
+.ln i{position:absolute;left:0;top:-.4px;height:1.6px;display:block;background:var(--ink)}
+#tl .ln i{box-shadow:0 0 3px rgba(232,241,240,.4)}
+#hud-res{display:flex;gap:calc(var(--u)*8);margin-top:calc(var(--u)*14)}
+#hud-res span{color:var(--ink)}#hud-res span.now{opacity:.9;color:var(--ink)}#hud-res span.lost{opacity:.22}
+#hud-res .ic{width:calc(var(--u)*22);height:calc(var(--u)*22)}
+#en{left:50%;transform:translateX(-50%);top:calc(var(--u)*22);width:calc(var(--u)*320);text-align:center}
+#enName{font-size:calc(var(--u)*17);letter-spacing:.5em;opacity:.7;padding-left:.5em}
+#en .ln{margin-top:calc(var(--u)*9)}
+#en #enHp{background:#ff7a5a}
+#en .am i{background:var(--am)}
+#en .am{margin-top:calc(var(--u)*14)}
+#en .am u{position:absolute;left:calc(var(--u)*-16);top:calc(var(--u)*-4.5);width:calc(var(--u)*9);height:calc(var(--u)*9);border-radius:50%;background:var(--am);opacity:.95}
+#scope{border:1px solid rgba(232,241,240,.55);box-shadow:none}
+#scope:before,#scope:after{background:var(--ink);opacity:.35}
+#scope i{border:1px solid rgba(232,241,240,.5)}
+.mk:before,.mk:after{background:var(--ink);opacity:.75;width:1px;height:auto}
+.mk:before{width:1px}.mk:after{height:1px}
+.mk.sn{border:1px solid rgba(232,241,240,.7);opacity:.9}
+#rlMark{width:calc(var(--u)*76);height:calc(var(--u)*76);margin:calc(var(--u)*-38) 0 0 calc(var(--u)*-38);background:conic-gradient(var(--am) calc(var(--p)*1%),rgba(232,241,240,.12) 0);-webkit-mask:radial-gradient(circle,transparent 64%,#000 66%);mask:radial-gradient(circle,transparent 64%,#000 66%)}
+#heat{display:none}
+.btn{width:calc(var(--u)*104);height:calc(var(--u)*104);bottom:calc(var(--u)*40);border:1px solid rgba(232,241,240,.4);background:rgba(8,10,12,.18);color:var(--ink)}
+.btn .ic{width:calc(var(--u)*50);height:calc(var(--u)*50);opacity:.82}
+.btn em{display:none}
+.btn .cd{background:rgba(0,0,0,.5)}
+.btn.rdy{border-color:rgba(242,178,74,.85);color:var(--am);box-shadow:none}
+.wbtn.on,#bSN.on{border-color:rgba(242,178,74,.85);color:var(--am);box-shadow:none;background:rgba(8,10,12,.3)}
+.wbtn.on .ring,#bSN.on .ring{background:conic-gradient(var(--am) calc(var(--p)*1%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 66%,#000 68%);mask:radial-gradient(circle,transparent 66%,#000 68%)}
+#dirs{color:var(--ink);opacity:.5}
 </style></head>
 <body>
 <div id="stage">
   <div id="hud">
-    <div class="abs panel" id="tl"><div class="row"><span id="hud-robot"></span><div class="bar"><i id="hpBar" style="width:100%;background:#9fb07a"></i></div></div><div id="hud-res"></div></div>
-    <div class="abs panel" id="tr"><div id="hud-enemy"></div><div id="hud-core"></div></div>
+    <div class="abs" id="en"><div id="enName">GARM</div><div class="ln"><i id="enHp" style="width:100%"></i></div><div class="ln am"><i id="coreBar" style="width:100%"></i><u></u></div></div>
+    <div class="abs" id="tl"><div class="lab">FRAME</div><div class="num" id="frNum">8458</div><div class="ln"><i id="hpBar" style="width:100%"></i></div><div id="hud-res"></div></div>
+    <div id="hidden" style="display:none"><div id="hud-robot"></div><div id="hud-enemy"></div><div id="hud-core"></div></div>
     <div class="abs" id="scope"><i></i><b></b></div>
     <div class="abs" id="rlMark"></div>
     <div class="abs" id="aimMark"></div><div id="hm"></div>

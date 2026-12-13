@@ -928,7 +928,7 @@ const walkerSvg = `<svg viewBox="0 0 48 48" class="wsil"><polygon id="p_turret" 
 $('hud-robot').innerHTML = ic('robot', 'big');
 $('hud-res').innerHTML = [0, 1, 2].map(i => `<span id="ru${i}">${ic('robot')}</span>`).join('');
 $('hud-enemy').innerHTML = walkerSvg;
-$('hud-core').innerHTML = ic('core') + '<div class="bar"><i id="coreBar"></i></div>';
+
 $('bAR').innerHTML = ic('ar') + '<div class="ring" id="rAR"></div>'; $('bSN').innerHTML = ic('sn') + '<div class="ring" id="rSN"></div>';
 $('bAir').innerHTML = ic('air') + '<div class="cd" id="cdAir"></div><em>Q</em>'; $('bRail').innerHTML = ic('rail') + '<div class="cd" id="cdRail"></div><em>W</em>';
 $('dirL').innerHTML = ic('chevR'); $('dirR').innerHTML = ic('chevR');
@@ -949,7 +949,8 @@ function placeWorld(el, wx, wy, wz, scaleByDist = false, clampEdge = false) {
 }
 let wiOn = {};
 function hud() {
-  els.hp.style.width = S.hp + '%'; els.hp.style.background = S.hp > 50 ? '#9fb07a' : S.hp > 25 ? '#c9a35a' : '#c85a3a';
+  els.hp.style.width = S.hp + '%'; els.hp.style.background = S.hp > 50 ? '#e8f1f0' : S.hp > 25 ? '#f2b24a' : '#ff6a4a'; $('frNum').textContent = String(Math.round(S.hp * 84.58)).padStart(4, '0');
+  { let a = 0, b = 0; for (const k of ['leg0', 'leg1', 'leg2', 'leg3', 'turret']) { a += parts[k].hp; b += parts[k].max; } $('enHp').style.width = (a / b * 100) + '%'; }
   const cur = clamp(3 - S.units, 0, 2);
   for (let i = 0; i < 3; i++) { const e = $('ru' + i); e.className = i < cur ? 'lost' : i === cur ? 'now' : ''; }
   // 敵のシルエット：部位ごとのHPで色分け
@@ -958,11 +959,11 @@ function hud() {
   pEl.core.style.fill = E.exposed ? '#ffc860' : '#e8a030';
   els.core.style.width = (parts.core.hp / parts.core.max * 100) + '%';
   const sn = S.weapon === 'sn';
-  const snP = 100 - clamp(S.snT / WEAPON.sn.reload, 0, 1) * 100, arP = S.reloadT > 0 ? (1 - S.reloadT / WEAPON.ar.reload) * 100 : S.ammo / WEAPON.ar.mag * 100;
+  const snP = 100 - clamp(S.snT / WEAPON.sn.reload, 0, 1) * 100, arP = S.reloadT > 0 ? (1 - S.reloadT / WEAPON.ar.reload) * 100 : 100;
   els.heat.style.width = (sn ? snP : arP) + '%'; els.heat.style.background = sn ? '#8fd0ff' : S.reloadT > 0 ? '#6fb8ff' : S.ammo < 12 ? '#c85a3a' : '#c9a35a'; $('heat').classList.toggle('sn', sn);
   els.bAR.classList.toggle('on', !sn); els.bSN.classList.toggle('on', sn);
   els.rSN.style.setProperty('--p', snP); els.rAR.style.setProperty('--p', arP);
-  const rl = S.aim.on && (sn ? S.snT > 0 : S.reloadT > 0);
+  const rl = S.aim.on;
   els.rl.style.display = rl ? 'block' : 'none'; if (rl) { els.rl.style.left = S.aim.x + 'px'; els.rl.style.top = S.aim.y + 'px'; els.rl.style.setProperty('--p', sn ? snP : arP); }
   els.scope.style.setProperty('--f', S.scopeFlash);
   if (sn && S.aim.on) { const sz = 250 * W / 720; els.scope.style.left = clamp(S.aim.x - sz / 2, 0, W - sz) + 'px'; els.scope.style.top = clamp(S.aim.y - sz / 2, 0, H - sz) + 'px'; els.scope.style.transform = 'none'; els.scope.style.width = els.scope.style.height = sz + 'px'; }
