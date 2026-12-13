@@ -455,8 +455,10 @@ function reset() {
 }
 
 // ---- ローリング ----
+const LOCK_ROLL_AIM = !/[?&]freeroll/.test(location.search);
 function roll(dir) {
   if (S.phase !== 'play' || !S.alive || S.rollT >= 0 || S.rollCd > 0 || S.respawn > 0) return false;
+  if (LOCK_ROLL_AIM && S.aim.on) { S.lockFlash = 0.25; sfx('empty'); return false; }   // 照準中は回避できない（撃ち続けるか、離して避けるか）
   S.dir = dir; S.rollDir = dir; S.rollT = 0; S.stats.rolls++; return true;
 }
 
@@ -867,7 +869,7 @@ function step(dt) {
     if (S.endT > 3.2) finish('win');
   }
   if (S.phase === 'lose_anim') { S.endT += dt; if (S.endT > 1.6) finish('lose'); }
-  S.kick = Math.max(0, S.kick - dt * 5); S.scopeFlash = Math.max(0, S.scopeFlash - dt * 6); S.shake = Math.max(0, S.shake - dt * (0.7 + S.shake * 1.6)); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
+  S.lockFlash = Math.max(0, (S.lockFlash || 0) - dt); S.kick = Math.max(0, S.kick - dt * 5); S.scopeFlash = Math.max(0, S.scopeFlash - dt * 6); S.shake = Math.max(0, S.shake - dt * (0.7 + S.shake * 1.6)); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
   // --- 動力部ハッチ ---
   for (const h of hatches) { const sx = h.userData.sx; h.position.x = sx * lerp(SHUTTER_X0, SHUTTER_X0 + 4, E.open); if (h.userData.y !== undefined) h.position.y = h.userData.y + E.open * 15; h.rotation.z = -sx * E.open * 0.32; }
   coreMesh.material.emissiveIntensity = lerp(2, 16, E.open) * (E.dead ? 2 : 1); coreLight.intensity = E.dead ? 14000 : lerp(300, 9000, E.open);
@@ -964,6 +966,7 @@ function hud() {
   els.bAR.classList.toggle('on', !sn); els.bSN.classList.toggle('on', sn);
   els.rSN.style.setProperty('--p', snP); els.rAR.style.setProperty('--p', arP);
   const rl = S.aim.on;
+  els.rl.style.filter = S.lockFlash > 0 ? 'hue-rotate(-45deg) saturate(2) brightness(1.7)' : ''; els.mark.style.opacity = S.lockFlash > 0 ? 0.35 : 1;
   els.rl.style.display = rl ? 'block' : 'none'; if (rl) { els.rl.style.left = S.aim.x + 'px'; els.rl.style.top = S.aim.y + 'px'; els.rl.style.setProperty('--p', sn ? snP : arP); }
   els.scope.style.setProperty('--f', S.scopeFlash);
   if (sn && S.aim.on) { const sz = 250 * W / 720; els.scope.style.left = clamp(S.aim.x - sz / 2, 0, W - sz) + 'px'; els.scope.style.top = clamp(S.aim.y - sz / 2, 0, H - sz) + 'px'; els.scope.style.transform = 'none'; els.scope.style.width = els.scope.style.height = sz + 'px'; }
