@@ -24,13 +24,13 @@ function layout() {
 }
 
 // ================= レンダラ =================
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: !/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent), powerPreference: 'high-performance' });
 renderer.info.autoReset = false;
 const MOBILE = /iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE ? 1.25 : 1.5));
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); });
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.enabled = !MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
 stage.insertBefore(renderer.domElement, stage.firstChild);
 const scene = new THREE.Scene();
@@ -104,7 +104,7 @@ const gh = (x, z) => { const k = clamp((Math.hypot(x, z) - 170) / 120, 0, 1); re
 }
 
 // ================= 巨大兵器 =================
-const walker = new THREE.Group(); scene.add(walker);
+const walker = new THREE.Group(); scene.add(walker); walker.scale.setScalar(1.3);
 const hitMeshes = [];
 let GLB = null;
 if (!Q.has('oldwalker')) {
@@ -191,7 +191,7 @@ function buildGarmGLB() {
   // ---- 動力部：球体＋開閉するシャッター板 ----
   const CS = 15.4, coreY = -TH / 2 - 0.5 * CS + 0.6;
   coreMesh = SKIN(GLB.core.geometry, mats.core); coreMesh.scale.setScalar(CS); coreMesh.position.y = coreY; hull.add(coreMesh);
-  PROXY(new THREE.SphereGeometry(6.4, 20, 14), 'core', hull, 0, coreY - 1.1, 0);
+  PROXY(new THREE.SphereGeometry(9.5, 20, 14), 'core', hull, 0, coreY - 1.1, 0);
   coreLight = new THREE.PointLight(0xff7a2a, 0, 90, 2); coreLight.position.set(0, coreY - 1.1, 0); hull.add(coreLight);
   const plateM = gm('plate', { metal: 0.8 }); plateM.color.set(0x9a9a9a);
   for (const sgn of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(5, 16, 11), plateM); h.castShadow = true; h.receiveShadow = true; h.userData.sx = sgn; h.userData.y = coreY - 1.1; h.position.set(sgn * 8.6, coreY - 1.1, 0); hull.add(h); hatches.push(h); }
@@ -522,6 +522,7 @@ function aimRay(px, py) { ndc.set(px / W * 2 - 1, -(py / H) * 2 + 1); cam.update
 function raycastPart(px, py, jitter = 0) {
   aimRay(px, py);
   if (jitter) { const d = ray.ray.direction; d.x += (Math.random() - 0.5) * jitter; d.y += (Math.random() - 0.5) * jitter; d.z += (Math.random() - 0.5) * jitter; d.normalize(); }
+  if (E.exposed && !E.dead && parts.core && !parts.core.broken) { const ch = ray.intersectObjects(hitMeshes.filter(o => o.userData.part === 'core'), false); if (ch.length) return ch[0]; }
   const hits = ray.intersectObjects(hitMeshes, false);
   return hits.length ? hits[0] : null;
 }
@@ -882,7 +883,7 @@ function step(dt) {
   shT += dt; const tr = clamp(S.shake / 1.5, 0, 1), am = tr * tr;           // トラウマ方式：大きい衝撃ほど強く、すぐ収まる
   const n = (f, p) => Math.sin(shT * f + p) + 0.55 * Math.sin(shT * f * 2.3 + p * 1.7);
   cam.position.set(E.pos.x + sx * CD + n(31, 0.3) * am * 1.5, 5.8 + n(43, 1.1) * am * 1.1 - am * 0.6, E.pos.z + cz * CD);
-  cam.lookAt(E.pos.x, 25, E.pos.z);
+  cam.lookAt(E.pos.x, 30, E.pos.z);
   cam.rotateZ(n(27, 2.1) * am * 0.05); cam.rotateX(n(37, 0.7) * am * 0.025); cam.rotateY(n(33, 1.9) * am * 0.025);
   const fov = 54 + am * 2.2; if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   skyMesh.rotation.y = S.thetaC; scene.environmentRotation.y = S.thetaC;
@@ -963,6 +964,7 @@ function hud() {
   const rl = S.aim.on && (sn ? S.snT > 0 : S.reloadT > 0);
   els.rl.style.display = rl ? 'block' : 'none'; if (rl) { els.rl.style.left = S.aim.x + 'px'; els.rl.style.top = S.aim.y + 'px'; els.rl.style.setProperty('--p', sn ? snP : arP); }
   els.scope.style.setProperty('--f', S.scopeFlash);
+  if (sn && S.aim.on) { const sz = 250 * W / 720; els.scope.style.left = clamp(S.aim.x - sz / 2, 0, W - sz) + 'px'; els.scope.style.top = clamp(S.aim.y - sz / 2, 0, H - sz) + 'px'; els.scope.style.transform = 'none'; els.scope.style.width = els.scope.style.height = sz + 'px'; }
   els.scope.style.display = (S.aim.on && sn) ? 'block' : 'none';
   els.mark.style.display = S.aim.on ? 'block' : 'none'; els.mark.className = 'abs ' + (sn ? 'mk sn' : 'mk');
   if (S.aim.on) { els.mark.style.left = S.aim.x + 'px'; els.mark.style.top = S.aim.y + 'px'; }
@@ -993,7 +995,7 @@ function hud() {
 // ================= スコープ描画（本編の後処理なし・低コスト） =================
 function renderScope() {
   if (!(S.aim.on && S.weapon === 'sn')) return;
-  const u = W / 720, size = Math.floor(250 * u), left = Math.floor((W - size) / 2), top = Math.floor(56 * u);
+  const u = W / 720, size = Math.floor(250 * u), left = Math.floor(clamp(S.aim.x - size / 2, 0, W - size)), top = Math.floor(clamp(S.aim.y - size / 2, 0, H - size));
   aimRay(S.aim.x, S.aim.y);
   const kd = ray.ray.direction.clone(); kd.y += S.kick * 0.006; scopeCam.position.copy(cam.position); scopeCam.lookAt(cam.position.clone().add(kd)); scopeCam.fov = 4.5; scopeCam.updateProjectionMatrix();
   renderer.setScissorTest(true); renderer.setViewport(left, H - top - size, size, size); renderer.setScissor(left, H - top - size, size, size);
@@ -1005,7 +1007,7 @@ function renderScope() {
 function initComposer() {
   composer = new EffectComposer(renderer); composer.setPixelRatio(renderer.getPixelRatio());
   composer.addPass(new RenderPass(scene, cam));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.5, 0.8, 0.85));
+  if (!MOBILE) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.5, 0.8, 0.85));
   composer.addPass(new ShaderPass({
     uniforms: { tDiffuse: { value: null } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
