@@ -879,7 +879,7 @@ function step(dt) {
   smokeUpdate(dt); shocksUpdate(dt); smokersUpdate(dt);
   if (boomT > 0) { boomT -= dt; boomLight.intensity = Math.max(0, boomLight.intensity - dt * 3000); }
   // --- カメラ（自機の真後ろ。太陽が常に敵の背後になるよう空ごと回す） ---
-  S.thetaC += angDiff(S.theta, S.thetaC) * clamp(dt * 1.2, 0, 1);   // 追従に遅れを持たせ、自機が画面上を左右に動いて見えるようにする
+  { const df = angDiff(S.theta, S.thetaC), ad = Math.abs(df), LAG = 0.05; S.thetaC += df * clamp(dt * (1.2 + ad * 40), 0, 1); const d2 = angDiff(S.theta, S.thetaC); if (Math.abs(d2) > LAG) S.thetaC = S.theta - Math.sign(d2) * LAG; }   // 遅れは持たせるが、画面外に出ない範囲(約±0.05rad)で必ず追いつく   // 追従に遅れを持たせ、自機が画面上を左右に動いて見えるようにする
   const sx = Math.sin(S.thetaC), cz = Math.cos(S.thetaC), CD = R + 24;
   shT += dt; const tr = clamp(S.shake / 1.5, 0, 1), am = tr * tr;           // トラウマ方式：大きい衝撃ほど強く、すぐ収まる
   const n = (f, p) => Math.sin(shT * f + p) + 0.55 * Math.sin(shT * f * 2.3 + p * 1.7);
