@@ -108,7 +108,8 @@ if (!Q.has('oldwalker')) {
   const note = document.createElement('div'); note.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e8b94f;font:600 15px sans-serif;letter-spacing:.3em;z-index:50;background:#000c'; note.textContent = 'LOADING'; stage.appendChild(note);
   try {
     const L = new GLTFLoader(), names = ['torso', 'turret', 'core', 'upper-leg', 'lower-leg'];
-    const res = await Promise.all(names.map(n => L.loadAsync(`models/garm-${n}.glb`)));
+    const b64buf = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+    const res = await Promise.all(names.map(async n => L.parseAsync(b64buf((await import(`./models/garm-${n}.js`)).default), '')));
     GLB = {}; names.forEach((n, i) => { let m = null; res[i].scene.traverse(o => { if (o.isMesh && !m) m = o; }); m.updateWorldMatrix(true, false); const g = m.geometry.clone().applyMatrix4(m.matrixWorld); GLB[n] = { geometry: g, material: m.material }; });
   } catch (e) { console.warn('GLB load failed; using fallback walker', e); GLB = null; }
   note.remove();
