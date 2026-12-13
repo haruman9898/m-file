@@ -117,7 +117,7 @@ if (!Q.has('oldwalker')) {
   } catch (e) { console.warn('GLB load failed; using fallback walker', e); GLB = null; }
   note.remove();
 }
-const legs = [], legKnee = [], legFoot = [], hatches = [];
+const legThigh = [], legShinG = [], legs = [], legKnee = [], legFoot = [], hatches = [];
 const hull = new THREE.Group(), turretG = new THREE.Group(), gfrm = new THREE.Group(); walker.add(gfrm);
 let coreMesh, coreLight, turretEye, HULL_Y = 58, SHUTTER_X0 = 4, SHUTTER_X1 = 14;
 const KNEE_L = new THREE.Vector3(9, 33, 0), FOOT_L = new THREE.Vector3(2.4, 0, 0);
@@ -168,7 +168,7 @@ function buildGarmGLB() {
     const hipG = new THREE.Group(); hipG.position.y = HIP_H; hipG.rotation.x = (front ? 1 : -1) * Math.sign(dx) * 0.1; leg.add(hipG);
     const thighP = new THREE.Group(); thighP.rotation.z = PHI1; hipG.add(thighP);
     const up = SKIN(GLB['upper-leg'].geometry, mats.up); up.scale.setScalar(SU); up.rotation.y = Math.PI / 2; up.position.y = -0.34 * SU; thighP.add(up);
-    const kneeG = new THREE.Group(); kneeG.position.y = -THIGH; kneeG.rotation.z = -(PHI1 + PHI2); thighP.add(kneeG);
+    const kneeG = new THREE.Group(); kneeG.position.y = -THIGH; kneeG.rotation.z = -(PHI1 + PHI2); thighP.add(kneeG); legThigh.push(thighP); legShinG.push(kneeG);
     const lo = SKIN(GLB['lower-leg'].geometry, mats.low); lo.scale.setScalar(SL); lo.rotation.y = Math.PI / 2; lo.position.y = -0.34 * SL; kneeG.add(lo);
     const foot = new THREE.Object3D(); foot.position.y = -SHIN; kneeG.add(foot); legKnee.push(kneeG); legFoot.push(foot);
     PROXY(new THREE.BoxGeometry(13.6, THIGH + 5, 9.2), 'leg' + i, thighP, 0, -THIGH / 2, 0);
@@ -619,7 +619,8 @@ function walkerUpdate(dt, force) {
   const prevStep = E.step; E.step += dt * 2.2 * slow * brk;
   for (let i = 0; i < 4; i++) {
     const ph = E.step + (i === 0 || i === 3 ? 0 : Math.PI), s = Math.sin(ph), lift = parts['leg' + i].broken ? -0.8 : Math.max(0, s) * 3.4;
-    const was = E.lift[i]; E.lift[i] = lift; legs[i].position.y = lift;
+    const was = E.lift[i]; E.lift[i] = lift; legs[i].position.y = lift * (legThigh.length ? 0.45 : 1);
+    if (legThigh.length) { const br = parts['leg' + i].broken, sl = br ? 0 : s; const lf = Math.max(0, sl), pl = Math.min(0, sl); legThigh[i].rotation.z = 0.38 + (br ? 0.3 : lf * 0.2 + pl * 0.05); legShinG[i].rotation.z = -(0.58) - (br ? 0.55 : lf * 0.42 - pl * 0.06); }
     if (!force && !parts['leg' + i].broken && was > 0.5 && lift <= 0.5) { // 着地
       const foot = legFoot[i].getWorldPosition(new THREE.Vector3()); foot.y = 0.5; dust(foot, 14, 1.6); dust(foot.clone().add(new THREE.Vector3(3, 1, 2)), 9, 1.3); S.shake = Math.max(S.shake, 0.4);
     }
@@ -1049,7 +1050,7 @@ if (DEBUG) {
   const wp = new THREE.Vector3();
   const toScreen = v => { cam.updateMatrixWorld(); const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   window.G = {
-    S, get E() { return E; }, breakPart, explosion, shockwave, legs, KNEE_L, smokers, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
+    S, get E() { return E; }, breakPart, footY: i => legFoot[i].getWorldPosition(new THREE.Vector3()).y, footXZ: i => { const v = legFoot[i].getWorldPosition(new THREE.Vector3()); return [v.x, v.z]; }, explosion, shockwave, legs, KNEE_L, smokers, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
     setAim: (x, y, on = true) => setAim(x, y, on), toScreen, orbitPos, angDiff,
     robotScreen() { return toScreen(RP.clone().add(new THREE.Vector3(0, 1.5, 0))); },
     partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legKnee[i].getWorldPosition(wp); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
