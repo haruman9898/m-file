@@ -106,14 +106,14 @@ const gh = (x, z) => { const k = clamp((Math.hypot(x, z) - 170) / 120, 0, 1); re
 // ================= 巨大兵器 =================
 const walker = new THREE.Group(); scene.add(walker); walker.scale.setScalar(1.3);
 const hitMeshes = [];
-let GLB = null; const NEWM = Q.has('newmodel');
+let GLB = null;
 if (!Q.has('oldwalker')) {
   const note = document.createElement('div'); note.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e8b94f;font:600 15px sans-serif;letter-spacing:.3em;z-index:50;background:#000c'; note.textContent = 'LOADING'; stage.appendChild(note);
   try {
-    const L = new GLTFLoader(), names = NEWM ? ['hull', 'turret', 'core', 'upper-leg', 'lower-leg'] : ['torso', 'turret', 'core', 'upper-leg', 'lower-leg'];
+    const L = new GLTFLoader(), names = ['torso', 'turret', 'core', 'upper-leg', 'lower-leg'];
     const b64buf = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
     const res = await Promise.all(names.map(async n => L.parseAsync(b64buf((await import(`./models/garm-${n}.js`)).default), '')));
-    GLB = {}; names.forEach((n, i) => { if (n === 'hull') { GLB.hullScene = res[i].scene; return; } let m = null; res[i].scene.traverse(o => { if (o.isMesh && !m) m = o; }); m.updateWorldMatrix(true, false); const g = m.geometry.clone().applyMatrix4(m.matrixWorld); GLB[n] = { geometry: g, material: m.material }; });
+    GLB = {}; names.forEach((n, i) => { let m = null; res[i].scene.traverse(o => { if (o.isMesh && !m) m = o; }); m.updateWorldMatrix(true, false); const g = m.geometry.clone().applyMatrix4(m.matrixWorld); GLB[n] = { geometry: g, material: m.material }; });
   } catch (e) { console.warn('GLB load failed; using fallback walker', e); GLB = null; }
   note.remove();
 }
@@ -197,53 +197,7 @@ function buildGarmGLB() {
   for (const sgn of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(5, 16, 11), plateM); h.castShadow = true; h.receiveShadow = true; h.userData.sx = sgn; h.userData.y = coreY - 1.1; h.position.set(sgn * 8.6, coreY - 1.1, 0); hull.add(h); hatches.push(h); }
   SHUTTER_X0 = 8.6; SHUTTER_X1 = 16.5;
 }
-// ---- Muse仮組みGLB（handoff-20261213）を使う版：?newmodel ----
-function buildGarmAsm() {
-  const S = 7.4, H0 = 8.0, Q4 = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3();
-  const SKIN = (g, o) => { const m = new THREE.Mesh(g, o); m.castShadow = true; m.receiveShadow = true; m.userData.mat0 = m.material; return m; };
-  const tune = (mat, e = 0, met = 0.55, rou = 0.72) => { const m = mat.clone(); m.metalness = met; m.roughness = rou; m.envMapIntensity = 1.1; if (m.emissiveMap) { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = e; } return m; };
-  const PROXYB = (geo, part, parent, c) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.copy(c); m.visible = false; parent.add(m); m.userData.part = part; m.userData.mat0 = m.material; hitMeshes.push(m); return m; };
-  const boxOf = (geo, sc) => { geo.computeBoundingBox(); const b = geo.boundingBox, sz = b.getSize(new THREE.Vector3()).multiply(sc), c = b.getCenter(new THREE.Vector3()).multiply(sc); return [new THREE.BoxGeometry(sz.x, sz.y, sz.z), c]; };
-  const D = gfrm; D.rotation.y = Math.PI;
-  HULL_Y = H0 * S; hull.position.y = HULL_Y; D.add(hull);
-  // 胴体：マテリアルごとに結合（133メッシュ → 十数描画）
-  const byMat = new Map(); GLB.hullScene.updateMatrixWorld(true);
-  GLB.hullScene.traverse(o => { if (!o.isMesh) return; let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k); g.applyMatrix4(new THREE.Matrix4().makeTranslation(0, -H0 * S, 0).multiply(new THREE.Matrix4().makeScale(S, S, S)).multiply(o.matrixWorld)); const arr = byMat.get(o.material) || []; arr.push(g); byMat.set(o.material, arr); });
-  const hullBox = new THREE.Box3();
-  for (const [mat, arr] of byMat) { const g = mergeGeometries(arr, false); if (!g) continue; const m = SKIN(g, tune(mat, 0, 0.45, 0.7)); hull.add(m); g.computeBoundingBox(); hullBox.union(g.boundingBox); }
-  { const sz = hullBox.getSize(new THREE.Vector3()), c = hullBox.getCenter(new THREE.Vector3()); PROXYB(new THREE.BoxGeometry(sz.x * 0.8, sz.y * 0.7, sz.z * 0.85), 'hull', hull, c); }
-  const mT = tune(GLB.turret.material, 3), mC = tune(GLB.core.material, 2), mU = tune(GLB['upper-leg'].material, 1.5), mL = tune(GLB['lower-leg'].material, 1.5);
-  // 砲塔・主砲
-  turretG.position.set(0, (9.95 - H0) * S, -0.1 * S); hull.add(turretG);
-  const tur = SKIN(GLB.turret.geometry, mT); tur.scale.set(2.9 * S, 1.81 * S, 3 * S); turretG.add(tur);
-  { const [bg, c] = boxOf(GLB.turret.geometry.clone(), new THREE.Vector3(2.9 * S, 1.81 * S, 3 * S)); PROXYB(bg, 'turret', turretG, c); }
-  const barrelG = new THREE.Group(); barrelG.position.set(0, 1.0, 10.4); turretG.add(barrelG); turretG.userData.barrel = barrelG;
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 25, 18).rotateX(Math.PI / 2), pistonMat); bar.position.z = 13.5; bar.castShadow = true; barrelG.add(bar);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 7, 20).rotateX(Math.PI / 2), darkMetal); col.position.z = 3.5; col.castShadow = true; barrelG.add(col);
-  const brake = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3.6), darkMetal); brake.position.z = 26; brake.castShadow = true; barrelG.add(brake);
-  PROXYB(new THREE.CylinderGeometry(2, 2, 27, 8).rotateX(Math.PI / 2), 'turret', barrelG, new THREE.Vector3(0, 0, 13.5));
-  turretEye = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), redGlow.clone()); turretEye.position.set(5.5, 8, -3); turretG.add(turretEye);
-  // 動力部
-  const coreY = (7.55 - H0) * S;
-  coreMesh = SKIN(GLB.core.geometry, mC); coreMesh.scale.setScalar(2.05 * S); coreMesh.position.y = coreY; hull.add(coreMesh);
-  PROXYB(new THREE.SphereGeometry(9.5, 20, 14), 'core', hull, new THREE.Vector3(0, coreY - 1.1, 0));
-  coreLight = new THREE.PointLight(0xff7a2a, 0, 90, 2); coreLight.position.set(0, coreY - 1.1, 0); hull.add(coreLight);
-  const plateM = gm('plate', { metal: 0.8 }); plateM.color.set(0x9a9a9a);
-  for (const sgn of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(5, 16, 11), plateM); h.castShadow = true; h.receiveShadow = true; h.userData.sx = sgn; h.userData.y = coreY - 1.1; h.position.set(sgn * 9.5, coreY - 1.1, 0); hull.add(h); hatches.push(h); }
-  SHUTTER_X0 = 9.5;
-  // 脚（仮組みGLBの配置どおり。leg0=前右 / leg1=前左 / leg2=後右 / leg3=後左）
-  const T = { FR: [1.62, 1.48, 1.92, 1.76], FL: [-1.62, 1.48, -1.92, 1.76], BR: [1.38, -1.28, 1.62, -1.5], BL: [-1.38, -1.28, -1.62, -1.5] };
-  const RQ = { up: { FR: [-0.0695, -0.0061, 0.0869, 0.9938], FL: [-0.0695, 0.0061, -0.0869, 0.9938], BR: [0.0695, 0.0061, 0.0869, 0.9938], BL: [0.0695, -0.0061, -0.0869, 0.9938] }, lo: { FR: [0.02615, -0.00114, -0.0436, 0.9987], FL: [0.02615, 0.00114, 0.0436, 0.9987], BR: [-0.02615, 0.00114, -0.0436, 0.9987], BL: [-0.02615, -0.00114, 0.0436, 0.9987] } };
-  ['FR', 'FL', 'BR', 'BL'].forEach((k, i) => {
-    const [ux, uz, lx, lz] = T[k]; const leg = new THREE.Group(); leg.position.set(ux * S, 0, uz * S); D.add(leg); legs.push(leg);
-    const mk = (geo, mat, sc, p, q, part) => { const m = SKIN(geo, mat); m.scale.copy(sc).multiplyScalar(S); m.position.copy(p).multiplyScalar(S).sub(leg.position); m.quaternion.set(...q); leg.add(m); const [bg, c] = boxOf(geo.clone(), m.scale.clone()); c.applyQuaternion(m.quaternion).add(m.position); const px = PROXYB(bg, part, leg, c); px.quaternion.copy(m.quaternion); };
-    mk(GLB['upper-leg'].geometry, mU, new THREE.Vector3(3.4, 3.9, 3.8), new THREE.Vector3(ux, 6.35, uz), RQ.up[k], 'leg' + i);
-    mk(GLB['lower-leg'].geometry, mL, new THREE.Vector3(3.2, 4.5, 3.6), new THREE.Vector3(lx, 2.25, lz), RQ.lo[k], 'leg' + i);
-    const kn = new THREE.Object3D(); kn.position.set(0, 4.5 * S, 0); leg.add(kn); legKnee.push(kn);
-    const ft = new THREE.Object3D(); ft.position.set((lx - ux) * S, 0.3, (lz - uz) * S); leg.add(ft); legFoot.push(ft);
-  });
-}
-if (GLB && NEWM) buildGarmAsm(); else if (GLB) buildGarmGLB(); else {
+if (GLB) buildGarmGLB(); else {
 const LS = 0.0857, LP = (px, py) => new THREE.Vector3((px - 65) * LS, 52 - (py - 55) * LS, 0);
 const L_HIP = LP(65, 55), L_KNEE = LP(170, 275), L_ANK = LP(95, 540);
 KNEE_L.copy(L_KNEE); FOOT_L.set((119 - 65) * LS, 0, 0);
