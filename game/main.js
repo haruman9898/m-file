@@ -619,8 +619,7 @@ function walkerUpdate(dt, force) {
   const prevStep = E.step; E.step += dt * 2.2 * slow * brk;
   for (let i = 0; i < 4; i++) {
     const ph = E.step + (i === 0 || i === 3 ? 0 : Math.PI), s = Math.sin(ph), lift = parts['leg' + i].broken ? -0.8 : Math.max(0, s) * 3.4;
-    const was = E.lift[i]; E.lift[i] = lift; legs[i].position.y = lift * (legThigh.length ? 0.45 : 1);
-    if (legThigh.length) { const br = parts['leg' + i].broken, sl = br ? 0 : s; const lf = Math.max(0, sl), pl = Math.min(0, sl); legThigh[i].rotation.z = 0.38 + (br ? 0.3 : lf * 0.2 + pl * 0.05); legShinG[i].rotation.z = -(0.58) - (br ? 0.55 : lf * 0.42 - pl * 0.06); }
+    const was = E.lift[i]; E.lift[i] = lift; legs[i].position.y = lift;
     if (!force && !parts['leg' + i].broken && was > 0.5 && lift <= 0.5) { // 着地
       const foot = legFoot[i].getWorldPosition(new THREE.Vector3()); foot.y = 0.5; dust(foot, 14, 1.6); dust(foot.clone().add(new THREE.Vector3(3, 1, 2)), 9, 1.3); S.shake = Math.max(S.shake, 0.4);
     }
