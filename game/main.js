@@ -4,6 +4,7 @@ import { RenderPass } from './addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from './addons/postprocessing/ShaderPass.js';
 import { OutputPass } from './addons/postprocessing/OutputPass.js';
+import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
 
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.has('debug'), NORENDER = Q.has('norender');
@@ -102,6 +103,20 @@ const gh = (x, z) => { const k = clamp((Math.hypot(x, z) - 170) / 120, 0, 1); re
 // ================= 巨大兵器 =================
 const walker = new THREE.Group(); scene.add(walker);
 const hitMeshes = [];
+let GLB = null;
+if (!Q.has('oldwalker')) {
+  const note = document.createElement('div'); note.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e8b94f;font:600 15px sans-serif;letter-spacing:.3em;z-index:50;background:#000c'; note.textContent = 'LOADING'; stage.appendChild(note);
+  try {
+    const L = new GLTFLoader(), names = ['torso', 'turret', 'core', 'upper-leg', 'lower-leg'];
+    const res = await Promise.all(names.map(n => L.loadAsync(`models/garm-${n}.glb`)));
+    GLB = {}; names.forEach((n, i) => { let m = null; res[i].scene.traverse(o => { if (o.isMesh && !m) m = o; }); m.updateWorldMatrix(true, false); const g = m.geometry.clone().applyMatrix4(m.matrixWorld); GLB[n] = { geometry: g, material: m.material }; });
+  } catch (e) { console.warn('GLB load failed; using fallback walker', e); GLB = null; }
+  note.remove();
+}
+const legs = [], legKnee = [], legFoot = [], hatches = [];
+const hull = new THREE.Group(), turretG = new THREE.Group(), gfrm = new THREE.Group(); walker.add(gfrm);
+let coreMesh, coreLight, turretEye, HULL_Y = 58, SHUTTER_X0 = 4, SHUTTER_X1 = 14;
+const KNEE_L = new THREE.Vector3(9, 33, 0), FOOT_L = new THREE.Vector3(2.4, 0, 0);
 const parts = {};
 function cyl(r1, r2, len, mat, seg = 16) { const g = new THREE.CylinderGeometry(r1, r2, len, seg); g.translate(0, len / 2, 0); return new THREE.Mesh(g, mat); }
 function bevelBox(w, h, d, b, mat) { const s = new THREE.Shape(); const x = w / 2, y = h / 2; s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d - b * 2, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2 }); g.translate(0, 0, -(d - b * 2) / 2); return new THREE.Mesh(g, mat); }
@@ -128,15 +143,65 @@ function projGeo(geo, keyFn, uvFn, nKeys, multi = true) {
   return o;
 }
 const HX = 48, HZ = 31, HY0 = -6, HT = 16;
-const legs = [];
+// ---- Muse製の3Dモデル（TRELLIS）でガルムを組み立てる ----
+function buildGarmGLB() {
+  const SKIN = (g, o) => { const m = new THREE.Mesh(g, o); m.castShadow = true; m.receiveShadow = true; m.userData.mat0 = m.material; return m; };
+  const tune = (mat, e = 0) => { const m = mat.clone(); m.metalness = 0.55; m.roughness = 0.72; m.envMapIntensity = 1.1; if (m.emissiveMap) { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = e; } return m; };
+  const PROXY = (geo, part, parent, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.visible = false; parent.add(m); m.userData.part = part; m.userData.mat0 = m.material; hitMeshes.push(m); return m; };
+  const mats = { torso: tune(GLB.torso.material, 2), turret: tune(GLB.turret.material, 3), core: tune(GLB.core.material, 2), up: tune(GLB['upper-leg'].material, 1.5), low: tune(GLB['lower-leg'].material, 1.5) };
+  // 設計空間は「前が +z」。ゲームでは前が -z なので、半回転させて載せる
+  const D = gfrm; D.rotation.y = Math.PI;
+  // ---- 寸法（4面図v14のシルエット比から） ----
+  const SU = 35, SL = 38, THIGH = 0.68 * SU, SHIN = 0.84 * SL, PHI1 = 0.38, PHI2 = 0.2;
+  const HIP_H = THIGH * Math.cos(PHI1) + SHIN * Math.cos(PHI2);
+  const HX = 11.5, HZ = 14, TW = 30, TH = 13, TL = 46;
+  HULL_Y = HIP_H + 3 + TH / 2;
+  // ---- 脚 ----
+  const legDefs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];          // ゲーム座標の(x,z)。設計空間では符号が反転する
+  legDefs.forEach(([gx, gz], i) => {
+    const dx = -gx, dz = -gz, front = dz > 0;
+    const leg = new THREE.Group(); leg.position.set(dx * HX, 0, dz * HZ); leg.rotation.y = front ? -Math.PI / 2 : Math.PI / 2; D.add(leg); legs.push(leg);
+    const hipG = new THREE.Group(); hipG.position.y = HIP_H; hipG.rotation.x = (front ? 1 : -1) * Math.sign(dx) * 0.1; leg.add(hipG);
+    const thighP = new THREE.Group(); thighP.rotation.z = PHI1; hipG.add(thighP);
+    const up = SKIN(GLB['upper-leg'].geometry, mats.up); up.scale.setScalar(SU); up.rotation.y = Math.PI / 2; up.position.y = -0.34 * SU; thighP.add(up);
+    const kneeG = new THREE.Group(); kneeG.position.y = -THIGH; kneeG.rotation.z = -(PHI1 + PHI2); thighP.add(kneeG);
+    const lo = SKIN(GLB['lower-leg'].geometry, mats.low); lo.scale.setScalar(SL); lo.rotation.y = Math.PI / 2; lo.position.y = -0.34 * SL; kneeG.add(lo);
+    const foot = new THREE.Object3D(); foot.position.y = -SHIN; kneeG.add(foot); legKnee.push(kneeG); legFoot.push(foot);
+    PROXY(new THREE.BoxGeometry(13.6, THIGH + 5, 9.2), 'leg' + i, thighP, 0, -THIGH / 2, 0);
+    PROXY(new THREE.BoxGeometry(11.4, SHIN + 3, 10.6), 'leg' + i, kneeG, 0, -SHIN / 2 + 1, 0);
+  });
+  // ---- 胴体 ----
+  hull.position.y = HULL_Y; D.add(hull);
+  const tor = SKIN(GLB.torso.geometry, mats.torso); tor.scale.set(TW / 0.478, TH / 0.288, TL); hull.add(tor);
+  PROXY(new THREE.BoxGeometry(TW, TH + 1, TL), 'hull', hull, 0, 0, 0);
+  // ---- 砲塔・主砲 ----
+  const TS = 18; turretG.position.set(0, TH / 2 + 0.43 * TS - 0.4, 0); hull.add(turretG);
+  const tur = SKIN(GLB.turret.geometry, mats.turret); tur.scale.setScalar(TS); turretG.add(tur);
+  const barrelG = new THREE.Group(); barrelG.position.set(0, 1.3, 8.6); turretG.add(barrelG);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 22, 18).rotateX(Math.PI / 2), pistonMat); bar.position.z = 12; bar.castShadow = true; barrelG.add(bar);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 6, 20).rotateX(Math.PI / 2), darkMetal); col.position.z = 3; col.castShadow = true; barrelG.add(col);
+  const brake = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 3.2), darkMetal); brake.position.z = 23; brake.castShadow = true; barrelG.add(brake);
+  PROXY(new THREE.BoxGeometry(17, 13, 17), 'turret', turretG, 0, 0, 0);
+  PROXY(new THREE.CylinderGeometry(1.8, 1.8, 24, 8).rotateX(Math.PI / 2), 'turret', barrelG, 0, 0, 12);
+  turretEye = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 8), redGlow.clone()); turretEye.position.set(4.5, 7.3, -3); turretG.add(turretEye);
+  // ---- 動力部：球体＋開閉するシャッター板 ----
+  const CS = 15.4, coreY = -TH / 2 - 0.5 * CS + 0.6;
+  coreMesh = SKIN(GLB.core.geometry, mats.core); coreMesh.scale.setScalar(CS); coreMesh.position.y = coreY; hull.add(coreMesh);
+  PROXY(new THREE.SphereGeometry(6.4, 20, 14), 'core', hull, 0, coreY - 1.1, 0);
+  coreLight = new THREE.PointLight(0xff7a2a, 0, 90, 2); coreLight.position.set(0, coreY - 1.1, 0); hull.add(coreLight);
+  const plateM = gm('plate', { metal: 0.8 }); plateM.color.set(0x9a9a9a);
+  for (const sgn of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(5, 16, 11), plateM); h.castShadow = true; h.receiveShadow = true; h.userData.sx = sgn; h.userData.y = coreY - 1.1; h.position.set(sgn * 8.6, coreY - 1.1, 0); hull.add(h); hatches.push(h); }
+  SHUTTER_X0 = 8.6; SHUTTER_X1 = 16.5;
+}
+if (GLB) buildGarmGLB(); else {
 const LS = 0.0857, LP = (px, py) => new THREE.Vector3((px - 65) * LS, 52 - (py - 55) * LS, 0);
 const L_HIP = LP(65, 55), L_KNEE = LP(170, 275), L_ANK = LP(95, 540);
-const KNEE_L = L_KNEE.clone(), FOOT_L = new THREE.Vector3((119 - 65) * LS, 0, 0);
+KNEE_L.copy(L_KNEE); FOOT_L.set((119 - 65) * LS, 0, 0);
 const legM = { thigh: gm('leg_thigh'), shin: gm('leg_shin'), thighF: gm('leg_thigh_f'), shinF: gm('leg_shin_f'), foot: gm('leg_foot') };
 const discM = n => [darkMetal, gm(n, { metal: 0.85 }), gm(n, { metal: 0.85 })];
 const discMats = { hip: discM('disc_hip'), knee: discM('disc_knee'), ank: discM('disc_ankle') };
 function makeLeg(idx, sx, sz, yaw) {
-  const leg = new THREE.Group(); leg.position.set(sx, 0, sz); leg.rotation.y = yaw; walker.add(leg); legs.push(leg);
+  const leg = new THREE.Group(); leg.position.set(sx, 0, sz); leg.rotation.y = yaw; walker.add(leg); legs.push(leg); { const k = new THREE.Object3D(); k.position.copy(KNEE_L); leg.add(k); legKnee.push(k); const f = new THREE.Object3D(); f.position.copy(FOOT_L); leg.add(f); legFoot.push(f); }
   const P = 'leg' + idx;
   const disc = (p, r, len, mats) => { const g = new THREE.CylinderGeometry(r, r, len, 28).rotateX(Math.PI / 2); const m = addTo(leg, new THREE.Mesh(g, mats), P); m.position.copy(p); return m; };
   const seg = (a, b, thick, depth, side, front) => {
@@ -151,10 +216,8 @@ function makeLeg(idx, sx, sz, yaw) {
 }
 makeLeg(0, -39, -23, Math.PI); makeLeg(1, 39, -23, 0); makeLeg(2, -39, 23, Math.PI); makeLeg(3, 39, 23, 0);
 
-const hull = new THREE.Group(); hull.position.y = 58; walker.add(hull);
-const turretG = new THREE.Group(); turretG.position.set(0, 13, 0); turretG.scale.setScalar(1.2); turretG.rotation.y = 0.15; hull.add(turretG);
-const hatches = [];
-let coreMesh, coreLight, turretEye;
+hull.position.y = 58; walker.add(hull);
+turretG.position.set(0, 13, 0); turretG.scale.setScalar(1.2); turretG.rotation.y = 0.15; hull.add(turretG);
 {
   // 胴体：面取りした板状。4方向の画像を投影
   const ch = 11, sh = new THREE.Shape();
@@ -190,8 +253,11 @@ let coreMesh, coreLight, turretEye;
   coreLight = new THREE.PointLight(0xff7a2a, 0, 90, 2); coreLight.position.set(0, -14, 0); hull.add(coreLight);
   const plateM = gm('plate', { metal: 0.8 });
   for (const sgn of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(9, 26, 13), plateM); h.castShadow = true; h.receiveShadow = true; h.userData.sx = sgn; h.position.set(sgn * 8.5, -14, 0); hull.add(h); hatches.push(h); }
+  SHUTTER_X0 = 8.5; SHUTTER_X1 = 16;
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; const l = addTo(hull, new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 6), redGlow), 'hull'); l.position.set(Math.cos(a) * 42, 10.4, Math.sin(a) * 27); }
 }
+}
+turretG.rotation.y = 0.15;
 const WS = 0.55;
 walker.scale.setScalar(WS);
 const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -373,7 +439,7 @@ function reset() {
   E = { pos: new THREE.Vector3(35, 0, 0), walk: 0, step: 0, lift: [0, 0, 0, 0], state: 'idle', t: -1.2, seq: 0, vol: 0, circles: [], laser: { dir: 1, phi: 0, phi0: 0, phi1: 0, hit: false }, missilesLeft: 0, spawnT: 0, exposed: false, exposeDur: 3, open: 0, dead: false, deadT: 0, bombDone: false, sink: 0, turretYaw: 0 };
   for (const k in PART_MAX) parts[k] = { hp: PART_MAX[k], max: PART_MAX[k], broken: false };
   turretG.traverse(o => { if (o.userData && o.userData.part === 'turret' && !hitMeshes.includes(o)) hitMeshes.push(o); });
-  for (const m of hitMeshes) m.material = m.userData.mat0;
+  walker.traverse(o => { if (o.isMesh && o.userData.mat0) o.material = o.userData.mat0; });
   smokers.length = 0; for (const o of sm) o.t = 1;
   turretG.visible = true; walker.rotation.z = 0; legs.forEach(l => { l.position.y = 0; });
   coreMesh.material.emissiveIntensity = 2;
@@ -472,7 +538,7 @@ function breakPart(name) {
   const p = parts[name]; p.broken = true;
   if (name.startsWith('leg')) {
     const idx = +name[3]; legs[idx].traverse(o => { if (o.isMesh) o.material = brokenMat; });
-    explosion(legs[idx].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 14, 0)), 9); S.shake = 1.2; shockwave(legs[idx].getWorldPosition(new THREE.Vector3()), 9); smokers.push({ fn: o => legs[idx].localToWorld(o.copy(KNEE_L)), rate: 7, size: 4.5, fire: true, acc: 0 });
+    explosion(legKnee[idx].getWorldPosition(new THREE.Vector3()), 9); S.shake = 1.2; shockwave(legFoot[idx].getWorldPosition(new THREE.Vector3()), 9); smokers.push({ fn: o => legKnee[idx].getWorldPosition(o), rate: 7, size: 4.5, fire: true, acc: 0 });
   } else if (name === 'turret') {
     turretG.visible = false; for (let i = hitMeshes.length - 1; i >= 0; i--) if (hitMeshes[i].userData.part === 'turret') hitMeshes.splice(i, 1);
     explosion(turretG.getWorldPosition(new THREE.Vector3()), 12); S.shake = 1.5; smokers.push({ fn: o => turretG.localToWorld(o.set(0, 14, 0)), rate: 8, size: 5, fire: true, acc: 0 });
@@ -550,11 +616,11 @@ function walkerUpdate(dt, force) {
     const ph = E.step + (i === 0 || i === 3 ? 0 : Math.PI), s = Math.sin(ph), lift = parts['leg' + i].broken ? -0.8 : Math.max(0, s) * 3.4;
     const was = E.lift[i]; E.lift[i] = lift; legs[i].position.y = lift;
     if (!force && !parts['leg' + i].broken && was > 0.5 && lift <= 0.5) { // 着地
-      const foot = legs[i].localToWorld(FOOT_L.clone()); foot.y = 0.5; dust(foot, 14, 1.6); dust(foot.clone().add(new THREE.Vector3(3, 1, 2)), 9, 1.3); S.shake = Math.max(S.shake, 0.4);
+      const foot = legFoot[i].getWorldPosition(new THREE.Vector3()); foot.y = 0.5; dust(foot, 14, 1.6); dust(foot.clone().add(new THREE.Vector3(3, 1, 2)), 9, 1.3); S.shake = Math.max(S.shake, 0.4);
     }
   }
   const bob = Math.sin(E.step * 2) * 0.5, sink = brokenLegs() * 1.6 + E.sink;
-  hull.position.y = 58 + bob; walker.position.set(E.pos.x, -sink, E.pos.z);
+  hull.position.y = HULL_Y + bob; walker.position.set(E.pos.x, -sink, E.pos.z);
   // 砲塔は自機の方を向く
   const dx = RP.x - E.pos.x, dz = RP.z - E.pos.z; const want = Math.atan2(-dx, -dz) - walker.rotation.y;
   E.turretYaw += angDiff(want, E.turretYaw) * clamp(dt * 1.6, 0, 1); turretG.rotation.y = E.turretYaw;
@@ -703,7 +769,7 @@ function hideAlly(i) { _o.scale.setScalar(0); _o.updateMatrix(); allyMesh.setMat
 function allyUpdate(dt) {
   if (!NALLY) return;
   hull.getWorldPosition(atTargets[0]); turretG.getWorldPosition(atTargets[1]);
-  for (let i = 0; i < 4; i++) legs[i].localToWorld(atTargets[2 + i].copy(KNEE_L));
+  for (let i = 0; i < 4; i++) legKnee[i].getWorldPosition(atTargets[2 + i]);
   const fighting = !E.dead;
   for (let i = 0; i < NALLY; i++) {
     const a = allies[i];
@@ -797,13 +863,13 @@ function step(dt) {
   if (S.phase === 'lose_anim') { S.endT += dt; if (S.endT > 1.6) finish('lose'); }
   S.kick = Math.max(0, S.kick - dt * 5); S.scopeFlash = Math.max(0, S.scopeFlash - dt * 6); S.shake = Math.max(0, S.shake - dt * (0.7 + S.shake * 1.6)); S.hurtFlash = Math.max(0, S.hurtFlash - dt * 2.5); S.hit.t = Math.max(0, S.hit.t - dt);
   // --- 動力部ハッチ ---
-  for (const h of hatches) { const sx = h.userData.sx; h.position.x = sx * lerp(8.5, 16, E.open); h.rotation.z = -sx * E.open * 0.32; }
+  for (const h of hatches) { const sx = h.userData.sx; h.position.x = sx * lerp(SHUTTER_X0, SHUTTER_X1, E.open); h.rotation.z = -sx * E.open * 0.32; }
   coreMesh.material.emissiveIntensity = lerp(2, 16, E.open) * (E.dead ? 2 : 1); coreLight.intensity = E.dead ? 14000 : lerp(300, 9000, E.open);
   // --- エフェクト ---
   for (const f of flashPool) if (f.s.visible) { f.t += dt; const u = f.t / f.life; if (u >= 1) { f.s.visible = false; continue; } f.s.scale.setScalar(f.size * (1 + u * f.grow)); f.s.material.opacity = 1 - u; }
   for (const d of dustPool) if (d.s.visible) { d.t += dt; const u = d.t / d.life; if (u >= 1) { d.s.visible = false; continue; } d.s.position.y += d.vy * dt; d.s.scale.setScalar(d.size * (0.6 + u * 1.2)); d.s.material.opacity = 0.38 * (1 - u); }
   for (const t of tracers) if (t.mesh.visible) { t.t += dt; const u = t.t / t.life; if (u >= 1) { t.mesh.visible = false; continue; } const dir = t.to.clone().sub(t.from); const len = dir.length(); dir.normalize(); const head = t.from.clone().addScaledVector(dir, Math.min(len, len * u * 1.6)); const tail = Math.min(len * 0.25, 14); const mid = head.clone().addScaledVector(dir, -tail / 2); t.mesh.position.copy(mid); t.mesh.lookAt(head); t.mesh.scale.set(1, 1, tail); }
-  if (FXDEMO) { fxT -= dt; if (fxT <= 0) { fxT = 3.2; const i = (Math.random() * 4) | 0, pp = legs[i].localToWorld(new THREE.Vector3(KNEE_L.x * 0.5, 10, 0)); const big = Math.random() < 0.5; if (big) { explosion(pp, 14); shockwave(pp, 14); } else explosion(new THREE.Vector3(E.pos.x + (Math.random() - 0.5) * 70, 1, E.pos.z + (Math.random() - 0.5) * 70), 9, true); S.shake = Math.max(S.shake, big ? 1.3 : 0.9); } }
+  if (FXDEMO) { fxT -= dt; if (fxT <= 0) { fxT = 3.2; const i = (Math.random() * 4) | 0, pp = legKnee[i].getWorldPosition(new THREE.Vector3()); const big = Math.random() < 0.5; if (big) { explosion(pp, 14); shockwave(pp, 14); } else explosion(new THREE.Vector3(E.pos.x + (Math.random() - 0.5) * 70, 1, E.pos.z + (Math.random() - 0.5) * 70), 9, true); S.shake = Math.max(S.shake, big ? 1.3 : 0.9); } }
   smokeUpdate(dt); shocksUpdate(dt); smokersUpdate(dt);
   if (boomT > 0) { boomT -= dt; boomLight.intensity = Math.max(0, boomLight.intensity - dt * 3000); }
   // --- カメラ（自機の真後ろ。太陽が常に敵の背後になるよう空ごと回す） ---
@@ -966,7 +1032,7 @@ if (DEBUG) {
     S, get E() { return E; }, explosion, shockwave, legs, KNEE_L, smokers, parts, missiles, R, RP, roll, useSupport, startGame, step, hud, setWeapon: w => { if (S.weapon !== w) setWeapon(w); }, releaseFire, WEAPON, ROLL_DUR, V_ORBIT,
     setAim: (x, y, on = true) => setAim(x, y, on), toScreen, orbitPos, angDiff,
     robotScreen() { return toScreen(RP.clone().add(new THREE.Vector3(0, 1.5, 0))); },
-    partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legs[i].localToWorld(wp.set(KNEE_L.x, 24, 0)); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
+    partScreen(name) { const m = hitMeshes.find(o => o.userData.part === name) || coreMesh; if (name.startsWith('leg')) { const i = +name[3]; legKnee[i].getWorldPosition(wp); } else if (name === 'core') coreMesh.getWorldPosition(wp); else m.getWorldPosition(wp); return toScreen(wp); },
     aimAt(name) { const [x, y] = this.partScreen(name); setAim(x, y, true); },
     aimMissile(m) { const [x, y] = toScreen(m.pos); setAim(x, y, true); },
     pick: (x, y) => { const h = raycastPart(x, y); return h ? h.object.userData.part : null; },
