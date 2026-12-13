@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><title>garm relief</title><style>html,body{margin:0;background:#2a2622;overflow:hidden}canvas{display:block;touch-action:none}</style>
+<script type="module">
+import * as THREE from '../../game/three.module.min.js';
+const Q = new URLSearchParams(location.search), YAW = +(Q.get('yaw') || 0), PITCH = +(Q.get('pitch') || 0), AMP = +(Q.get('amp') || 0.42);
+const W = Q.has('shot') ? 480 : innerWidth, H = Q.has('shot') ? 760 : innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setPixelRatio(Q.has('shot') ? 1 : devicePixelRatio); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x6b5a4a);
+const bgm = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShaderMaterial({ depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){vec3 a=vec3(.16,.12,.10),b=vec3(.86,.55,.30);gl_FragColor=vec4(mix(b,a,smoothstep(.2,.85,v.y)),1.);}' })); bgm.position.z = -6; scene.add(bgm);
+let ready = false; const LM = new THREE.LoadingManager(() => { ready = true; place(); window.__done = true; }); const L = new THREE.TextureLoader(LM); const col = L.load('color.png'), dep = L.load('depth.png'); col.colorSpace = THREE.SRGBColorSpace; col.anisotropy = 8;
+const ASPECT = 665 / 1331, SH = 2.0, SW = SH * ASPECT, NX = 332, NY = 665;
+const mat = new THREE.ShaderMaterial({
+  uniforms: { col: { value: col }, dep: { value: dep }, amp: { value: AMP }, px: { value: new THREE.Vector2(1 / 665, 1 / 1331) } }, transparent: false, side: THREE.DoubleSide,
+  vertexShader: `uniform sampler2D dep;uniform float amp;uniform vec2 px;varying vec2 v;varying float st;
+    float D(vec2 u){return texture2D(dep,u).r;}
+    void main(){v=uv;float d=D(uv);vec2 o=px*6.;float m=max(max(abs(D(uv+vec2(o.x,0.))-d),abs(D(uv-vec2(o.x,0.))-d)),max(abs(D(uv+vec2(0.,o.y))-d),abs(D(uv-vec2(0.,o.y))-d)));st=m;
+      vec3 p=position;p.z=(d-.4)*amp*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+  fragmentShader: `uniform sampler2D col;varying vec2 v;varying float st;void main(){vec4 c=texture2D(col,v);if(c.a<.5||st>.2)discard;
+    vec3 rgb=c.rgb*1.0;gl_FragColor=vec4(rgb,1.);
+#include <colorspace_fragment>
+}`
+});
+const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH, NX, NY), mat); scene.add(mesh);
+const cam = new THREE.PerspectiveCamera(32, W / H, 0.1, 100);
+let yaw = YAW, pitch = PITCH; const R = 3.7;
+function place() { if (!ready) return; const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180; cam.position.set(Math.sin(y) * Math.cos(p) * R, Math.sin(p) * R, Math.cos(y) * Math.cos(p) * R); cam.lookAt(0, 0, 0); r.render(scene, cam); }
+let drag = null; r.domElement.addEventListener('pointerdown', e => drag = [e.clientX, e.clientY, yaw, pitch]); addEventListener('pointerup', () => drag = null);
+addEventListener('pointermove', e => { if (!drag) return; yaw = Math.max(-45, Math.min(45, drag[2] - (e.clientX - drag[0]) * 0.2)); pitch = Math.max(-15, Math.min(20, drag[3] + (e.clientY - drag[1]) * 0.12)); place(); });
+</script>
