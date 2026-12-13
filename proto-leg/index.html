@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><title>leg proto</title><style>html,body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../game/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from '../game/three.module.min.js';
+import { GLTFLoader } from '../game/addons/loaders/GLTFLoader.js';
+import { build } from './leg.js';
+const Q = new URLSearchParams(location.search), WHICH = Q.get('leg') || 'new', VIEW = +(Q.get('view') || 0);
+const W = 720, H = 960;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x5d4a3c);
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p;void main(){float h=clamp(p.y,-0.1,1.);vec3 top=vec3(.06,.08,.11),mid=vec3(.42,.33,.27),low=vec3(.92,.58,.28);vec3 c=mix(low,mid,smoothstep(0.,.28,h));c=mix(c,top,smoothstep(.22,.9,h));vec3 sd=normalize(vec3(-.35,.16,-.9));float s=max(dot(p,sd),0.);c+=vec3(1.,.62,.28)*pow(s,24.)*.9+vec3(1.,.8,.5)*pow(s,400.)*3.;gl_FragColor=vec4(c,1.);}` });
+{ const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), skyMat)); scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9; }
+const sun = new THREE.DirectionalLight(0xffb77a, 3.6); sun.position.set(60, 70, 90); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 400 }); scene.add(sun);
+const fill = new THREE.DirectionalLight(0x6f86a8, 0.7); fill.position.set(-80, 30, -40); scene.add(fill);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x6a4f3a, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -62; ground.receiveShadow = true; scene.add(ground);
+const root = new THREE.Group(); scene.add(root); let info = {};
+if (WHICH === 'new') { const g = build(); root.add(g); info = g.userData; }
+else {
+  const names = ['upper-leg', 'lower-leg']; const L = new GLTFLoader(); const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+  const res = await Promise.all(names.map(async n => L.parseAsync(b64((await import(`../game/models/garm-${n}.js`)).default), '')));
+  const G = {}; names.forEach((n, i) => { let m; res[i].scene.traverse(o => { if (o.isMesh && !m) m = o; }); m.updateWorldMatrix(true, false); G[n] = { geometry: m.geometry.clone().applyMatrix4(m.matrixWorld), material: m.material }; });
+  const tune = (mat, e) => { const m = mat.clone(); m.metalness = 0.55; m.roughness = 0.72; m.envMapIntensity = 1.1; if (m.emissiveMap) { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = e; } return m; };
+  const SU = 35, SL = 38, THIGH = 0.68 * SU, SHIN = 0.84 * SL, PHI1 = 0.38, PHI2 = 0.2;
+  const thighP = new THREE.Group(); thighP.rotation.z = PHI1; root.add(thighP);
+  const up = new THREE.Mesh(G['upper-leg'].geometry, tune(G['upper-leg'].material, 1.5)); up.scale.setScalar(SU); up.rotation.y = Math.PI / 2; up.position.y = -0.34 * SU; up.castShadow = up.receiveShadow = true; thighP.add(up);
+  const kneeG = new THREE.Group(); kneeG.position.y = -THIGH; kneeG.rotation.z = -(PHI1 + PHI2); thighP.add(kneeG);
+  const lo = new THREE.Mesh(G['lower-leg'].geometry, tune(G['lower-leg'].material, 1.5)); lo.scale.setScalar(SL); lo.rotation.y = Math.PI / 2; lo.position.y = -0.34 * SL; lo.castShadow = lo.receiveShadow = true; kneeG.add(lo);
+  info = { tris: (G['upper-leg'].geometry.index.count + G['lower-leg'].geometry.index.count) / 3, calls: 2 };
+}
+const cam = new THREE.PerspectiveCamera(30, W / H, 1, 1000);
+const C = [[80, -28, 150, 0, -29, 0], [0, -28, 190, 0, -29, 0], [190, -28, 0, 0, -29, 0], [38, -6, 62, 6, 2, 0], [26, -40, 50, 3, -36, 0]][VIEW];   // 3/4・側面・正面・股〜膝の接写・足元の接写
+cam.position.set(C[0], C[1], C[2]); cam.lookAt(C[3], C[4], C[5]); if (VIEW >= 3) cam.fov = 26;
+cam.updateProjectionMatrix();
+renderer.render(scene, cam); window.__info = info; window.__done = true;
+</script>
