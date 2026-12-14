@@ -20,7 +20,8 @@ function layout() {
   W = Math.floor(Math.min(innerWidth, innerHeight * 0.5625)); H = innerHeight;
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   stage.style.setProperty('--u', (W / 720) + 'px');
-  if (renderer) { renderer.setSize(W, H); composer.setSize(W, H); if (window.__pixPass) window.__pixPass.uniforms.res.value.set(renderer.domElement.width, renderer.domElement.height); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+  if (renderer) { renderer.setSize(W, H); composer.setSize(W, H); if (window.__toonPass) window.__toonPass.uniforms.res.value.set(renderer.domElement.width, renderer.domElement.height);
+  if (window.__pixPass) window.__pixPass.uniforms.res.value.set(renderer.domElement.width, renderer.domElement.height); cam.aspect = W / H; cam.updateProjectionMatrix(); }
 }
 
 // ================= レンダラ =================
@@ -1032,6 +1033,23 @@ function initComposer() {
         c*=1.-smoothstep(.12,.62,r)*.6;c+=(h(uv*vec2(720.,1280.)+fract(c.r*7.))-.5)*.03;gl_FragColor=vec4(c,1.);}`
   }));
   composer.addPass(new OutputPass());
+  if (Q.has('toon')) {   // トゥーン+輪郭線（試験）: ?toon=4&line=1.2&ink=1
+    const tp = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, bands: { value: 4 }, lw: { value: 1.2 }, ink: { value: 1 } },
+      vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform sampler2D tDiffuse;uniform vec2 res;uniform float bands,lw,ink;varying vec2 vUv;
+        float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
+        float L(vec2 u){return lum(texture2D(tDiffuse,u).rgb);}
+        void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 o=lw/res;
+          float tl=L(vUv+vec2(-o.x,o.y)),t=L(vUv+vec2(0.,o.y)),tr=L(vUv+vec2(o.x,o.y)),l=L(vUv+vec2(-o.x,0.)),r=L(vUv+vec2(o.x,0.)),bl=L(vUv+vec2(-o.x,-o.y)),b=L(vUv+vec2(0.,-o.y)),br=L(vUv+vec2(o.x,-o.y));
+          float gx=-tl-2.*l-bl+tr+2.*r+br,gy=-tl-2.*t-tr+bl+2.*b+br;float e=smoothstep(.10,.28,length(vec2(gx,gy)));
+          float y=lum(c)+1e-4;float q=(floor(y*bands)+smoothstep(.35,.65,fract(y*bands)))/bands;
+          q=mix(y,q,.85);c*=q/y;
+          c=mix(c,vec3(.02,.015,.012),e*ink);gl_FragColor=vec4(c,1.);}`
+    });
+    tp.uniforms.bands.value = +Q.get('toon') || 4; tp.uniforms.lw.value = (+Q.get('line') || 1.2) * renderer.getPixelRatio(); if (Q.has('ink')) tp.uniforms.ink.value = +Q.get('ink');
+    composer.addPass(tp); window.__toonPass = tp;
+  }
   if (Q.has('pixel')) {   // ドット絵風（試験）: ?pixel=1.5&levels=7&edge=1
     const pp = new ShaderPass({
       uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, pix: { value: 2 }, lv: { value: 7 }, edge: { value: 1 } },
