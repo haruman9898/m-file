@@ -1021,7 +1021,17 @@ function renderScope() {
 // ================= 後処理 =================
 function initComposer() {
   composer = new EffectComposer(renderer); composer.setPixelRatio(renderer.getPixelRatio());
-  composer.addPass(new RenderPass(scene, cam));
+  if (Q.has('toon')) {   // 深度付きでシーンを描いてから合成チェーンへコピー（線の対象を判定するため）
+    const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+    const sceneRT = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(sz.x, sz.y) });
+    window.__sceneRT = sceneRT;
+    composer.addPass({ enabled: true, needsSwap: false, clear: false, renderToScreen: false, isPass: true,
+      setSize() { const v = renderer.getDrawingBufferSize(new THREE.Vector2()); sceneRT.setSize(v.x, v.y); },
+      render(r) { r.setRenderTarget(sceneRT); r.clear(); r.render(scene, cam); }, dispose() {} });
+    const cp = new ShaderPass({ uniforms: { src: { value: sceneRT.texture } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform sampler2D src;varying vec2 vUv;void main(){gl_FragColor=texture2D(src,vUv);}' }, 'none');
+    cp.uniforms.src.value = sceneRT.texture; composer.addPass(cp);
+  } else composer.addPass(new RenderPass(scene, cam));
   if (!MOBILE) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.5, 0.8, 0.85));
   composer.addPass(new ShaderPass({
     uniforms: { tDiffuse: { value: null } },
@@ -1033,21 +1043,27 @@ function initComposer() {
         c*=1.-smoothstep(.12,.62,r)*.6;c+=(h(uv*vec2(720.,1280.)+fract(c.r*7.))-.5)*.03;gl_FragColor=vec4(c,1.);}`
   }));
   composer.addPass(new OutputPass());
-  if (Q.has('toon')) {   // トゥーン+輪郭線（試験）: ?toon=4&line=1.2&ink=1
+  if (Q.has('toon')) {   // トゥーン+輪郭線（試験）: ?toon=4&line=1.2&ink=1&cool=1 ／ 線はガルム・味方・飛翔体のみ（空と地面は除外）
     const tp = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, bands: { value: 4 }, lw: { value: 1.2 }, ink: { value: 1 } },
+      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, res: { value: new THREE.Vector2(W, H) }, bands: { value: 4 }, lw: { value: 1.2 }, ink: { value: 1 }, cool: { value: 1 },
+        pInv: { value: cam.projectionMatrixInverse }, cW: { value: cam.matrixWorld } },
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform sampler2D tDiffuse;uniform vec2 res;uniform float bands,lw,ink;varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse,tDepth;uniform vec2 res;uniform float bands,lw,ink,cool;uniform mat4 pInv,cW;varying vec2 vUv;
         float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
         float L(vec2 u){return lum(texture2D(tDiffuse,u).rgb);}
+        float obj(vec2 u){float d=texture2D(tDepth,u).r;if(d>=.99999)return 0.;
+          vec4 v=pInv*vec4(u*2.-1.,d*2.-1.,1.);v/=v.w;float wy=(cW*v).y;float dd=length(v.xyz);return step(.45+.012*dd,wy)*step(dd,700.);}
         void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 o=lw/res;
           float tl=L(vUv+vec2(-o.x,o.y)),t=L(vUv+vec2(0.,o.y)),tr=L(vUv+vec2(o.x,o.y)),l=L(vUv+vec2(-o.x,0.)),r=L(vUv+vec2(o.x,0.)),bl=L(vUv+vec2(-o.x,-o.y)),b=L(vUv+vec2(0.,-o.y)),br=L(vUv+vec2(o.x,-o.y));
           float gx=-tl-2.*l-bl+tr+2.*r+br,gy=-tl-2.*t-tr+bl+2.*b+br;float e=smoothstep(.10,.28,length(vec2(gx,gy)));
+          float m=max(max(obj(vUv),max(obj(vUv+vec2(o.x,0.)),obj(vUv-vec2(o.x,0.)))),max(obj(vUv+vec2(0.,o.y)),obj(vUv-vec2(0.,o.y))));
           float y=lum(c)+1e-4;float q=(floor(y*bands)+smoothstep(.35,.65,fract(y*bands)))/bands;
           q=mix(y,q,.85);c*=q/y;
-          c=mix(c,vec3(.02,.015,.012),e*ink);gl_FragColor=vec4(c,1.);}`
+          // 冷色・低彩度・やや暗く
+          float g=lum(c);c=mix(vec3(g),c,mix(1.,.45,cool));c*=mix(vec3(1.),vec3(.80,.93,1.12),cool);c*=mix(1.,.82,cool);
+          c=mix(c,vec3(.01,.012,.016),e*m*ink);gl_FragColor=vec4(c,1.);}`
     });
-    tp.uniforms.bands.value = +Q.get('toon') || 4; tp.uniforms.lw.value = (+Q.get('line') || 1.2) * renderer.getPixelRatio(); if (Q.has('ink')) tp.uniforms.ink.value = +Q.get('ink');
+    tp.uniforms.bands.value = +Q.get('toon') || 4; tp.uniforms.lw.value = (+Q.get('line') || 1.2) * renderer.getPixelRatio(); if (Q.has('ink')) tp.uniforms.ink.value = +Q.get('ink'); if (Q.has('cool')) tp.uniforms.cool.value = +Q.get('cool');
     composer.addPass(tp); window.__toonPass = tp;
   }
   if (Q.has('pixel')) {   // ドット絵風（試験）: ?pixel=1.5&levels=7&edge=1
@@ -1075,7 +1091,7 @@ function frame(now) {
   try {
     step(dt); hud();
     if (DEBUG && window.__camFn) window.__camFn(cam, E, hull, turretG, coreMesh, scene);
-    if (!NORENDER) { if ((shF++ & 1) === 0) renderer.shadowMap.needsUpdate = true; if (DEBUG) renderer.info.reset(); composer.render(); if (DEBUG) window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderScope(); }
+    if (!NORENDER) { if ((shF++ & 1) === 0) renderer.shadowMap.needsUpdate = true; if (DEBUG) renderer.info.reset(); if (window.__toonPass) { const u = window.__toonPass.uniforms; u.tDepth.value = window.__sceneRT.depthTexture; u.pInv.value.copy(cam.projectionMatrixInverse); u.cW.value.copy(cam.matrixWorld); } composer.render(); if (DEBUG) window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; renderScope(); }
   } catch (e) {
     console.error(e);
     if (errShown++ < 1) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:8px;right:8px;bottom:120px;color:#f96;font:11px monospace;z-index:99;pointer-events:none;word-break:break-all'; d.textContent = 'ERR ' + (e && e.stack || e).toString().slice(0, 300); stage.appendChild(d); }
