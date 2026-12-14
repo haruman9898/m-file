@@ -20,7 +20,7 @@ function layout() {
   W = Math.floor(Math.min(innerWidth, innerHeight * 0.5625)); H = innerHeight;
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   stage.style.setProperty('--u', (W / 720) + 'px');
-  if (renderer) { renderer.setSize(W, H); composer.setSize(W, H); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+  if (renderer) { renderer.setSize(W, H); composer.setSize(W, H); if (window.__pixPass) window.__pixPass.uniforms.res.value.set(renderer.domElement.width, renderer.domElement.height); cam.aspect = W / H; cam.updateProjectionMatrix(); }
 }
 
 // ================= レンダラ =================
@@ -1031,6 +1031,21 @@ function initComposer() {
         c*=1.-smoothstep(.12,.62,r)*.6;c+=(h(uv*vec2(720.,1280.)+fract(c.r*7.))-.5)*.03;gl_FragColor=vec4(c,1.);}`
   }));
   composer.addPass(new OutputPass());
+  if (Q.has('pixel')) {   // ドット絵風（試験）: ?pixel=1.5&levels=7&edge=1
+    const pp = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2(W, H) }, pix: { value: 2 }, lv: { value: 7 }, edge: { value: 1 } },
+      vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform sampler2D tDiffuse;uniform vec2 res;uniform float pix,lv,edge;varying vec2 vUv;
+        float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
+        float bayer(vec2 p){vec2 q=mod(p,4.);float a=mod(q.x,2.),b=mod(q.y,2.);float v=(a*2.+b*3.-a*b*2.)*4.;float x=floor(q.x/2.),y=floor(q.y/2.);v+=(x*2.+y*3.-x*y*2.);return (v+.5)/16.;}
+        void main(){vec2 p=floor(vUv*res/pix);vec2 uv=(p+.5)*pix/res;vec3 c=texture2D(tDiffuse,uv).rgb;vec2 o=pix/res;
+          float l=lum(c),e=max(max(abs(l-lum(texture2D(tDiffuse,uv+vec2(o.x,0.)).rgb)),abs(l-lum(texture2D(tDiffuse,uv-vec2(o.x,0.)).rgb))),max(abs(l-lum(texture2D(tDiffuse,uv+vec2(0.,o.y)).rgb)),abs(l-lum(texture2D(tDiffuse,uv-vec2(0.,o.y)).rgb))));
+          c*=1.-smoothstep(.07,.2,e)*edge*.5;
+          float L=lv-1.;c=floor(c*L+bayer(p))/L;gl_FragColor=vec4(c,1.);}`
+    });
+    pp.uniforms.pix.value = (+Q.get('pixel') || 2) * renderer.getPixelRatio(); pp.uniforms.lv.value = +Q.get('levels') || 7; pp.uniforms.edge.value = Q.has('edge') ? +Q.get('edge') : 1;
+    composer.addPass(pp); window.__pixPass = pp;
+  }
 }
 reset(); initComposer(); layout(); addEventListener('resize', layout);
 let last = performance.now();
