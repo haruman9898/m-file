@@ -18,7 +18,9 @@ def conj_local(R): return B.transposed() @ R @ B
 def rot_between(a, b):
     a = a.normalized(); b = b.normalized(); q = a.rotation_difference(b); return q.to_matrix()
 # 体の前傾：Spine を X軸まわりに回す（+X回転=前傾）
-piv = head('Spine'); Rl = Matrix.Rotation(LEAN, 3, 'X')
+TW = math.radians(float(os.environ.get('TW', 0))); PROT = math.radians(float(os.environ.get('PROT', 0)))   # 胴ひねり(負=左肩が前)／鎖骨の前方突出
+piv = head('Spine'); Rl = Matrix.Rotation(TW, 3, 'Z') @ Matrix.Rotation(LEAN, 3, 'X')
+RCS = {1: Matrix.Rotation(-PROT, 3, 'Z'), -1: Matrix.Rotation(PROT, 3, 'Z')}
 def lean_pt(p): return piv + Rl @ (p - piv)
 # 銃の姿勢
 Rg = Matrix.Rotation(YAW, 3, 'Z') @ Matrix.Rotation(PITCH, 3, 'X')
@@ -27,13 +29,13 @@ rep = {}
 rots = {}   # ボーン名 → ワールド回転 Δ（rest→pose）
 rots['Spine'] = Rl; rots['Spine1'] = Rl; rots['Spine2'] = Rl   # 簡単のため前傾は3ボーンで同じ角度（=Spineのみ回し、子は相対0）
 def solve_arm(sg, s, target_wrist, pole):
-    S = lean_pt(head(sg + 'Arm')); E0 = head(sg + 'ForeArm'); W0 = head(sg + 'Hand')
+    Rc = RCS[s]; cp = lean_pt(head(sg + 'Shoulder')); S = cp + Rc @ (lean_pt(head(sg + 'Arm')) - cp); E0 = head(sg + 'ForeArm'); W0 = head(sg + 'Hand')
     S0 = head(sg + 'Arm'); L1 = (E0 - S0).length; L2 = (W0 - E0).length
     d = target_wrist - S; dist = min(d.length, L1 + L2 - 1e-4); dn = d.normalized()
     a = (L1 ** 2 - L2 ** 2 + dist ** 2) / (2 * dist); h = math.sqrt(max(L1 ** 2 - a ** 2, 0))
     pv = (pole - pole.dot(dn) * dn).normalized(); E = S + dn * a + pv * h; Wt = S + dn * dist
     # 上腕 Δ_up: 前傾後のrest方向 → 新方向
-    rest_up = Rl @ (E0 - S0); Du = rot_between(rest_up, E - S) @ Rl
+    rest_up = Rc @ Rl @ (E0 - S0); Du = rot_between(rest_up, E - S) @ Rc @ Rl; rots[sg + 'Shoulder'] = Rc @ Rl
     rest_fo = Du @ (W0 - E0); Df = rot_between(rest_fo, Wt - E) @ Du
     return S, E, Wt, Du, Df, (d.length - (L1 + L2))
 for sg, s in (('Left', 1), ('Right', -1)):
@@ -52,7 +54,7 @@ PARENT = {'Spine': None, 'Spine1': 'Spine', 'Spine2': 'Spine1', 'LeftArm': None,
 # 前傾は Spine のみ、Spine1/Spine2 は相対回転0（累積で Rl）にする。腕の親は Spine2（累積 Rl）なので、Arm の局所回転 = Rl^-1 Du
 rots_local = {'Spine': Rl, 'Spine1': Matrix.Identity(3), 'Spine2': Matrix.Identity(3)}
 for sg in ('Left', 'Right'):
-    rots_local[sg + 'Arm'] = Rl.inverted() @ rots[sg + 'Arm']; rots_local[sg + 'ForeArm'] = rots[sg + 'Arm'].inverted() @ rots[sg + 'ForeArm']; rots_local[sg + 'Hand'] = rots[sg + 'ForeArm'].inverted() @ rots[sg + 'Hand']
+    rots_local[sg + 'Shoulder'] = Rl.inverted() @ rots[sg + 'Shoulder']; rots_local[sg + 'Arm'] = rots[sg + 'Shoulder'].inverted() @ rots[sg + 'Arm']; rots_local[sg + 'ForeArm'] = rots[sg + 'Arm'].inverted() @ rots[sg + 'ForeArm']; rots_local[sg + 'Hand'] = rots[sg + 'ForeArm'].inverted() @ rots[sg + 'Hand']
 for pb in ao.pose.bones: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
 def apply_pose():
     for n, R in rots_local.items(): ao.pose.bones[P + n].rotation_quaternion = conj_local(R).to_quaternion()
@@ -98,7 +100,7 @@ for m in bpy.data.materials:
         for n in m.node_tree.nodes:
             if n.type == 'BSDF_PRINCIPLED': n.inputs['Metallic'].default_value = 0.0; n.inputs['Roughness'].default_value = .8
 EXP = dict(export_format='GLB', export_skins=True, export_image_format='JPEG', export_jpeg_quality=92)
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'player-robot-rigged-gun.glb'), export_animations=True, export_animation_mode='ACTIONS', **EXP)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'player-robot-rigged-gun.glb'), export_animations=True, export_animation_mode='ACTIONS', export_rest_position_armature=False, export_current_frame=True, **EXP)
 # 銃なし・Aポーズ（rest）
 bpy.data.objects.remove(gun); ao.animation_data.action = None
 for pb in ao.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)

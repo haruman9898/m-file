@@ -1,0 +1,2 @@
+aim pose (forward aim): LEAN=0 TW=-40 PROT=35 GS=.75 G=(-.25,-.6,1.5) YAW=15 PITCH=0 GLY=-.05
+gun check (BVH, gun_check.py/gun_vis.py): visible% front 61.6 / right 56.0 / left 43.1 / top 68.8 ; inside% 35.9 (metric includes arm/forearm overlap; unreliable)
