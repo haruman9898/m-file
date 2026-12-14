@@ -33,8 +33,9 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
 renderer.shadowMap.enabled = !MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
 stage.insertBefore(renderer.domElement, stage.firstChild);
+const SIL = Q.has('sil');   // 影絵表現（試験）
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x9a7d62, 0.0042);
+scene.fog = new THREE.FogExp2(SIL ? 0xc9885a : 0x9a7d62, SIL ? 0.0075 : 0.0042);
 const cam = new THREE.PerspectiveCamera(54, 9 / 16, 0.1, 4000);
 const scopeCam = new THREE.PerspectiveCamera(8, 1, 0.1, 4000);
 let composer;
@@ -48,21 +49,21 @@ const skyMat = new THREE.ShaderMaterial({
     vec3 top=vec3(.06,.08,.11), mid=vec3(.42,.33,.27), low=vec3(.92,.58,.28);
     vec3 c=mix(low,mid,smoothstep(0.,.28,h)); c=mix(c,top,smoothstep(.22,.9,h));
     vec3 sd=normalize(vec3(-.35,.16,-.9)); float s=max(dot(p,sd),0.);
-    c+=vec3(1.,.62,.28)*pow(s,24.)*.9 + vec3(1.,.8,.5)*pow(s,400.)*3.;
+    c+=vec3(1.,.62,.28)*pow(s,24.)*.9*${SIL?'1.8':'1.'} + vec3(1.,.8,.5)*pow(s,400.)*3.;
     gl_FragColor=vec4(c,1.);}`
 });
 const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(3000, 24, 12), skyMat); scene.add(skyMesh);
 {
   const pm = new THREE.PMREMGenerator(renderer);
   const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), skyMat));
-  scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = 0.9;
+  scene.environment = pm.fromScene(es, 0.02).texture; scene.environmentIntensity = SIL ? 0.10 : 0.9;
 }
-const sun = new THREE.DirectionalLight(0xffb77a, 4.2);
+const sun = new THREE.DirectionalLight(0xffb77a, SIL ? 9 : 4.2);
 sun.position.set(-350, 140, -900); sun.castShadow = true; sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -105, right: 105, top: 105, bottom: -105, near: 1, far: 2400 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.5;
 sun.target.position.set(0, 0, -60);
-scene.add(sun, sun.target, new THREE.HemisphereLight(0x6a7f9a, 0x3a2e24, 0.7));
+scene.add(sun, sun.target, new THREE.HemisphereLight(0x6a7f9a, 0x3a2e24, SIL ? 0.08 : 0.7));
 
 // ---- 素材 ----
 const tl = new THREE.TextureLoader();
@@ -828,7 +829,7 @@ function allyUpdate(dt) {
 function allyBlast(x, z) { for (const a of allies) if (a.dead <= 0 && Math.hypot(a.pos.x - x, a.pos.z - z) < 12) { allyBoom(a); } }
 
 // ================= 毎フレーム更新 =================
-const sunBase = new THREE.Vector3(-350, 140, -900);
+const sunBase = SIL ? new THREE.Vector3(-120, 60, -900) : new THREE.Vector3(-350, 140, -900);
 function step(dt) {
   if (NORENDER) scene.updateMatrixWorld();
   S.t += dt;
