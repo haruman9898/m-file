@@ -16,18 +16,18 @@ def empty(name, loc, parent=None):
     e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.location = loc
     if parent: e.parent = parent
     return e
-def fin(o, m, parent, bevel=0.0):
+def fin(o, m, parent, bevel=0.0, bseg=1):
     o.data.materials.append(M[m])
     for p in o.data.polygons: p.use_smooth = False
-    if bevel: b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = 1; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(40)
+    if bevel: b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = bseg; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(40)
     o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted(); return o
-def box(name, m, parent, size, loc, rot=(0, 0, 0), bevel=0.35, taper=None):
+def box(name, m, parent, size, loc, rot=(0, 0, 0), bevel=0.35, taper=None, bseg=1):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
         if taper and v.co.z < 0: v.co.x *= taper[0]; v.co.y *= taper[1]
         v.co.x *= size[0]; v.co.y *= size[1]; v.co.z *= size[2]
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
-    o.location = loc; o.rotation_euler = [math.radians(r) for r in rot]; return fin(o, m, parent, bevel)
+    o.location = loc; o.rotation_euler = [math.radians(r) for r in rot]; return fin(o, m, parent, bevel, bseg)
 def cyl(name, m, parent, r, d, loc, rot=(0, 0, 0), seg=24, r2=None, bevel=0.0):
     bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r, radius2=(r if r2 is None else r2), depth=d, location=loc, rotation=[math.radians(a) for a in rot])
     o = bpy.context.object; o.name = name; return fin(o, m, parent, bevel)
@@ -40,12 +40,19 @@ def limb(name, m, parent, p0, p1, r, seg=10, r2=None):
     p0, p1 = Vector(p0), Vector(p1); d = p1 - p0
     bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r, radius2=(r if r2 is None else r2), depth=d.length, location=(p0 + p1) / 2)
     o = bpy.context.object; o.name = name; o.rotation_euler = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler(); return fin(o, m, parent)
-def disc_pair(pref, parent, z, R, depth, yo, hub=True, ring=True):   # 左右の円盤（軸=Y）。面に凹みリング＋ハブ
-    for s, n in ((1, 'L'), (-1, 'R')):
-        cyl(f'{pref}_disc_{n}', 'armor', parent, R, depth, (0, s * yo, z), rot=(90, 0, 0), seg=26, bevel=0.5)
-        cyl(f'{pref}_face_{n}', 'dark', parent, R * .72, 1.0, (0, s * (yo + depth / 2 + .1), z), rot=(90, 0, 0), seg=22)
-        cyl(f'{pref}_hub_{n}', 'steel', parent, R * .3, 1.6, (0, s * (yo + depth / 2 + .6), z), rot=(90, 0, 0), seg=14)
-        if ring: tor(f'{pref}_ring_{n}', 'dark', parent, R * .95, .45, (0, s * (yo + depth / 2 - .1), z))
+STEPS = [(1.0, 1.0, 'steel'), (.86, 1.2, 'dark'), (.72, 1.0, 'armor'), (.58, 1.3, 'steel'), (.44, 1.4, 'dark'), (.28, 1.6, 'armor')]
+def stepped(pref, parent, c, y0, s_, R, n=5, seg=16, sat=False):   # 大きさの異なる同心円を段状に重ねる（軸=Y）。c=(x,z)、y0=面の位置
+    cum = 0.0
+    for k, (rf, h, m) in enumerate(STEPS[:n]):
+        cyl(f'{pref}_st{k}', m, parent, R * rf, h, (c[0], s_ * (y0 + cum + h / 2 - .2), c[1]), rot=(90, 0, 0), seg=seg); cum += h
+    if sat:   # 縁の小円（大きさ違い）
+        for k, (ang, rr) in enumerate(((35, .17), (155, .11), (265, .14))):
+            a = math.radians(ang); cyl(f'{pref}_sat{k}', 'steel' if k != 1 else 'yellow', parent, R * rr, 1.1, (c[0] + math.cos(a) * R * .8, s_ * (y0 + .45), c[1] + math.sin(a) * R * .8), rot=(90, 0, 0), seg=8)
+def disc_pair(pref, parent, z, R, depth, yo, hub=True, ring=True):   # 左右の円盤（軸=Y）。縁に段付きの同心円
+    big = R > 8
+    for s_, n in ((1, 'L'), (-1, 'R')):
+        cyl(f'{pref}_disc_{n}', 'armor', parent, R, depth, (0, s_ * yo, z), rot=(90, 0, 0), seg=20 if big else 14, bevel=.5)
+        stepped(f'{pref}_{n}', parent, (0, z), yo + depth / 2, s_, R * .94, n=5 if big else 3, seg=16 if big else 12, sat=big)
 def hazard(prefix, parent, y, zc, h, x0, x1, n=4, m='yellow'):   # 斜めの黄色い帯
     for i in range(n):
         z = zc - h / 2 + (i + .5) * h / n
@@ -60,12 +67,12 @@ box('hip_hub', 'dark', root, (9, 12, 15), (0, 0, HIP_Z), bevel=.5)
 box('hip_panel', 'white', root, (.5, 4, 1.4), (-4.9, 0, HIP_Z + 2.5), bevel=0); box('hip_panel2', 'yellow', root, (.5, 4, 1.0), (-4.9, 0, HIP_Z + .6), bevel=0)
 # ---- 大腿（股関節ピボットの子）：箱型の大きな装甲 ----
 box('thigh_clamp', 'dark', hip, (11, 10, 7), (0, 0, HIP_Z - 8.5), bevel=.5)
-box('thigh_shell', 'armor', hip, (17, 11, 29), (3.5, 0, 80.5), bevel=.7)
-box('thigh_front', 'armor', hip, (4.5, 10, 25), (-5.8, 0, 81), bevel=.5)
-box('thigh_rear', 'armor', hip, (2.4, 10, 24), (13.2, 0, 80.5), bevel=.5)
+box('thigh_shell', 'armor', hip, (17, 11, 29), (3.5, 0, 80.5), bevel=3.2, bseg=3)
+box('thigh_front', 'armor', hip, (4.5, 10, 25), (-5.8, 0, 81), bevel=1.7, bseg=2)
+box('thigh_rear', 'armor', hip, (2.4, 10, 24), (13.2, 0, 80.5), bevel=1.0, bseg=2)
 for i in range(4): box(f'thigh_vent_{i}', 'rubber', hip, (.5, 7.5, .8), (14.6, 0, 74 + i * 3.4), bevel=0)
 for s, n in ((1, 'L'), (-1, 'R')):
-    box(f'thigh_side_{n}', 'armor', hip, (15, 1.8, 27), (3.5, s * 6.4, 80.5), bevel=.5)
+    box(f'thigh_side_{n}', 'armor', hip, (15, 1.8, 27), (3.5, s * 6.4, 80.5), bevel=.85, bseg=2)
     hazard(f'thigh_hz_{n}', hip, s * 7.5, 80.5, 22, -2, 8, n=4)
     cyl(f'thigh_hyd_sleeve_{n}', 'dark', hip, 1.8, 13, (-9.5, s * 3.8, 90), rot=(0, 8, 0), seg=10); cyl(f'thigh_hyd_rod_{n}', 'steel', hip, 1.0, 20, (-10.3, s * 3.8, 76), rot=(0, 8, 0), seg=8)
 box('thigh_light', 'glow', hip, (.4, 2.0, 1.0), (-8.4, 0, 70), bevel=0)
@@ -75,8 +82,8 @@ disc_pair('knee', hip, KNEE_Z, 9.5, 7.0, 8.0)
 box('knee_hub', 'dark', hip, (9, 11, 12), (0, 0, KNEE_Z), bevel=.5)
 for s, n in ((1, 'L'), (-1, 'R')): cyl(f'knee_drum_{n}', 'armor', hip, 4.6, 3.2, (-1.5, s * 8.2, 47), rot=(90, 0, 0), seg=16); cyl(f'knee_drum_hub_{n}', 'steel', hip, 2.0, 1.0, (-1.5, s * 9.9, 47), rot=(90, 0, 0), seg=10)
 # ---- 下腿（膝ピボットの子）：先細りの装甲 ----
-box('shin_main', 'armor', knee, (12.5, 10.5, 34), (0, 0, 33), bevel=.6, taper=(.68, .7))
-box('shin_front', 'armor', knee, (3.2, 8, 24), (-5.4, 0, 33), bevel=.5, taper=(.7, .8))
+box('shin_main', 'armor', knee, (12.5, 10.5, 34), (0, 0, 33), bevel=3.0, taper=(.68, .7), bseg=3)
+box('shin_front', 'armor', knee, (3.2, 8, 24), (-5.4, 0, 33), bevel=1.3, taper=(.7, .8), bseg=2)
 box('shin_warning', 'red', knee, (.5, 4, 3), (-7.4, 0, 43), bevel=0)
 for s, n in ((1, 'L'), (-1, 'R')):
     box(f'shin_side_{n}', 'armor', knee, (10, 1.6, 30), (0, s * 4.7, 34), bevel=.4, taper=(.7, 1))
@@ -94,15 +101,17 @@ for k, ang in enumerate((40, 140, 220, 320)):
     box(f'foot_pad_{k}', 'rubber', ank, (3.2, 3.6, 1.2), (math.cos(a) * 15.5, math.sin(a) * 15.5, .6), rot=(0, 0, ang), bevel=.2)
 
 # ---- 追加ディテール（参照の「機械の寄せ集め」感）----
-box('thigh_shoulder', 'armor', hip, (14, 13.5, 5), (2.5, 0, 96.5), bevel=.6); box('thigh_chin', 'armor', hip, (15, 12.5, 4), (3.5, 0, 66.5), bevel=.6)
+box('thigh_shoulder', 'armor', hip, (14, 13.5, 5), (2.5, 0, 96.5), bevel=2.2, bseg=2); box('thigh_chin', 'armor', hip, (15, 12.5, 4), (3.5, 0, 66.5), bevel=1.8, bseg=2)
 for s, n in ((1, 'L'), (-1, 'R')):
     box(f'thigh_panel_{n}', 'dark', hip, (8, 1.0, 6), (6.5, s * 7.6, 86), bevel=.3); box(f'thigh_label_{n}', 'white', hip, (3, .5, 1.6), (4.5, s * 8.2, 86.5), bevel=0)
-    tor(f'thigh_cable_{n}', 'rubber', hip, 5.5, .55, (11.5, s * 3.0, 94.5), rot=(0, 90, 0), seg=16)
+    tor(f'thigh_cable_{n}', 'rubber', hip, 5.5, .55, (11.5, s * 3.0, 94.5), rot=(0, 90, 0), seg=10)
     cyl(f'thigh_hyd2_sleeve_{n}', 'dark', hip, 1.5, 10, (-9.6, s * 6.2, 66.5), rot=(0, -6, 0), seg=10); cyl(f'thigh_hyd2_rod_{n}', 'steel', hip, .85, 16, (-9.0, s * 6.2, 56), rot=(0, -6, 0), seg=8)
     for zz in (32.0, 22.5):
-        cyl(f'shin_disc_{n}_{int(zz)}', 'armor', knee, 2.8, 2.2, (0, s * 7.2, zz), rot=(90, 0, 0), seg=16); cyl(f'shin_disc_hub_{n}_{int(zz)}', 'steel', knee, 1.2, 1.0, (0, s * 8.5, zz), rot=(90, 0, 0), seg=10)
+        stepped(f'shin_disc_{n}_{int(zz)}', knee, (0, zz), 6.3, s, 3.0, n=3, seg=12)
+for s, n in ((1, 'L'), (-1, 'R')):
+    stepped(f'shin_big_{n}', knee, (1.0, 42.0), 6.5, s, 4.2, n=4, seg=14); stepped(f'thigh_rim_a_{n}', hip, (-2.0, 93.0), 7.9, s, 3.4, n=3, seg=12); stepped(f'thigh_rim_b_{n}', hip, (8.5, 69.0), 7.9, s, 2.6, n=3, seg=10)
 for i in range(3): limb(f'shin_cable_b{i}', 'rubber', knee, (6.8, (i - 1) * 1.6, 50), (5.3, (i - 1) * 1.6, 20), .7, seg=6)
-box('shin_lower_guard', 'armor', knee, (9, 7.5, 6), (0, 0, 17.5), bevel=.5); box('shin_label', 'white', knee, (.5, 3.0, 2.0), (-6.0, 0, 27), bevel=0)
+box('shin_lower_guard', 'armor', knee, (9, 7.5, 6), (0, 0, 17.5), bevel=2.0, bseg=2); box('shin_label', 'white', knee, (.5, 3.0, 2.0), (-6.0, 0, 27), bevel=0)
 for k, ang in enumerate((40, 140, 220, 320)):   # 爪を2節に
     a = math.radians(ang); box(f'foot_claw2_{k}', 'dark', ank, (5.5, 2.4, 2.0), (math.cos(a) * 16.0, math.sin(a) * 16.0, 2.2), rot=(0, 0, ang), bevel=.3)
 cyl('foot_stack_a', 'steel', ank, 2.6, 3.5, (0, 0, 9.5), seg=12); cyl('foot_stack_b', 'dark', ank, 3.6, 2.0, (0, 0, 11.6), seg=12)
@@ -114,31 +123,26 @@ def seam(name, parent, size, loc, m='rubber'): box(name, m, parent, size, loc, b
 for s, n in ((1, 'L'), (-1, 'R')):
     for zz in (72.0, 79.5, 87.0): seam(f'thigh_seam_{n}_{int(zz)}', hip, (14.5, .35, .45), (3.5, s * 7.35, zz))
     seam(f'thigh_vseam_{n}', hip, (.45, .35, 26), (-3.2, s * 7.35, 80.5)); seam(f'thigh_vseam2_{n}', hip, (.45, .35, 26), (10.2, s * 7.35, 80.5))
-    bolts(f'thigh_bolt_{n}', hip, [(x, s * 7.6, z) for x in (0.0, 7.0) for z in (68.5, 75.5, 83.5, 91.0)], 'y')
+    bolts(f'thigh_bolt_{n}', hip, [(x, s * 7.6, z) for x in (3.5,) for z in (68.5, 75.5, 83.5, 91.0)], 'y')
     box(f'thigh_stripe_{n}', 'red', hip, (.5, 1.2, 8), (-8.1, s * 3.8, 84), bevel=0)
     box(f'thigh_tank_{n}', 'dark', hip, (3.5, 2.2, 14), (14.2, s * 4.2, 86), bevel=.4)
     for zz in (80.0, 92.0): cyl(f'thigh_tank_band_{n}_{int(zz)}', 'steel', hip, 1.4, .9, (14.2, s * 4.2, zz), seg=8)
 for i in range(3): limb(f'thigh_hose_{i}', 'rubber', hip, (-6.5 + i * .3, (i - 1) * 2.4, 94.5), (-8.3, (i - 1) * 1.8, 68), .5, seg=6)
 for x in (-7.5, 0, 7.5, 14): box(f'thigh_rib_{x}', 'dark', hip, (1.2, 8.4, 1.2), (x, 0, 99.2), bevel=0)
 for s, n in ((1, 'L'), (-1, 'R')):
-    cnt = 8
-    bolts(f'hip_ring_{n}', root, [(math.cos(2*math.pi*k/cnt) * 8.3, s * 12.9, HIP_Z + math.sin(2*math.pi*k/cnt) * 8.3) for k in range(cnt)], 'y', r=.5)
-    cyl(f'hip_cap_{n}', 'steel', root, 1.8, 1.4, (0, s * 13.8, HIP_Z), rot=(90, 0, 0), seg=10)
+    pass
     limb(f'hip_pipe_{n}', 'steel', root, (-7.5, s * 5.5, HIP_Z + 8), (-8.5, s * 5.5, HIP_Z - 7), .9, seg=8)
 for s, n in ((1, 'L'), (-1, 'R')):
-    cnt = 7
-    bolts(f'knee_ring_{n}', hip, [(math.cos(2*math.pi*k/cnt) * 7.0, s * 11.7, KNEE_Z + math.sin(2*math.pi*k/cnt) * 7.0) for k in range(cnt)], 'y', r=.5)
-    cyl(f'knee_cap_{n}', 'steel', hip, 2.0, 1.2, (0, s * 12.4, KNEE_Z), rot=(90, 0, 0), seg=10)
-    tor(f'knee_cable_{n}', 'rubber', hip, 7.5, .5, (1.0, s * 5.6, KNEE_Z + 1), rot=(90, 0, 0), seg=18)
+    pass
 box('knee_front_guard', 'armor', hip, (4.0, 9.0, 8.0), (-9.5, 0, KNEE_Z + 1), bevel=.5, rot=(0, -12, 0))
 for k in range(3): seam(f'knee_guard_line_{k}', hip, (.4, 8.4, .4), (-11.6, 0, KNEE_Z - 2 + k * 2.6))
 for s, n in ((1, 'L'), (-1, 'R')):
     for zz in (22.0, 29.0, 38.0, 45.0): seam(f'shin_seam_{n}_{int(zz)}', knee, (9.0 * (.72 + .28 * (zz - 17) / 33), .35, .4), (0, s * 5.55, zz))
-    bolts(f'shin_bolt_{n}', knee, [(x, s * 5.6, z) for x in (-3.0, 3.0) for z in (24.0, 31.0, 41.0, 47.0)], 'y', r=.5)
+    bolts(f'shin_bolt_{n}', knee, [(x, s * 5.6, z) for x in (0.0,) for z in (24.0, 31.0, 41.0, 47.0)], 'y', r=.5)
     box(f'shin_vent_{n}', 'dark', knee, (5.0, .8, 4.0), (0, s * 6.0, 39.0), bevel=0)
     for k in range(3): seam(f'shin_vent_slat_{n}_{k}', knee, (4.2, .3, .35), (0, s * 6.5, 37.8 + k * 1.2), m='steel')
 for k in range(3): seam(f'shin_front_seam_{k}', knee, (.4, 6.5, .4), (-7.2, 0, 26 + k * 6))
-box('shin_visor', 'armor', knee, (6.5, 10.5, 2.5), (-3.5, 0, 50.5), bevel=.4); box('shin_stripe_y', 'yellow', knee, (.5, 6, 1.4), (-7.0, 0, 46), bevel=0)
+box('shin_visor', 'armor', knee, (6.5, 10.5, 2.5), (-3.5, 0, 50.5), bevel=1.1, bseg=2); box('shin_stripe_y', 'yellow', knee, (.5, 6, 1.4), (-7.0, 0, 46), bevel=0)
 box('shin_stripe_r', 'red', knee, (.5, 6, 1.0), (-7.1, 0, 31), bevel=0)
 for i in range(4): box(f'shin_rear_rib_{i}', 'dark', knee, (1.0, 7.0, 1.0), (4.3 + i * .15, 0, 24 + i * 6), bevel=0)
 for s, n in ((1, 'L'), (-1, 'R')):
@@ -198,7 +202,7 @@ if DO_RENDER:
         l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = 250; lo = bpy.data.objects.new('l', l); sc.collection.objects.link(lo); lo.location = (x, y, z)
         d = Vector((0, 0, 60)) - lo.location; lo.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('SAMPLES', 40)); sc.cycles.use_denoising = True
-    sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x = 520; sc.render.resolution_y = 1000
+    sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x = 780; sc.render.resolution_y = 1500
     views = {'front': (-400, 0, 60, 90, 0, -90), 'right': (0, 400, 60, 90, 0, 180), 'back': (400, 0, 60, 90, 0, 90), 'left': (0, -400, 60, 90, 0, 0)}
     for name, (x, y, z, rx, ry, rz) in views.items():
         co.location = (x, y, z); co.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz)); sc.render.filepath = os.path.join(OUT, f'leg_{name}.png'); bpy.ops.render.render(write_still=True)
