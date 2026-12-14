@@ -1,0 +1,5 @@
+source: https://github.com/yskim3271/hybrid-voxel-sprite (skills/hybrid-voxel-sprite)
+commit: 7fb72f2b75cd49d9ceb7ab312a44d4ee9a407cf2
+license: MIT
+audited: 2026-12 (read-only review; no hooks/obfuscation/exfiltration found)
+local rule: do NOT use mesh_source.mjs providers 'tripo' or 'command', and do not pass any API key.
