@@ -64,6 +64,38 @@ cyl('mc_spine_rod', 'pelvis', (0, .02, 1.12), (0, .02, 1.32), .03); add += 1
 # 首: ケーブル
 cyl('mc_neck_cable_a', 'torso', (.03, -.03, 1.66), (.03, -.03, 1.78), .012); add += 1
 cyl('mc_neck_cable_b', 'torso', (-.03, -.03, 1.66), (-.03, -.03, 1.78), .012); add += 1
+
+# ---------- ②大きさの違う円を重ねたリング（関節の外側）。左右は同じ関数でミラー ----------
+def outer_x(nm, zc, s, half=.06):
+    vs = np.array([v.co for v in bpy.data.objects[nm].data.vertices]); m = np.abs(vs[:, 2] - zc) < half
+    return (vs[m, 0].max() if s > 0 else vs[m, 0].min()) if m.any() else None
+def ring_stack(nm, parent, c, s, radii, step=.009, seg=28):
+    """c: 最初の円盤が面に接する位置。外側へ向けて半径を小さくしながら重ねる（X軸方向の円筒）。"""
+    for i, r in enumerate(radii):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=seg, radius=r, depth=step * (1.6 if i == 0 else 1.0), location=(c[0] + s * (i * step + step * .3), c[1], c[2]))
+        o = bpy.context.object; o.name = f'{nm}_{i}'; o.rotation_euler = (0, math.radians(90), 0)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+        o.data.materials.append(mat_joint if i % 2 == 0 else mat_inner); o['parent_part'] = parent
+        for p in o.data.polygons: p.use_smooth = True
+    # 中心のボルト
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=radii[-1] * .35, depth=step, location=(c[0] + s * (len(radii) * step + step * .5), c[1], c[2]))
+    o = bpy.context.object; o.name = f'{nm}_bolt'; o.rotation_euler = (0, math.radians(90), 0); bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    o.data.materials.append(mat_inner); o['parent_part'] = parent
+RINGS = [  # 名前, 親(接続先パーツ接尾辞), 部位, 関節の元座標(y,z), 基準パーツ, 半径列
+    ('knee', 'shin', (-.017, -.175), 'thigh', [.085, .066, .048, .03]),
+    ('hip', 'thigh', (0, -.047), 'pelvis', [.075, .056, .038]),
+    ('ankle', 'foot', (-.011, -.375), 'shin', [.06, .045, .03]),
+    ('elbow', 'forearm', (.014, .175), 'upperarm', [.05, .037, .025]),
+    ('shoulder', 'upperarm', (.01, .285), 'torso', [.066, .05, .035]),
+]
+for sg, s in (('L', 1), ('R', -1)):
+    for nm, par, (jy, jz), base, radii in RINGS:
+        bn = base if base in ('torso', 'pelvis') else f'{base}_{sg}'
+        zc = 1.0 + 2 * jz
+        ox = outer_x(bn, zc + (.0 if base != 'torso' else -.02), s, .07)
+        if nm == 'shoulder': ox = outer_x(f'upperarm_{sg}', zc, s, .06)
+        if ox is None: print('skip', nm, sg); continue
+        ring_stack(f'ring_{nm}_{sg}', f'{par}_{sg}', (ox - s * .004, jy * 2, zc), s, radii); add += 1
 rep['mechanism_objects'] = add
 json.dump(rep, open(DST.replace('.blend', '_report.json'), 'w'), indent=1)
 bpy.ops.wm.save_as_mainfile(filepath=DST); print('DETAIL', add, json.dumps(rep)[:600])
