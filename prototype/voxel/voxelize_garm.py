@@ -27,8 +27,10 @@ def load_glb(path):
     mat = j['materials'][p['material']]
     col = img(mat['pbrMetallicRoughness']['baseColorTexture']['index']); emi = img(mat['emissiveTexture']['index']) if 'emissiveTexture' in mat else None
     return pos, uv, idx, col, emi
-def sample(tex, uv):   # glTF: v は上から
-    h, w = tex.shape[:2]; x = np.clip((uv[:, 0] % 1.0) * w, 0, w - 1).astype(int); y = np.clip((uv[:, 1] % 1.0) * h, 0, h - 1).astype(int); return tex[y, x].astype(np.float64)
+def sample(tex, uv):   # glTF: v は上から。バイリニア補間でJPEGのざらつきを抑える
+    h, w = tex.shape[:2]; fx = np.clip((uv[:, 0] % 1.0) * w - 0.5, 0, w - 1.001); fy = np.clip((uv[:, 1] % 1.0) * h - 0.5, 0, h - 1.001)
+    x0 = fx.astype(int); y0 = fy.astype(int); tx = (fx - x0)[:, None]; ty = (fy - y0)[:, None]; t = tex.astype(np.float64)
+    return (t[y0, x0] * (1 - tx) + t[y0, x0 + 1] * tx) * (1 - ty) + (t[y0 + 1, x0] * (1 - tx) + t[y0 + 1, x0 + 1] * tx) * ty
 def blur(a, r):
     for ax in range(3):
         c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in range(3)]), axis=ax)

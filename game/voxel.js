@@ -47,7 +47,7 @@ void main(){
   vec4 nao = texelFetch(tNao, c, 0);
   vec3 nb = nao.rgb * 2.0 - 1.0;
   vec3 fn = vec3(0.0); if (axis == 0) fn.x = -stp.x; else if (axis == 1) fn.y = -stp.y; else fn.z = -stp.z;
-  vec3 nl = normalize(mix(fn, nb, 0.55) + 1e-5);
+  vec3 nl = normalize(mix(fn, nb, 0.7) + 1e-5);
   vec3 nw = normalize(transpose(mat3(uInv)) * nl);
   vec3 wp = ro + rd * tHit;
   vec4 clip = uVP * vec4(wp, 1.0); gl_FragDepth = clip.z / clip.w * 0.5 + 0.5;
@@ -57,8 +57,13 @@ void main(){
   float lit = max(band, 0.0);
   float hemi = nw.y * 0.5 + 0.5;
   float ao = mix(1.0, nao.a, 1.0);
-  vec3 base = toLin(alb.rgb) * uDark;
+  vec3 a0 = alb.rgb; float lm = dot(a0, vec3(.3, .59, .11));
+  a0 = mix(vec3(lm), a0, 1.18); a0 = clamp((a0 - 0.42) * 1.35 + 0.42, 0.0, 1.0);   // 色を引き締める（彩度とコントラスト）
+  vec3 base = toLin(a0) * uDark;
   vec3 col = base * (uSunCol * lit * (0.55 + 0.45 * ao) + mix(uGnd, uSky, hemi) * ao);
+  float ndv = clamp(dot(nw, -rd), 0.0, 1.0); vec3 rf = reflect(rd, nw);
+  col += mix(uGnd, uSky, rf.y * 0.5 + 0.5) * (0.03 + 0.22 * pow(1.0 - ndv, 3.0)) * (0.4 + 0.6 * ao);   // 空の映り込み（縁を持ち上げて形を出す）
+  col *= 1.0;
   if (alb.a < 0.99) col += base * uEmis;
   col += vec3(uFlash);
   float d = length(wp - ro); float fog = 1.0 - exp(-uFogD * uFogD * d * d);
