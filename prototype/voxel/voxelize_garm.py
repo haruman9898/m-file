@@ -6,6 +6,8 @@ import json, struct, sys, zlib, base64, io, os
 import numpy as np
 from PIL import Image
 VOX = float(sys.argv[1]) if len(sys.argv) > 1 else 0.32
+PAL = int(sys.argv[2]) if len(sys.argv) > 2 else 0      # >0: 色をK色のパレットに量子化（フラットなボクセルアート調）
+SUF = sys.argv[3] if len(sys.argv) > 3 else ''
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..', 'game', 'models')
 # ゲームでのメッシュ倍率（main.js の SKIN メッシュ scale）→ 軸ごとの実寸
 SCALES = {'torso': (30 / 0.478, 13 / 0.288, 46), 'turret': (18, 18, 18), 'core': (15.4, 15.4, 15.4), 'upper-leg': (35, 35, 35), 'lower-leg': (38, 38, 38)}
@@ -64,6 +66,14 @@ def voxelize(name):
             sh = np.roll(occ, s, ax); shc = np.roll(rgb, s, ax); she = np.roll(em, s, ax); new = sh & ~occ2
             rgb2[new] = shc[new]; em2[new] = she[new]; occ2 |= new
     occ, rgb, em = occ2, rgb2, em2
+    if PAL:   # k-means でパレット化。彩度を持ち上げ、明度は段階化してフラットに
+        pts = rgb[occ]; rng = np.random.default_rng(1); cen = pts[rng.choice(len(pts), PAL, replace=False)]
+        for _ in range(12):
+            d = ((pts[:, None, :] - cen[None]) ** 2).sum(-1); lab = d.argmin(1)
+            for k in range(PAL):
+                m = lab == k
+                if m.any(): cen[k] = pts[m].mean(0)
+        l = cen.mean(1, keepdims=True); cen = np.clip(l + (cen - l) * 1.35, 0, 255); rgb = rgb.copy(); rgb[occ] = cen[lab]
     # 法線とAO（占有の平滑勾配）
     bl = blur(occ.astype(np.float64), 2); gz, gy, gx = np.gradient(bl); nrm = -np.stack([gx, gy, gz], -1); ln = np.linalg.norm(nrm, axis=-1, keepdims=True); nrm = np.where(ln > 1e-6, nrm / np.maximum(ln, 1e-6), 0)
     ao = 1 - np.clip((blur(occ.astype(np.float64), 3) - 0.30) * 1.5, 0, 0.65)
@@ -71,6 +81,6 @@ def voxelize(name):
     nao = np.zeros((*N[::-1], 4), np.uint8); nao[..., :3] = np.clip((nrm * 0.5 + 0.5) * 255, 0, 255); nao[..., 3] = np.clip(ao * 255, 0, 255)
     raw = alb.tobytes() + nao.tobytes(); z = base64.b64encode(zlib.compress(raw, 9)).decode()
     meta = dict(name=name, dims=[int(x) for x in N], bmin=[float(x) for x in bmin], bmax=[float(x) for x in bmax], voxels=int(occ.sum()))
-    open(os.path.join(ROOT, f'voxel-{name}.js'), 'w').write('export const META=' + json.dumps(meta) + ';\nexport default "' + z + '";\n')
+    open(os.path.join(ROOT, f'voxel-{name}{SUF}.js'), 'w').write('export const META=' + json.dumps(meta) + ';\nexport default "' + z + '";\n')
     print(name,flush=True) if False else print(name, 'dims', N, 'voxels', int(occ.sum()), 'bytes(js)', len(z))
 for n in SCALES: voxelize(n)

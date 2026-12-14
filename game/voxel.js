@@ -17,7 +17,7 @@ uniform sampler3D tAlb; uniform sampler3D tNao;
 uniform vec3 uBmin; uniform vec3 uBmax; uniform vec3 uDims;
 uniform mat4 uInv; uniform mat4 uVP;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd;
-uniform vec3 uFogCol; uniform float uFogD; uniform float uBands; uniform float uDark; uniform float uEmis; uniform float uFlash;
+uniform vec3 uFogCol; uniform float uFogD; uniform float uSmooth; uniform float uBands; uniform float uDark; uniform float uEmis; uniform float uFlash;
 vec3 toLin(vec3 c){ return pow(c, vec3(2.2)); }
 void main(){
   vec3 ro = cameraPosition; vec3 rd = normalize(vW - ro);
@@ -47,7 +47,7 @@ void main(){
   vec4 nao = texelFetch(tNao, c, 0);
   vec3 nb = nao.rgb * 2.0 - 1.0;
   vec3 fn = vec3(0.0); if (axis == 0) fn.x = -stp.x; else if (axis == 1) fn.y = -stp.y; else fn.z = -stp.z;
-  vec3 nl = normalize(mix(fn, nb, 0.7) + 1e-5);
+  vec3 nl = normalize(mix(fn, nb, uSmooth) + 1e-5);
   vec3 nw = normalize(transpose(mat3(uInv)) * nl);
   vec3 wp = ro + rd * tHit;
   vec4 clip = uVP * vec4(wp, 1.0); gl_FragDepth = clip.z / clip.w * 0.5 + 0.5;
@@ -76,8 +76,10 @@ async function inflate(b64) {
   const ds = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'));
   return new Uint8Array(await new Response(ds).arrayBuffer());
 }
+export let VARIANT = '';
+export const setVariant = v => { VARIANT = v; };
 export async function loadVoxelPart(name) {
-  const mod = await import(`./models/voxel-${name}.js`); const m = mod.META, raw = await inflate(mod.default);
+  const mod = await import(`./models/voxel-${name}${VARIANT}.js`); const m = mod.META, raw = await inflate(mod.default);
   const n = m.dims[0] * m.dims[1] * m.dims[2] * 4;
   const mk = off => { const t = new THREE.Data3DTexture(raw.slice(off, off + n), m.dims[0], m.dims[1], m.dims[2]); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   return { meta: m, tAlb: mk(0), tNao: mk(n) };
@@ -86,7 +88,7 @@ export async function loadVoxelPart(name) {
 /** ライト等の共有ユニフォーム（毎フレーム main 側が更新） */
 export const VX = {
   sunDir: new THREE.Vector3(0, 1, 0), sunCol: new THREE.Vector3(1, 1, 1), sky: new THREE.Vector3(.4, .45, .55), gnd: new THREE.Vector3(.25, .2, .16),
-  fogCol: new THREE.Vector3(.6, .5, .4), fogD: 0.0042, bands: 4, emis: 0.8,
+  fogCol: new THREE.Vector3(.6, .5, .4), fogD: 0.0042, bands: 4, smooth: 0.7, emis: 0.8,
 };
 
 /** srcMesh（旧メッシュ）と同じ親・同じ局所変換に、ボクセル用のプロキシ箱を置く。 */
@@ -97,7 +99,7 @@ export function addVoxelProxy(src, part) {
     tAlb: { value: part.tAlb }, tNao: { value: part.tNao }, uBmin: { value: new THREE.Vector3().fromArray(m.bmin) }, uBmax: { value: new THREE.Vector3().fromArray(m.bmax) }, uDims: { value: new THREE.Vector3().fromArray(m.dims) },
     uInv: { value: new THREE.Matrix4() }, uVP: { value: new THREE.Matrix4() },
     uSunDir: { value: VX.sunDir }, uSunCol: { value: VX.sunCol }, uSky: { value: VX.sky }, uGnd: { value: VX.gnd }, uFogCol: { value: VX.fogCol },
-    uFogD: { value: VX.fogD }, uBands: { value: VX.bands }, uDark: { value: 1 }, uEmis: { value: VX.emis }, uFlash: { value: 0 },
+    uFogD: { value: VX.fogD }, uBands: { value: VX.bands }, uSmooth: { value: VX.smooth }, uDark: { value: 1 }, uEmis: { value: VX.emis }, uFlash: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: U, side: THREE.BackSide, glslVersion: THREE.GLSL3, transparent: false });
   const mesh = new THREE.Mesh(geo, mat);
