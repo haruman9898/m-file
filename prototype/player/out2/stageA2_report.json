@@ -1,0 +1,83 @@
+{
+ "backpack": {
+  "faces_before": 1026,
+  "panels": 19,
+  "faces_after": 744
+ },
+ "foot_L": {
+  "faces_before": 607,
+  "panels": 8,
+  "faces_after": 458
+ },
+ "foot_R": {
+  "faces_before": 571,
+  "panels": 10,
+  "faces_after": 440
+ },
+ "forearm_L": {
+  "faces_before": 168,
+  "panels": 6,
+  "faces_after": 108
+ },
+ "forearm_R": {
+  "faces_before": 172,
+  "panels": 6,
+  "faces_after": 112
+ },
+ "hand_L": {
+  "faces_before": 441,
+  "panels": 2,
+  "faces_after": 263
+ },
+ "hand_R": {
+  "faces_before": 462,
+  "panels": 2,
+  "faces_after": 297
+ },
+ "head": {
+  "faces_before": 705,
+  "panels": 11,
+  "faces_after": 563
+ },
+ "pelvis": {
+  "faces_before": 1856,
+  "panels": 27,
+  "faces_after": 1131
+ },
+ "shin_L": {
+  "faces_before": 645,
+  "panels": 15,
+  "faces_after": 513
+ },
+ "shin_R": {
+  "faces_before": 679,
+  "panels": 14,
+  "faces_after": 526
+ },
+ "thigh_L": {
+  "faces_before": 380,
+  "panels": 8,
+  "faces_after": 279
+ },
+ "thigh_R": {
+  "faces_before": 428,
+  "panels": 5,
+  "faces_after": 291
+ },
+ "torso": {
+  "faces_before": 1921,
+  "panels": 24,
+  "faces_after": 1374
+ },
+ "upperarm_L": {
+  "faces_before": 463,
+  "panels": 8,
+  "faces_after": 350
+ },
+ "upperarm_R": {
+  "faces_before": 467,
+  "panels": 8,
+  "faces_after": 348
+ },
+ "mechanism_objects": 17
+}
