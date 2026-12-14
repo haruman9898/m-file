@@ -202,8 +202,8 @@ function buildGarmGLB() {
 }
 if (GLB) buildGarmGLB();
 if (GLB && Q.has('voxel')) {   // ガルムをボクセル描画に置き換え（試験）
-  if (Q.get('voxel') === 'c') { setVariant('-c'); VX.smooth = 0.0; VX.bands = 3; }
-  const VP = {}; for (const n of ['torso', 'turret', 'core', 'upper-leg', 'lower-leg']) VP[n] = await loadVoxelPart(n);
+  const vv = Q.get('voxel'); if (vv === 'c' || vv === 'a') { setVariant('-c'); VX.smooth = 0.0; VX.bands = 3; }
+  const VP = {}; for (const n of ['torso', 'turret', 'core', 'upper-leg', 'lower-leg']) VP[n] = await loadVoxelPart(n, vv === 'a' && n.endsWith('leg') ? '-a' : undefined);
   const skins = []; walker.traverse(o => { if (o.isMesh && o.userData.vname) skins.push(o); });
   for (const sk of skins) addVoxelProxy(sk, VP[sk.userData.vname]);
 }

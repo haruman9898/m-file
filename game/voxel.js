@@ -78,8 +78,8 @@ async function inflate(b64) {
 }
 export let VARIANT = '';
 export const setVariant = v => { VARIANT = v; };
-export async function loadVoxelPart(name) {
-  const mod = await import(`./models/voxel-${name}${VARIANT}.js`); const m = mod.META, raw = await inflate(mod.default);
+export async function loadVoxelPart(name, suf = VARIANT) {
+  const mod = await import(`./models/voxel-${name}${suf}.js`); const m = mod.META, raw = await inflate(mod.default);
   const n = m.dims[0] * m.dims[1] * m.dims[2] * 4;
   const mk = off => { const t = new THREE.Data3DTexture(raw.slice(off, off + n), m.dims[0], m.dims[1], m.dims[2]); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   return { meta: m, tAlb: mk(0), tNao: mk(n) };
