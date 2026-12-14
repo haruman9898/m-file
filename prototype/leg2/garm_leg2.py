@@ -156,6 +156,32 @@ for k, ang in enumerate((40, 140, 220, 320)):
     limb(f'foot_hyd_{k}', 'steel', ank, (ca * 4.5, sa * 4.5, 10), (ca * 11, sa * 11, 5.2), .6, seg=6)
     box(f'foot_stripe_{k}', 'yellow', ank, (3.0, 1.0, .4), (ca * 14.0, sa * 14.0, 4.7), rot=(0, 0, ang), bevel=0)
 cyl('foot_ring', 'steel', ank, 6.2, .8, (0, 0, 7.0), seg=18); cyl('foot_collar', 'dark', ank, 4.4, 1.6, (0, 0, 13.0), seg=14)
+# ---- 質感：継ぎ目なしPBRテクスチャ（tex/）。ワールド座標のキューブ投影UV（1タイル=24単位）で全オブジェクトに貼る ----
+TEXDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex'); TILE = 24.0; _img = {}
+def timg(n, cs):
+    k = (n, cs)
+    if k not in _img:
+        im = bpy.data.images.load(os.path.join(TEXDIR, n)); im.colorspace_settings.name = cs; _img[k] = im
+    return _img[k]
+for nm in ('armor', 'dark', 'steel', 'rubber', 'yellow', 'red', 'white'):
+    m = M[nm]; nt = m.node_tree; pb = nt.nodes['Principled BSDF']
+    a = nt.nodes.new('ShaderNodeTexImage'); a.image = timg(f'{nm}_albedo.png', 'sRGB')
+    o = nt.nodes.new('ShaderNodeTexImage'); o.image = timg(f'{nm}_orm.png', 'Non-Color')
+    n = nt.nodes.new('ShaderNodeTexImage'); n.image = timg(f'{nm}_normal.png', 'Non-Color')
+    sp = nt.nodes.new('ShaderNodeSeparateColor'); nm_ = nt.nodes.new('ShaderNodeNormalMap'); nm_.inputs['Strength'].default_value = 1.0
+    nt.links.new(a.outputs['Color'], pb.inputs['Base Color']); nt.links.new(o.outputs['Color'], sp.inputs['Color'])
+    nt.links.new(sp.outputs['Green'], pb.inputs['Roughness']); nt.links.new(sp.outputs['Blue'], pb.inputs['Metallic'])
+    nt.links.new(n.outputs['Color'], nm_.inputs['Color']); nt.links.new(nm_.outputs['Normal'], pb.inputs['Normal'])
+import random
+for ob in sc.objects:
+    if ob.type != 'MESH': continue
+    me = ob.data; uv = me.uv_layers.new(name='UVMap'); W = ob.matrix_world; rr = random.Random(ob.name); off = (rr.random(), rr.random())
+    for poly in me.polygons:
+        nw = (W.to_3x3() @ poly.normal); ax = max(range(3), key=lambda i: abs(nw[i]))
+        for li in poly.loop_indices:
+            p = W @ me.vertices[me.loops[li].vertex_index].co
+            u, v = ((p.y, p.z) if ax == 0 else (p.x, p.z) if ax == 1 else (p.x, p.y))
+            uv.data[li].uv = (u / TILE + off[0], v / TILE + off[1])
 # ---- 姿勢：参照の側面は「膝が前・足が後ろ」のくの字。すねを後方へ傾け、足は垂直に戻す ----
 SHIN_TILT = math.radians(-9.6); bpy.context.view_layer.update(); print('BEFORE', [tuple(round(v,1) for v in bpy.data.objects[n].matrix_world.translation) for n in ('shin_main','Pivot_Ankle','foot_core','Pivot_Knee')]); knee.rotation_euler[1] = SHIN_TILT; ank.rotation_euler[1] = -SHIN_TILT; bpy.context.view_layer.update(); print('AFTER', [tuple(round(v,1) for v in bpy.data.objects[n].matrix_world.translation) for n in ('shin_main','Pivot_Ankle','foot_core','Pivot_Knee')])
 # ---- 集計 ----
@@ -164,11 +190,11 @@ for o in sc.objects:
     if o.type == 'MESH':
         e = o.evaluated_get(dg); me = e.to_mesh(); tris += sum(len(p.vertices) - 2 for p in me.polygons); e.to_mesh_clear(); nobj += 1
 print('TRIS', tris, 'MESH_OBJECTS', nobj)
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'garm_leg2.glb'), export_format='GLB', export_apply=True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'garm_leg2.glb'), export_format='GLB', export_apply=True, export_image_format='JPEG', export_jpeg_quality=88)
 if DO_RENDER:
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 128; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
-    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.52, .52, .54, 1); bg.inputs[1].default_value = 1.0
-    for (x, y, z, e) in ((0, -300, 80, 40000), (-250, 150, 160, 25000), (250, 150, 160, 25000)):
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.30, .31, .33, 1); bg.inputs[1].default_value = 1.0
+    for (x, y, z, e) in ((0, -300, 140, 90000), (-250, 150, 160, 12000), (250, 150, 60, 30000)):
         l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = 250; lo = bpy.data.objects.new('l', l); sc.collection.objects.link(lo); lo.location = (x, y, z)
         d = Vector((0, 0, 60)) - lo.location; lo.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('SAMPLES', 40)); sc.cycles.use_denoising = True
