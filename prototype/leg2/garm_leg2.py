@@ -40,6 +40,22 @@ def limb(name, m, parent, p0, p1, r, seg=10, r2=None):
     p0, p1 = Vector(p0), Vector(p1); d = p1 - p0
     bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r, radius2=(r if r2 is None else r2), depth=d.length, location=(p0 + p1) / 2)
     o = bpy.context.object; o.name = name; o.rotation_euler = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler(); return fin(o, m, parent)
+def loft(name, m, parent, secs, n=3.2, seg=20, cap=True):
+    """断面リング(z, cx, hx, hy)を積む。スーパー楕円(指数n)＝角の丸い断面。端は閉じる"""
+    bm = bmesh.new(); rings = []
+    for (z, cx, hx, hy) in secs:
+        ring = []
+        for k in range(seg):
+            t = 2 * math.pi * k / seg; c, sn = math.cos(t), math.sin(t)
+            ring.append(bm.verts.new((cx + hx * math.copysign(abs(c) ** (2 / n), c), hy * math.copysign(abs(sn) ** (2 / n), sn), z)))
+        rings.append(ring)
+    for a, b in zip(rings[:-1], rings[1:]):
+        for k in range(seg): bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    if cap:
+        bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+    return fin(o, m, parent, 0.0)
 STEPS = [(1.0, 1.0, 'steel'), (.86, 1.2, 'dark'), (.72, 1.0, 'armor'), (.58, 1.3, 'steel'), (.44, 1.4, 'dark'), (.28, 1.6, 'armor')]
 def stepped(pref, parent, c, y0, s_, R, n=5, seg=16, sat=False):   # 大きさの異なる同心円を段状に重ねる（軸=Y）。c=(x,z)、y0=面の位置
     cum = 0.0
@@ -67,8 +83,12 @@ box('hip_hub', 'dark', root, (9, 12, 15), (0, 0, HIP_Z), bevel=.5)
 box('hip_panel', 'white', root, (.5, 4, 1.4), (-4.9, 0, HIP_Z + 2.5), bevel=0); box('hip_panel2', 'yellow', root, (.5, 4, 1.0), (-4.9, 0, HIP_Z + .6), bevel=0)
 # ---- 大腿（股関節ピボットの子）：箱型の大きな装甲 ----
 box('thigh_clamp', 'dark', hip, (11, 10, 7), (0, 0, HIP_Z - 8.5), bevel=.5)
-box('thigh_shell', 'armor', hip, (17, 11, 29), (3.5, 0, 80.5), bevel=3.2, bseg=3)
 box('thigh_front', 'armor', hip, (4.5, 10, 25), (-5.8, 0, 81), bevel=1.7, bseg=2)
+# ---- 曲面装甲（loft）：大腿・すね・膝ガード ----
+loft('thigh_shell', 'armor', hip, [(65.2, 3.8, 4.2, 3.2), (66.6, 3.8, 6.6, 4.4), (68.6, 3.6, 8.0, 5.4), (74, 3.5, 8.6, 5.7), (82, 3.5, 8.7, 5.75), (90, 3.8, 8.4, 5.6), (94, 4.2, 7.6, 5.2), (96.4, 4.6, 6.0, 4.4), (97.6, 4.8, 3.6, 3.2)], n=3.4, seg=20)
+loft('shin_main', 'armor', knee, [(15.5, 0.6, 3.4, 3.0), (17.0, .5, 4.0, 3.5), (26, .6, 5.0, 4.3), (36, 1.0, 5.9, 4.9), (45, .9, 6.2, 5.1), (49.5, .6, 5.4, 4.6), (51.0, .4, 3.8, 3.4)], n=3.0, seg=16)
+loft('shin_front', 'armor', knee, [(22, -4.2, 1.2, 3.0), (28, -5.6, 1.5, 3.6), (36, -6.9, 1.7, 3.9), (44, -7.3, 1.6, 3.9), (49, -6.4, 1.3, 3.4)], n=3.6, seg=14)
+loft('knee_crest', 'armor', hip, [(64.0, -7.0, 1.4, 4.2), (60.0, -10.4, 2.0, 4.8), (55.5, -11.0, 2.2, 4.8), (51.5, -9.0, 1.8, 4.4), (48.5, -6.0, 1.2, 3.6)], n=3.6, seg=14)
 box('thigh_rear', 'armor', hip, (2.4, 10, 24), (13.2, 0, 80.5), bevel=1.0, bseg=2)
 for i in range(4): box(f'thigh_vent_{i}', 'rubber', hip, (.5, 7.5, .8), (14.6, 0, 74 + i * 3.4), bevel=0)
 for s, n in ((1, 'L'), (-1, 'R')):
@@ -82,8 +102,6 @@ disc_pair('knee', hip, KNEE_Z, 9.5, 7.0, 8.0)
 box('knee_hub', 'dark', hip, (9, 11, 12), (0, 0, KNEE_Z), bevel=.5)
 for s, n in ((1, 'L'), (-1, 'R')): cyl(f'knee_drum_{n}', 'armor', hip, 4.6, 3.2, (-1.5, s * 8.2, 47), rot=(90, 0, 0), seg=16); cyl(f'knee_drum_hub_{n}', 'steel', hip, 2.0, 1.0, (-1.5, s * 9.9, 47), rot=(90, 0, 0), seg=10)
 # ---- 下腿（膝ピボットの子）：先細りの装甲 ----
-box('shin_main', 'armor', knee, (12.5, 10.5, 34), (0, 0, 33), bevel=3.0, taper=(.68, .7), bseg=3)
-box('shin_front', 'armor', knee, (3.2, 8, 24), (-5.4, 0, 33), bevel=1.3, taper=(.7, .8), bseg=2)
 box('shin_warning', 'red', knee, (.5, 4, 3), (-7.4, 0, 43), bevel=0)
 for s, n in ((1, 'L'), (-1, 'R')):
     box(f'shin_side_{n}', 'armor', knee, (10, 1.6, 30), (0, s * 4.7, 34), bevel=.4, taper=(.7, 1))
@@ -101,7 +119,6 @@ for k, ang in enumerate((40, 140, 220, 320)):
     box(f'foot_pad_{k}', 'rubber', ank, (3.2, 3.6, 1.2), (math.cos(a) * 15.5, math.sin(a) * 15.5, .6), rot=(0, 0, ang), bevel=.2)
 
 # ---- 追加ディテール（参照の「機械の寄せ集め」感）----
-box('thigh_shoulder', 'armor', hip, (14, 13.5, 5), (2.5, 0, 96.5), bevel=2.2, bseg=2); box('thigh_chin', 'armor', hip, (15, 12.5, 4), (3.5, 0, 66.5), bevel=1.8, bseg=2)
 for s, n in ((1, 'L'), (-1, 'R')):
     box(f'thigh_panel_{n}', 'dark', hip, (8, 1.0, 6), (6.5, s * 7.6, 86), bevel=.3); box(f'thigh_label_{n}', 'white', hip, (3, .5, 1.6), (4.5, s * 8.2, 86.5), bevel=0)
     tor(f'thigh_cable_{n}', 'rubber', hip, 5.5, .55, (11.5, s * 3.0, 94.5), rot=(0, 90, 0), seg=10)
@@ -134,7 +151,6 @@ for s, n in ((1, 'L'), (-1, 'R')):
     limb(f'hip_pipe_{n}', 'steel', root, (-7.5, s * 5.5, HIP_Z + 8), (-8.5, s * 5.5, HIP_Z - 7), .9, seg=8)
 for s, n in ((1, 'L'), (-1, 'R')):
     pass
-box('knee_front_guard', 'armor', hip, (4.0, 9.0, 8.0), (-9.5, 0, KNEE_Z + 1), bevel=.5, rot=(0, -12, 0))
 for k in range(3): seam(f'knee_guard_line_{k}', hip, (.4, 8.4, .4), (-11.6, 0, KNEE_Z - 2 + k * 2.6))
 for s, n in ((1, 'L'), (-1, 'R')):
     for zz in (22.0, 29.0, 38.0, 45.0): seam(f'shin_seam_{n}_{int(zz)}', knee, (9.0 * (.72 + .28 * (zz - 17) / 33), .35, .4), (0, s * 5.55, zz))
