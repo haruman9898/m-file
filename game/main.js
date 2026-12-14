@@ -113,10 +113,16 @@ let GLB = null;
 if (!Q.has('oldwalker')) {
   const note = document.createElement('div'); note.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e8b94f;font:600 15px sans-serif;letter-spacing:.3em;z-index:50;background:#000c'; note.textContent = 'LOADING'; stage.appendChild(note);
   try {
-    const L = new GLTFLoader(), names = ['torso', 'turret', 'core', 'upper-leg', 'lower-leg'];
+    const L = new GLTFLoader(), OLDLEG = Q.has('oldleg') || Q.has('voxel'), names = ['torso', 'turret', 'core', ...(OLDLEG ? ['upper-leg', 'lower-leg'] : [])];
     const b64buf = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
     const res = await Promise.all(names.map(async n => L.parseAsync(b64buf((await import(`./models/garm-${n}.js`)).default), '')));
     GLB = {}; names.forEach((n, i) => { let m = null; res[i].scene.traverse(o => { if (o.isMesh && !m) m = o; }); m.updateWorldMatrix(true, false); const g = m.geometry.clone().applyMatrix4(m.matrixWorld); GLB[n] = { geometry: g, material: m.material }; });
+    if (!Q.has('oldleg')) {   // Blender製の脚（garm-leg2）：全パーツを2つのジオメトリ(アトラス素材/発光)に結合
+      const r = await L.parseAsync(b64buf((await import('./models/garm-leg2.js')).default), ''); r.scene.updateMatrixWorld(true);
+      const by = { atlas: [], glow: [] }, ms = {};
+      r.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.deleteAttribute('uv1'); const k = o.material.name === 'glow' ? 'glow' : 'atlas'; by[k].push(g); ms[k] = ms[k] || o.material; });
+      GLB.leg2 = { atlas: mergeGeometries(by.atlas), glow: by.glow.length ? mergeGeometries(by.glow) : null, matA: ms.atlas, matG: ms.glow };
+    }
   } catch (e) { console.warn('GLB load failed; using fallback walker', e); GLB = null; }
   note.remove();
 }
@@ -155,7 +161,7 @@ function buildGarmGLB() {
   const SKIN = (g, o, nm) => { const m = new THREE.Mesh(g, o); m.userData.vname = nm; m.castShadow = true; m.receiveShadow = true; m.userData.mat0 = m.material; return m; };
   const tune = (mat, e = 0) => { const m = mat.clone(); m.metalness = 0.55; m.roughness = 0.72; m.envMapIntensity = 1.1; if (m.emissiveMap) { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = e; } return m; };
   const PROXY = (geo, part, parent, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.visible = false; parent.add(m); m.userData.part = part; m.userData.mat0 = m.material; hitMeshes.push(m); return m; };
-  const mats = { torso: tune(GLB.torso.material, 2), turret: tune(GLB.turret.material, 3), core: tune(GLB.core.material, 2), up: tune(GLB['upper-leg'].material, 1.5), low: tune(GLB['lower-leg'].material, 1.5) };
+  const mats = { torso: tune(GLB.torso.material, 2), turret: tune(GLB.turret.material, 3), core: tune(GLB.core.material, 2), up: GLB['upper-leg'] && tune(GLB['upper-leg'].material, 1.5), low: GLB['lower-leg'] && tune(GLB['lower-leg'].material, 1.5) };
   // 設計空間は「前が +z」。ゲームでは前が -z なので、半回転させて載せる
   const D = gfrm; D.rotation.y = Math.PI;
   // ---- 寸法（4面図v14のシルエット比から） ----
@@ -168,6 +174,17 @@ function buildGarmGLB() {
   legDefs.forEach(([gx, gz], i) => {
     const dx = -gx, dz = -gz, front = dz > 0;
     const leg = new THREE.Group(); leg.position.set(dx * HX, 0, dz * HZ); leg.rotation.y = front ? -Math.PI / 2 : Math.PI / 2; D.add(leg); legs.push(leg);
+    if (GLB.leg2) {   // Blender製の脚（剛体）。モデル高さ105（股関節）→ゲームの股関節高さ HIP_H に合わせ、股関節まわりで少し外へ開き前へ傾ける
+      const L2 = GLB.leg2, s2 = HIP_H / 105;
+      const pv = new THREE.Group(); pv.position.y = HIP_H + 0.5; pv.rotation.x = (front ? 1 : -1) * Math.sign(dx) * 0.1; pv.rotation.z = 0.09; leg.add(pv);
+      const mA = L2.matA.clone(); mA.envMapIntensity = 1.1; const lm = SKIN(L2.atlas, mA, 'leg2'); lm.scale.setScalar(s2); lm.rotation.y = Math.PI; lm.position.y = -HIP_H; pv.add(lm);
+      if (L2.glow) { const gm2 = SKIN(L2.glow, L2.matG.clone(), 'leg2g'); gm2.castShadow = false; gm2.scale.setScalar(s2); gm2.rotation.y = Math.PI; gm2.position.y = -HIP_H; pv.add(gm2); }
+      const k = new THREE.Object3D(); k.position.set(0, (56 - 105) * s2, 0); pv.add(k); legKnee.push(k);
+      const f = new THREE.Object3D(); f.position.set(-3.5 * s2, (3 - 105) * s2, 0); pv.add(f); legFoot.push(f);
+      PROXY(new THREE.BoxGeometry(11, 28, 12), 'leg' + i, pv, 0, (80 - 105) * s2, 0);
+      PROXY(new THREE.BoxGeometry(8, 24, 9), 'leg' + i, pv, -2.5 * s2, (31 - 105) * s2, 0);
+      return;
+    }
     const hipG = new THREE.Group(); hipG.position.y = HIP_H; hipG.rotation.x = (front ? 1 : -1) * Math.sign(dx) * 0.1; leg.add(hipG);
     const thighP = new THREE.Group(); thighP.rotation.z = PHI1; hipG.add(thighP);
     const up = SKIN(GLB['upper-leg'].geometry, mats.up, 'upper-leg'); up.scale.setScalar(SU); up.rotation.y = Math.PI / 2; up.position.y = -0.34 * SU; thighP.add(up);
@@ -205,7 +222,7 @@ if (GLB && Q.has('voxel')) {   // ガルムをボクセル描画に置き換え�
   const vv = Q.get('voxel'); if (vv === 'c' || vv === 'a') { setVariant('-c'); VX.smooth = 0.0; VX.bands = 3; }
   const VP = {}; for (const n of ['torso', 'turret', 'core', 'upper-leg', 'lower-leg']) VP[n] = await loadVoxelPart(n, vv === 'a' && n.endsWith('leg') ? '-a' : undefined);
   const skins = []; walker.traverse(o => { if (o.isMesh && o.userData.vname) skins.push(o); });
-  for (const sk of skins) addVoxelProxy(sk, VP[sk.userData.vname]);
+  for (const sk of skins) if (VP[sk.userData.vname]) addVoxelProxy(sk, VP[sk.userData.vname]);
 }
 if (!GLB) {
 const LS = 0.0857, LP = (px, py) => new THREE.Vector3((px - 65) * LS, 52 - (py - 55) * LS, 0);
