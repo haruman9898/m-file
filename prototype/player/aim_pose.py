@@ -11,7 +11,7 @@ LEAN = math.radians(float(os.environ.get('LEAN', 32)))   # 体の前傾（Spine�
 GS = float(os.environ.get('GS', .6))                   # 銃のスケール（元1.0m → GS m）
 GPOS = Vector((float(os.environ.get('GX', -.10)), float(os.environ.get('GY', -.50)), float(os.environ.get('GZ', 1.22))))   # 銃の原点（ワールド）
 YAW = math.radians(float(os.environ.get('YAW', 0))); PITCH = math.radians(float(os.environ.get('PITCH', 0)))
-GRIP_R = Vector((0, .231, -.087)); GRIP_L = Vector((0, -.159, -.075))      # 銃ローカルの、ピストルグリップ／ハンドガード下（銃の画像から測った）
+GRIP_R = Vector((0, .231, -.087)); GRIP_L = Vector((0, float(os.environ.get('GLY', -.159)), -.075))      # 銃ローカルの、ピストルグリップ／ハンドガード下（銃の画像から測った）
 def head(n): return Vector(ao.data.bones[P + n].head_local)
 B = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))     # ボーンのrest軸（列=ex,ey,ez）。全ボーン共通
 def conj_local(R): return B.transposed() @ R @ B

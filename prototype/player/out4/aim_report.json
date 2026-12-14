@@ -1,0 +1,34 @@
+{
+ "Left_reach_over": -0.024,
+ "Left_target_wrist": [
+  0.132,
+  -0.461,
+  1.448
+ ],
+ "Left_shoulder_after_lean": [
+  0.3,
+  -0.03,
+  1.569
+ ],
+ "Right_reach_over": -0.043,
+ "Right_target_wrist": [
+  -0.12,
+  -0.449,
+  1.522
+ ],
+ "Right_shoulder_after_lean": [
+  -0.3,
+  -0.03,
+  1.569
+ ],
+ "Left_wrist_after": [
+  0.132,
+  -0.461,
+  1.448
+ ],
+ "Right_wrist_after": [
+  -0.12,
+  -0.449,
+  1.522
+ ]
+}
