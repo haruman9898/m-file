@@ -1,0 +1,128 @@
+"""ガルム脚（参照: 4面図v14 + ターンテーブル動画のフレーム）。Blender。<=1万三角形、主要装甲は別オブジェクト、ピボット3か所、GLB書き出し。
+実行: bpyenv/bin/python garm_leg2.py -- <out_dir> [render(0/1)]   前=-X、脚幅方向=Y、上=Z。"""
+import bpy, bmesh, sys, math, os
+from mathutils import Vector
+A = sys.argv[sys.argv.index('--')+1:]; OUT = A[0]; DO_RENDER = (A[1] == '1') if len(A) > 1 else True
+os.makedirs(OUT, exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+def mat(name, c, rough, metal, em=None):
+    m = bpy.data.materials.new(name); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']
+    p.inputs['Base Color'].default_value = (*c, 1); p.inputs['Roughness'].default_value = rough; p.inputs['Metallic'].default_value = metal
+    if em: p.inputs['Emission Color'].default_value = (*em, 1); p.inputs['Emission Strength'].default_value = 4
+    return m
+M = dict(armor=mat('armor', (.075, .08, .09), .62, .65), dark=mat('dark', (.028, .03, .034), .55, .75), steel=mat('steel', (.34, .35, .37), .34, 1.0), rubber=mat('rubber', (.012, .012, .014), .8, 0),
+         yellow=mat('yellow', (.5, .34, .035), .6, .2), red=mat('red', (.45, .045, .03), .6, .2), glow=mat('glow', (.1, .04, .01), .5, 0, em=(1, .45, .1)), white=mat('white', (.55, .55, .5), .6, .1))
+def empty(name, loc, parent=None):
+    e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.location = loc
+    if parent: e.parent = parent
+    return e
+def fin(o, m, parent, bevel=0.0):
+    o.data.materials.append(M[m])
+    for p in o.data.polygons: p.use_smooth = False
+    if bevel: b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = 1; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(40)
+    o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted(); return o
+def box(name, m, parent, size, loc, rot=(0, 0, 0), bevel=0.35, taper=None):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        if taper and v.co.z < 0: v.co.x *= taper[0]; v.co.y *= taper[1]
+        v.co.x *= size[0]; v.co.y *= size[1]; v.co.z *= size[2]
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+    o.location = loc; o.rotation_euler = [math.radians(r) for r in rot]; return fin(o, m, parent, bevel)
+def cyl(name, m, parent, r, d, loc, rot=(0, 0, 0), seg=24, r2=None, bevel=0.0):
+    bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r, radius2=(r if r2 is None else r2), depth=d, location=loc, rotation=[math.radians(a) for a in rot])
+    o = bpy.context.object; o.name = name; return fin(o, m, parent, bevel)
+def tor(name, m, parent, R, r, loc, rot=(90, 0, 0), seg=28):
+    bpy.ops.mesh.primitive_torus_add(major_segments=seg, minor_segments=6, major_radius=R, minor_radius=r, location=loc, rotation=[math.radians(a) for a in rot])
+    o = bpy.context.object; o.name = name; return fin(o, m, parent)
+def sph(name, m, parent, r, loc):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=r, location=loc); o = bpy.context.object; o.name = name; return fin(o, m, parent)
+def limb(name, m, parent, p0, p1, r, seg=10, r2=None):
+    p0, p1 = Vector(p0), Vector(p1); d = p1 - p0
+    bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r, radius2=(r if r2 is None else r2), depth=d.length, location=(p0 + p1) / 2)
+    o = bpy.context.object; o.name = name; o.rotation_euler = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler(); return fin(o, m, parent)
+def disc_pair(pref, parent, z, R, depth, yo, hub=True, ring=True):   # 左右の円盤（軸=Y）。面に凹みリング＋ハブ
+    for s, n in ((1, 'L'), (-1, 'R')):
+        cyl(f'{pref}_disc_{n}', 'armor', parent, R, depth, (0, s * yo, z), rot=(90, 0, 0), seg=26, bevel=0.5)
+        cyl(f'{pref}_face_{n}', 'dark', parent, R * .72, 1.0, (0, s * (yo + depth / 2 + .1), z), rot=(90, 0, 0), seg=22)
+        cyl(f'{pref}_hub_{n}', 'steel', parent, R * .3, 1.6, (0, s * (yo + depth / 2 + .6), z), rot=(90, 0, 0), seg=14)
+        if ring: tor(f'{pref}_ring_{n}', 'dark', parent, R * .95, .45, (0, s * (yo + depth / 2 - .1), z))
+def hazard(prefix, parent, y, zc, h, x0, x1, n=4, m='yellow'):   # 斜めの黄色い帯
+    for i in range(n):
+        z = zc - h / 2 + (i + .5) * h / n
+        box(f'{prefix}_{i}', m, parent, (abs(x1 - x0) * .85, .5, 1.0), ((x0 + x1) / 2, y, z), rot=(0, -38, 0), bevel=0)
+root = empty('Leg', (0, 0, 0)); sc.collection.objects.link(root) if root.name not in sc.collection.objects else None
+HIP_Z, KNEE_Z, ANK_Z = 105.0, 56.0, 14.5
+hip = empty('Pivot_Hip', (0, 0, HIP_Z), root); knee = empty('Pivot_Knee', (0, 0, KNEE_Z - HIP_Z), hip); ank = empty('Pivot_Ankle', (0, 0, ANK_Z - KNEE_Z), knee)
+bpy.context.view_layer.update()
+# ---- 股関節（胴体側に残る）：大きな二連円盤とハブ ----
+disc_pair('hip', root, HIP_Z, 10.5, 8.0, 8.5)
+box('hip_hub', 'dark', root, (9, 12, 15), (0, 0, HIP_Z), bevel=.5)
+box('hip_panel', 'white', root, (.5, 4, 1.4), (-4.9, 0, HIP_Z + 2.5), bevel=0); box('hip_panel2', 'yellow', root, (.5, 4, 1.0), (-4.9, 0, HIP_Z + .6), bevel=0)
+# ---- 大腿（股関節ピボットの子）：箱型の大きな装甲 ----
+box('thigh_clamp', 'dark', hip, (11, 10, 7), (0, 0, HIP_Z - 8.5), bevel=.5)
+box('thigh_shell', 'armor', hip, (17, 11, 29), (3.5, 0, 80.5), bevel=.7)
+box('thigh_front', 'armor', hip, (4.5, 10, 25), (-5.8, 0, 81), bevel=.5)
+box('thigh_rear', 'armor', hip, (2.4, 10, 24), (13.2, 0, 80.5), bevel=.5)
+for i in range(4): box(f'thigh_vent_{i}', 'rubber', hip, (.5, 7.5, .8), (14.6, 0, 74 + i * 3.4), bevel=0)
+for s, n in ((1, 'L'), (-1, 'R')):
+    box(f'thigh_side_{n}', 'armor', hip, (15, 1.8, 27), (3.5, s * 6.4, 80.5), bevel=.5)
+    hazard(f'thigh_hz_{n}', hip, s * 7.5, 80.5, 22, -2, 8, n=4)
+    cyl(f'thigh_hyd_sleeve_{n}', 'dark', hip, 1.8, 13, (-9.5, s * 3.8, 90), rot=(0, 8, 0), seg=10); cyl(f'thigh_hyd_rod_{n}', 'steel', hip, 1.0, 20, (-10.3, s * 3.8, 76), rot=(0, 8, 0), seg=8)
+box('thigh_light', 'glow', hip, (.4, 2.0, 1.0), (-8.4, 0, 70), bevel=0)
+# ---- 膝（大腿の子）----
+knee_pivot = knee
+disc_pair('knee', hip, KNEE_Z, 9.5, 7.0, 8.0)
+box('knee_hub', 'dark', hip, (9, 11, 12), (0, 0, KNEE_Z), bevel=.5)
+for s, n in ((1, 'L'), (-1, 'R')): cyl(f'knee_drum_{n}', 'armor', hip, 4.6, 3.2, (-1.5, s * 8.2, 47), rot=(90, 0, 0), seg=16); cyl(f'knee_drum_hub_{n}', 'steel', hip, 2.0, 1.0, (-1.5, s * 9.9, 47), rot=(90, 0, 0), seg=10)
+# ---- 下腿（膝ピボットの子）：先細りの装甲 ----
+box('shin_main', 'armor', knee, (12.5, 10.5, 34), (0, 0, 33), bevel=.6, taper=(.68, .7))
+box('shin_front', 'armor', knee, (3.2, 8, 24), (-5.4, 0, 33), bevel=.5, taper=(.7, .8))
+box('shin_warning', 'red', knee, (.5, 4, 3), (-7.4, 0, 43), bevel=0)
+for s, n in ((1, 'L'), (-1, 'R')):
+    box(f'shin_side_{n}', 'armor', knee, (10, 1.6, 30), (0, s * 4.7, 34), bevel=.4, taper=(.7, 1))
+    hazard(f'shin_hz_{n}', knee, s * 5.6, 33, 22, -3, 3, n=4)
+    limb(f'shin_hyd_{n}', 'steel', knee, (-8.2, s * 2.4, 50), (-6.2, s * 2.4, 18), 1.0, seg=8)
+    limb(f'shin_cable_{n}', 'rubber', knee, (6.2, s * 1.8, 50), (5.0, s * 1.8, 19), .85, seg=6)
+cyl('shin_knee_cap', 'dark', knee, 5.5, 5, (0, 0, 49), seg=14, rot=(90, 0, 0))
+# ---- 足首（足首ピボットの子）と足：スパイダー状の4本爪 ----
+disc_pair('ankle', ank, ANK_Z, 4.4, 3.0, 5.0, ring=False)
+sph('ankle_ball', 'dark', ank, 3.6, (0, 0, ANK_Z))
+box('foot_core', 'armor', ank, (9, 8, 4), (0, 0, 8), bevel=.5); cyl('foot_hub', 'dark', ank, 5.0, 3.2, (0, 0, 5), seg=14)
+for k, ang in enumerate((40, 140, 220, 320)):
+    a = math.radians(ang); c = Vector((math.cos(a) * 8.5, math.sin(a) * 8.5, 3.2))
+    box(f'foot_claw_{k}', 'armor', ank, (14, 3.4, 2.8), tuple(c), rot=(0, 0, ang), bevel=.4)
+    box(f'foot_pad_{k}', 'rubber', ank, (3.2, 3.6, 1.2), (math.cos(a) * 15.5, math.sin(a) * 15.5, .6), rot=(0, 0, ang), bevel=.2)
+
+# ---- 追加ディテール（参照の「機械の寄せ集め」感）----
+box('thigh_shoulder', 'armor', hip, (14, 13.5, 5), (2.5, 0, 96.5), bevel=.6); box('thigh_chin', 'armor', hip, (15, 12.5, 4), (3.5, 0, 66.5), bevel=.6)
+for s, n in ((1, 'L'), (-1, 'R')):
+    box(f'thigh_panel_{n}', 'dark', hip, (8, 1.0, 6), (6.5, s * 7.6, 86), bevel=.3); box(f'thigh_label_{n}', 'white', hip, (3, .5, 1.6), (4.5, s * 8.2, 86.5), bevel=0)
+    tor(f'thigh_cable_{n}', 'rubber', hip, 5.5, .55, (11.5, s * 3.0, 94.5), rot=(0, 90, 0), seg=16)
+    cyl(f'thigh_hyd2_sleeve_{n}', 'dark', hip, 1.5, 10, (-9.6, s * 6.2, 66.5), rot=(0, -6, 0), seg=10); cyl(f'thigh_hyd2_rod_{n}', 'steel', hip, .85, 16, (-9.0, s * 6.2, 56), rot=(0, -6, 0), seg=8)
+    for zz in (32.0, 22.5):
+        cyl(f'shin_disc_{n}_{int(zz)}', 'armor', knee, 2.8, 2.2, (0, s * 7.2, zz), rot=(90, 0, 0), seg=16); cyl(f'shin_disc_hub_{n}_{int(zz)}', 'steel', knee, 1.2, 1.0, (0, s * 8.5, zz), rot=(90, 0, 0), seg=10)
+for i in range(3): limb(f'shin_cable_b{i}', 'rubber', knee, (6.8, (i - 1) * 1.6, 50), (5.3, (i - 1) * 1.6, 20), .7, seg=6)
+box('shin_lower_guard', 'armor', knee, (9, 7.5, 6), (0, 0, 17.5), bevel=.5); box('shin_label', 'white', knee, (.5, 3.0, 2.0), (-6.0, 0, 27), bevel=0)
+for k, ang in enumerate((40, 140, 220, 320)):   # 爪を2節に
+    a = math.radians(ang); box(f'foot_claw2_{k}', 'dark', ank, (5.5, 2.4, 2.0), (math.cos(a) * 16.0, math.sin(a) * 16.0, 2.2), rot=(0, 0, ang), bevel=.3)
+cyl('foot_stack_a', 'steel', ank, 2.6, 3.5, (0, 0, 9.5), seg=12); cyl('foot_stack_b', 'dark', ank, 3.6, 2.0, (0, 0, 11.6), seg=12)
+# ---- 姿勢：参照の側面は「膝が前・足が後ろ」のくの字。すねを後方へ傾け、足は垂直に戻す ----
+SHIN_TILT = math.radians(-9.6); bpy.context.view_layer.update(); print('BEFORE', [tuple(round(v,1) for v in bpy.data.objects[n].matrix_world.translation) for n in ('shin_main','Pivot_Ankle','foot_core','Pivot_Knee')]); knee.rotation_euler[1] = SHIN_TILT; ank.rotation_euler[1] = -SHIN_TILT; bpy.context.view_layer.update(); print('AFTER', [tuple(round(v,1) for v in bpy.data.objects[n].matrix_world.translation) for n in ('shin_main','Pivot_Ankle','foot_core','Pivot_Knee')])
+# ---- 集計 ----
+dg = bpy.context.evaluated_depsgraph_get(); tris = 0; nobj = 0
+for o in sc.objects:
+    if o.type == 'MESH':
+        e = o.evaluated_get(dg); me = e.to_mesh(); tris += sum(len(p.vertices) - 2 for p in me.polygons); e.to_mesh_clear(); nobj += 1
+print('TRIS', tris, 'MESH_OBJECTS', nobj)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'garm_leg2.glb'), export_format='GLB', export_apply=True)
+if DO_RENDER:
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 128; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.52, .52, .54, 1); bg.inputs[1].default_value = 1.0
+    for (x, y, z, e) in ((0, -300, 80, 40000), (-250, 150, 160, 25000), (250, 150, 160, 25000)):
+        l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = 250; lo = bpy.data.objects.new('l', l); sc.collection.objects.link(lo); lo.location = (x, y, z)
+        d = Vector((0, 0, 60)) - lo.location; lo.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('SAMPLES', 40)); sc.cycles.use_denoising = True
+    sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x = 520; sc.render.resolution_y = 1000
+    views = {'front': (-400, 0, 60, 90, 0, -90), 'right': (0, 400, 60, 90, 0, 180), 'back': (400, 0, 60, 90, 0, 90), 'left': (0, -400, 60, 90, 0, 0)}
+    for name, (x, y, z, rx, ry, rz) in views.items():
+        co.location = (x, y, z); co.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz)); sc.render.filepath = os.path.join(OUT, f'leg_{name}.png'); bpy.ops.render.render(write_still=True)
