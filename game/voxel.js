@@ -54,7 +54,7 @@ void main(){
   float ndl = dot(nw, uSunDir);
   float band = (uBands > 0.5) ? (floor(ndl * uBands + 0.5) / uBands) : ndl;
   band = mix(band, ndl, 0.15);
-  float lit = max(band, 0.0);
+  float lit = max(band, 0.0); float lit2 = step(0.0, ndl);
   float hemi = nw.y * 0.5 + 0.5;
   float ao = mix(1.0, nao.a, 1.0);
   vec3 a0 = alb.rgb; float lm = dot(a0, vec3(.3, .59, .11));
@@ -64,7 +64,13 @@ void main(){
   float ndv = clamp(dot(nw, -rd), 0.0, 1.0); vec3 rf = reflect(rd, nw);
   col += mix(uGnd, uSky, rf.y * 0.5 + 0.5) * (0.03 + 0.22 * pow(1.0 - ndv, 3.0)) * (0.4 + 0.6 * ao);   // 空の映り込み（縁を持ち上げて形を出す）
   col *= 1.0;
-  if (alb.a < 0.99) col += base * uEmis;
+  float emi = step(0.97, alb.a) * step(alb.a, 0.99); float metal = step(0.88, alb.a) * step(alb.a, 0.96);
+  if (metal > 0.5) {   // 金属：拡散を落とし、空と地面の映り込み＋太陽のハイライトで光らせる
+    vec3 hv = normalize(uSunDir - rd); float sp = pow(max(dot(nw, hv), 0.0), 18.0) * lit2;
+    float up = smoothstep(-0.08, 0.12, rf.y); vec3 env = mix(uGnd * 0.5, uSky * 1.6, up);
+    col = col * 0.45 + env * base * 1.6 + uSunCol * sp * 0.55 + base * uSunCol * pow(max(dot(rf, uSunDir), 0.0), 6.0) * 0.5;
+  }
+  if (emi > 0.5) col += base * uEmis;
   col += vec3(uFlash);
   float d = length(wp - ro); float fog = 1.0 - exp(-uFogD * uFogD * d * d);
   col = mix(col, uFogCol, clamp(fog, 0.0, 1.0));
