@@ -160,22 +160,51 @@ for k, ang in enumerate((40, 140, 220, 320)):
     limb(f'foot_hyd_{k}', 'steel', ank, (ca * 4.5, sa * 4.5, 10), (ca * 11, sa * 11, 5.2), .6, seg=6)
     box(f'foot_stripe_{k}', 'yellow', ank, (3.0, 1.0, .4), (ca * 14.0, sa * 14.0, 4.7), rot=(0, 0, ang), bevel=0)
 cyl('foot_ring', 'steel', ank, 6.2, .8, (0, 0, 7.0), seg=18); cyl('foot_collar', 'dark', ank, 4.4, 1.6, (0, 0, 13.0), seg=14)
-# ---- 質感：継ぎ目なしPBRテクスチャ（tex/）。ワールド座標のキューブ投影UV（1タイル=24単位）で全オブジェクトに貼る ----
+# ---- 質感：継ぎ目なしPBRテクスチャ(tex/)をワールド座標キューブ投影UV(1タイル=24単位)で貼る ----
 TEXDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex'); TILE = 24.0; _img = {}
+BAKE = os.environ.get('BAKE', '1') == '1'; ATLAS = int(os.environ.get('ATLAS', 4096))
 def timg(n, cs):
     k = (n, cs)
     if k not in _img:
         im = bpy.data.images.load(os.path.join(TEXDIR, n)); im.colorspace_settings.name = cs; _img[k] = im
     return _img[k]
-for nm in ('armor', 'dark', 'steel', 'rubber', 'yellow', 'red', 'white'):
-    m = M[nm]; nt = m.node_tree; pb = nt.nodes['Principled BSDF']
-    a = nt.nodes.new('ShaderNodeTexImage'); a.image = timg(f'{nm}_albedo.png', 'sRGB')
-    o = nt.nodes.new('ShaderNodeTexImage'); o.image = timg(f'{nm}_orm.png', 'Non-Color')
-    n = nt.nodes.new('ShaderNodeTexImage'); n.image = timg(f'{nm}_normal.png', 'Non-Color')
-    sp = nt.nodes.new('ShaderNodeSeparateColor'); nm_ = nt.nodes.new('ShaderNodeNormalMap'); nm_.inputs['Strength'].default_value = 1.0
-    nt.links.new(a.outputs['Color'], pb.inputs['Base Color']); nt.links.new(o.outputs['Color'], sp.inputs['Color'])
-    nt.links.new(sp.outputs['Green'], pb.inputs['Roughness']); nt.links.new(sp.outputs['Blue'], pb.inputs['Metallic'])
-    nt.links.new(n.outputs['Color'], nm_.inputs['Color']); nt.links.new(nm_.outputs['Normal'], pb.inputs['Normal'])
+WEAR = dict(armor=1.0, dark=.8, steel=.35, rubber=0.0, yellow=1.2, red=1.0, white=1.1)
+BK = {}   # 素材ごとのベイク用ノード参照
+for nm in WEAR:
+    m = M[nm]; nt = m.node_tree; L = nt.links; pb = nt.nodes['Principled BSDF']; out = nt.nodes['Material Output']
+    uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'UVMap'
+    def tex(f, cs):
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = timg(f, cs); L.new(uvn.outputs['UV'], t.inputs['Vector']); return t
+    a, o, n = tex(f'{nm}_albedo.png', 'sRGB'), tex(f'{nm}_orm.png', 'Non-Color'), tex(f'{nm}_normal.png', 'Non-Color')
+    sp = nt.nodes.new('ShaderNodeSeparateColor'); L.new(o.outputs['Color'], sp.inputs['Color'])
+    nmn = nt.nodes.new('ShaderNodeNormalMap'); L.new(n.outputs['Color'], nmn.inputs['Color']); L.new(nmn.outputs['Normal'], pb.inputs['Normal'])
+    # 縁の摩耗：AO(inside)の凸エッジ × ノイズ → 地金
+    aoi = nt.nodes.new('ShaderNodeAmbientOcclusion'); aoi.inside = True; aoi.inputs['Distance'].default_value = .2
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.4; nz.inputs['Detail'].default_value = 10; nz.inputs['Roughness'].default_value = .65
+    tcn = nt.nodes.new('ShaderNodeTexCoord'); L.new(tcn.outputs['Object'], nz.inputs['Vector'])
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; L.new(aoi.outputs['AO'], inv.inputs[1])   # 凸=大
+    mix_n = nt.nodes.new('ShaderNodeMath'); mix_n.operation = 'MULTIPLY_ADD'; mix_n.inputs[1].default_value = .9; mix_n.inputs[2].default_value = .45
+    L.new(nz.outputs['Fac'], mix_n.inputs[0])
+    prod = nt.nodes.new('ShaderNodeMath'); prod.operation = 'MULTIPLY'; L.new(inv.outputs[0], prod.inputs[0]); L.new(mix_n.outputs[0], prod.inputs[1])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = .22; ramp.color_ramp.elements[1].position = .34; L.new(prod.outputs[0], ramp.inputs['Fac'])
+    wsc = nt.nodes.new('ShaderNodeMath'); wsc.operation = 'MULTIPLY'; wsc.inputs[1].default_value = WEAR[nm]; L.new(ramp.outputs['Color'], wsc.inputs[0])  # RGB→先頭チャンネルで足りる
+    edge = wsc.outputs[0]
+    # 隙間の汚れ：AO(outside)
+    aoo = nt.nodes.new('ShaderNodeAmbientOcclusion'); aoo.inside = False; aoo.inputs['Distance'].default_value = 5.0
+    dirtc = nt.nodes.new('ShaderNodeMath'); dirtc.operation = 'POWER'; dirtc.inputs[1].default_value = 1.6; L.new(aoo.outputs['AO'], dirtc.inputs[0])
+    dmul = nt.nodes.new('ShaderNodeMath'); dmul.operation = 'MULTIPLY_ADD'; dmul.inputs[1].default_value = .75; dmul.inputs[2].default_value = .25; L.new(dirtc.outputs[0], dmul.inputs[0])
+    albD = nt.nodes.new('ShaderNodeMix'); albD.data_type = 'RGBA'; albD.blend_type = 'MULTIPLY'; albD.inputs[0].default_value = 1.0; L.new(a.outputs['Color'], albD.inputs[6]); 
+    gry = nt.nodes.new('ShaderNodeCombineColor'); [L.new(dmul.outputs[0], gry.inputs[i]) for i in range(3)]; L.new(gry.outputs['Color'], albD.inputs[7])
+    wc = nt.nodes.new('ShaderNodeMix'); wc.data_type = 'RGBA'; L.new(edge, wc.inputs[0]); L.new(albD.outputs[2], wc.inputs[6])
+    wcol = nt.nodes.new('ShaderNodeMix'); wcol.data_type = 'RGBA'; wcol.blend_type = 'MULTIPLY'; wcol.inputs[0].default_value = 1.0; wcol.inputs[6].default_value = (.5, .5, .52, 1); L.new(nz.outputs['Color'], wcol.inputs[7])
+    L.new(wcol.outputs[2], wc.inputs[7])
+    rgh = nt.nodes.new('ShaderNodeMix'); rgh.data_type = 'FLOAT'; L.new(edge, rgh.inputs[0]); rgh.inputs[3].default_value = .32
+    rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'MULTIPLY_ADD'; rd.inputs[1].default_value = -.35; L.new(dmul.outputs[0], rd.inputs[0]); L.new(sp.outputs['Green'], rd.inputs[2])
+    rsum = nt.nodes.new('ShaderNodeMath'); rsum.operation = 'ADD'; L.new(rd.outputs[0], rsum.inputs[0]); rsum.inputs[1].default_value = .35   # 汚れが濃いほど粗く
+    L.new(rsum.outputs[0], rgh.inputs[2])
+    mtl = nt.nodes.new('ShaderNodeMix'); mtl.data_type = 'FLOAT'; L.new(edge, mtl.inputs[0]); L.new(sp.outputs['Blue'], mtl.inputs[2]); mtl.inputs[3].default_value = 1.0
+    L.new(wc.outputs[2], pb.inputs['Base Color']); L.new(rgh.outputs[0], pb.inputs['Roughness']); L.new(mtl.outputs[0], pb.inputs['Metallic'])
+    BK[nm] = dict(col=wc.outputs[2], rough=rgh.outputs[0], metal=mtl.outputs[0], nt=nt, pb=pb, out=out)
 import random
 for ob in sc.objects:
     if ob.type != 'MESH': continue
@@ -186,6 +215,64 @@ for ob in sc.objects:
             p = W @ me.vertices[me.loops[li].vertex_index].co
             u, v = ((p.y, p.z) if ax == 0 else (p.x, p.z) if ax == 1 else (p.x, p.y))
             uv.data[li].uv = (u / TILE + off[0], v / TILE + off[1])
+if BAKE:
+    # 1) モディファイア適用＋丸み装甲の滑らかなシェーディング（鋭い辺は残す）
+    dg = bpy.context.evaluated_depsgraph_get(); meshes = [o for o in sc.objects if o.type == 'MESH']
+    for ob in meshes:
+        if ob.modifiers:
+            nm_ = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); ob.modifiers.clear(); ob.data = nm_
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        for e in bm.edges:
+            e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(32))
+        for f in bm.faces: f.smooth = True
+        bm.to_mesh(ob.data); bm.free()
+    bake_objs = [o for o in meshes if o.data.materials[0].name != 'glow']
+    # 2) 共通アトラスUV（UVBake）：スマートUV→パック
+    for o in bake_objs: o.data.uv_layers.new(name='UVBake')
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in bake_objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = bake_objs[0]
+    for o in bake_objs: o.data.uv_layers.active = o.data.uv_layers['UVBake']
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0015)
+    bpy.ops.uv.pack_islands(margin=0.0015, rotate=True)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # 3) ベイク（EMITで色・ORM、NORMALで法線）
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('BSAMPLES', 24)); sc.cycles.use_denoising = False
+    imgs = {}
+    for k, cs in (('albedo', 'sRGB'), ('orm', 'Non-Color'), ('normal', 'Non-Color')):
+        im = bpy.data.images.new(f'atlas_{k}', ATLAS, ATLAS, alpha=False); im.colorspace_settings.name = cs; imgs[k] = im
+    def prep(img):
+        for nm, d in BK.items():
+            nt = d['nt']; t = nt.nodes.get('bake_t') or nt.nodes.new('ShaderNodeTexImage'); t.name = 'bake_t'; t.image = img; nt.nodes.active = t
+    def emit_through(kind):
+        for nm, d in BK.items():
+            nt = d['nt']; em = nt.nodes.get('bake_em') or nt.nodes.new('ShaderNodeEmission'); em.name = 'bake_em'
+            if kind == 'albedo': nt.links.new(d['col'], em.inputs['Color'])
+            else:
+                cb = nt.nodes.get('bake_cb') or nt.nodes.new('ShaderNodeCombineColor'); cb.name = 'bake_cb'; cb.inputs['Red'].default_value = 1.0
+                nt.links.new(d['rough'], cb.inputs['Green']); nt.links.new(d['metal'], cb.inputs['Blue']); nt.links.new(cb.outputs['Color'], em.inputs['Color'])
+            nt.links.new(em.outputs['Emission'], d['out'].inputs['Surface'])
+    for kind, typ in (('albedo', 'EMIT'), ('orm', 'EMIT'), ('normal', 'NORMAL')):
+        prep(imgs[kind])
+        if typ == 'EMIT': emit_through(kind)
+        else:
+            for nm, d in BK.items(): d['nt'].links.new(d['pb'].outputs['BSDF'], d['out'].inputs['Surface'])
+        bpy.ops.object.bake(type=typ, margin=8, margin_type='EXTEND', use_clear=True, normal_space='TANGENT'); print('BAKED', kind)
+    for k, im in imgs.items(): im.pack()
+    # 4) 全パーツ共通のアトラス素材に置換（光る部品は別のまま）
+    am = bpy.data.materials.new('atlas'); am.use_nodes = True; nt = am.node_tree; L = nt.links; pb = nt.nodes['Principled BSDF']
+    uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'UVBake'
+    def tx(k, cs):
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = imgs[k]; L.new(uvn.outputs['UV'], t.inputs['Vector']); return t
+    ta, to, tn = tx('albedo', 'sRGB'), tx('orm', 'Non-Color'), tx('normal', 'Non-Color')
+    sp = nt.nodes.new('ShaderNodeSeparateColor'); L.new(to.outputs['Color'], sp.inputs['Color']); nmn = nt.nodes.new('ShaderNodeNormalMap'); nmn.uv_map = 'UVBake'
+    L.new(ta.outputs['Color'], pb.inputs['Base Color']); L.new(sp.outputs['Green'], pb.inputs['Roughness']); L.new(sp.outputs['Blue'], pb.inputs['Metallic'])
+    L.new(tn.outputs['Color'], nmn.inputs['Color']); L.new(nmn.outputs['Normal'], pb.inputs['Normal'])
+    for o in bake_objs:
+        o.data.materials.clear(); o.data.materials.append(am); o.data.uv_layers.remove(o.data.uv_layers['UVMap'])
+    glow_objs = [o for o in meshes if o not in bake_objs]
+    sc.cycles.samples = int(os.environ.get('SAMPLES', 40)); sc.cycles.use_denoising = True
 # ---- 姿勢：参照の側面は「膝が前・足が後ろ」のくの字。すねを後方へ傾け、足は垂直に戻す ----
 SHIN_TILT = math.radians(-9.6); bpy.context.view_layer.update(); print('BEFORE', [tuple(round(v,1) for v in bpy.data.objects[n].matrix_world.translation) for n in ('shin_main','Pivot_Ankle','foot_core','Pivot_Knee')]); knee.rotation_euler[1] = SHIN_TILT; ank.rotation_euler[1] = -SHIN_TILT; bpy.context.view_layer.update(); print('AFTER', [tuple(round(v,1) for v in bpy.data.objects[n].matrix_world.translation) for n in ('shin_main','Pivot_Ankle','foot_core','Pivot_Knee')])
 # ---- 集計 ----
@@ -194,7 +281,7 @@ for o in sc.objects:
     if o.type == 'MESH':
         e = o.evaluated_get(dg); me = e.to_mesh(); tris += sum(len(p.vertices) - 2 for p in me.polygons); e.to_mesh_clear(); nobj += 1
 print('TRIS', tris, 'MESH_OBJECTS', nobj)
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'garm_leg2.glb'), export_format='GLB', export_apply=True, export_image_format='JPEG', export_jpeg_quality=88)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'garm_leg2.glb'), export_format='GLB', export_apply=True, export_image_format='JPEG', export_jpeg_quality=92)
 if DO_RENDER:
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 128; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.30, .31, .33, 1); bg.inputs[1].default_value = 1.0
@@ -205,4 +292,5 @@ if DO_RENDER:
     sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x = 780; sc.render.resolution_y = 1500
     views = {'front': (-400, 0, 60, 90, 0, -90), 'right': (0, 400, 60, 90, 0, 180), 'back': (400, 0, 60, 90, 0, 90), 'left': (0, -400, 60, 90, 0, 0)}
     for name, (x, y, z, rx, ry, rz) in views.items():
+        if name not in os.environ.get('VIEWS', 'front,right,back,left').split(','): continue
         co.location = (x, y, z); co.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz)); sc.render.filepath = os.path.join(OUT, f'leg_{name}.png'); bpy.ops.render.render(write_still=True)
