@@ -1,2 +1,2 @@
 aim_pose2.py with aim_env.txt (found by gun_pose_opt.py). rig: pb4 = stageA2 -> fix_islands -> fix_holes -> rig_player.
-gates (BVH): forearm/upperarm 0, head 1 inner-cap tri, torso 7 (stock), hand_L 23 handguard, hand_R 19 pistol grip + 9 receiver, sight lateral 0.008 m, reach margin L -.1?/R -.02
+gates (BVH): forearm/upperarm 0, head 1 inner-cap tri, torso 7 (stock), hand_L 23 handguard, hand_R 19 pistol grip + 9 receiver, sight lateral 0.008 m, reach margin L -.094 / R -.023
