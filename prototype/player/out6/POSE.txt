@@ -1,2 +1,4 @@
-aim_pose2.py: STX=-.15 GS=.72 PROT=20 LGZ=-.15 RGX=.02 RGZ=-.1 (others default: LEAN12 TW-35 HY-12 HEADP18 HEADR-8 DROP.07 FW.2 FB.08)
-reach over: left -.068 / right -.007(m)  core_in_gun torso .1% head 0 backpack 0 pelvis 0 ; hand_in_gun L 14.1% R 11.7% ; sight lateral -0.061 m
+aim_pose2.py (shouldered bladed stance)
+env: STX=-.14 GS=.72 PROT=20 LGZ=-.15 RGX=.02 RGZ=-.1 PALMF=.13 PALMN=.09 HEADR=-11 GLY=-.3 LPX=.6 LPY=.5 LPZ=-.6  (others default: LEAN12 TW-35 HY-12 HEADP18 DROP.07 FW.2 FB.08)
+gates: reach over L -.033 / R ~-.005 m ; BVH face overlaps with gun: forearm_L 12, forearm_R 0, upperarm 0/0, torso 14 (stock contact), head 1, backpack 0, hand_L 6, hand_R 93 (fingers wrapped on grip), jt_wrist_L 18
+sight lateral offset -0.045 m ; visible% front 33 / right 47 / left 52 / top 58
