@@ -6,10 +6,15 @@ from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; bpy.ops.wm.open_mainfile(filepath=A[0]); P = 'mixamorig:'
 ao = bpy.data.objects['Armature']; o = bpy.data.objects['hand_R']; me = o.data
 B0 = Vector((-.455, -.163, 1.0)); D = Vector((0, -.34, -.94)).normalized()
+import os
+DY, DZ, DX = [float(os.environ.get(k, d)) for k, d in (('DY', -.145), ('DZ', .97), ('DX', -.445))]
 SEG = [(.052, .0165, .0150), (.042, .0150, .0138), (.036, .0138, .0105)]   # 長さ, 根元半径, 先端半径
 bm = bmesh.new(); bm.from_mesh(me); uvl = bm.loops.layers.uv.active
 cl = bm.loops.layers.color.get('AO'); cv = bm.verts.layers.color.get('AO') if not cl else None
 bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+# 元の塊の最前列の指(人差し指に当たる葉)を削除し、新しい独立した指に置き換える(指が6本にならないように)
+_del = [f for f in bm.faces if f.calc_center_median().y < DY and f.calc_center_median().z < DZ and f.calc_center_median().x < DX]
+bmesh.ops.delete(bm, geom=_del, context='FACES_ONLY' if False else 'FACES'); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
 f0 = min(bm.faces, key=lambda f: (f.calc_center_median() - Vector((-.5, -.05, 1.0))).length)   # 無地寄りの面のUVに畳む
 uv0 = f0.loops[0][uvl].uv.copy(); n0 = len(bm.verts)
 u = Vector((1, 0, 0)); v = D.cross(u).normalized(); u = v.cross(D).normalized()

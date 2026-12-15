@@ -56,5 +56,22 @@
  "Right_leg_over": -0.071,
  "deleted_under_faces": 346,
  "Left_palm_to_gun_surface_m": 0.005,
- "Right_palm_to_gun_surface_m": 0.015
+ "Right_palm_to_gun_surface_m": 0.015,
+ "finger_seg_centers_gun_local": {
+  "seg1": [
+   -0.263,
+   0.284,
+   -0.261
+  ],
+  "seg2": [
+   -0.226,
+   0.143,
+   -0.243
+  ],
+  "seg3": [
+   -0.226,
+   0.04,
+   -0.211
+  ]
+ }
 }
