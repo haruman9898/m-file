@@ -11,6 +11,10 @@ SC = 2.0
 def N(p): return Vector((p[0] * SC, p[1] * SC, p[2] * SC + 1.0))
 J = dict(hips=(0, 0, .04), spine=(0, 0, .105), spine1=(0, 0, .18), spine2=(0, 0, .26), neck=(0, -.005, .35), head=(0, -.005, .385),
          shoulder=(.15, .01, .285), elbow=(.178, .014, .175), wrist=(.216, -.028, .05), hip=(.085, 0, 0), knee=(.085, -.017, -.218), ankle=(.085, -.011, -.408), toe=(.085, -.09, -.47), clav=(.045, .0, .315))
+import os
+ARMS = float(os.environ.get('ARMS', 1.0))
+for _k in ('elbow', 'wrist'):
+    _sh = J['shoulder']; J[_k] = tuple(_sh[i] + ARMS * (J[_k][i] - _sh[i]) for i in range(3))
 PFX = 'mixamorig:'
 def X(p, s): return (p[0] * s, p[1], p[2])
 # ---------- 骨 ----------

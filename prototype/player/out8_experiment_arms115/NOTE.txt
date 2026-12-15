@@ -1,0 +1,2 @@
+Experiment (NOT adopted): arms x1.15 (scale_arms.py, ARMS=1.15 rig_player.py) + optimizer run m2.
+Result: LEAN 21.7deg, GS .81, head contact 0, left visibility 25.6%, elbow/wrist joint balls protrude. Not better than out7.
