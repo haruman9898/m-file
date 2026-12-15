@@ -113,9 +113,43 @@ if EXT:
     for v in gun.data.vertices:
         t = min(1.0, max(0.0, (EY0 - v.co.y) / (EY0 - EY1))); t = t * t * (3 - 2 * t); v.co.y -= EXT * t
     gun.data.update()
+
+HG = E('HG', 0.0)   # 1: 延長区間にハンドガード(スロット付き四角チューブ＋トップレール)を追加
+if HG:
+    import bmesh
+    def _mat(n, c, met, rough):
+        m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = c; b.inputs['Metallic'].default_value = met; b.inputs['Roughness'].default_value = rough; return m
+    gun.data.materials.append(_mat('hg_metal', (.045, .047, .05, 1), .5, .5)); gun.data.materials.append(_mat('hg_dark', (.008, .008, .009, 1), .2, .8))
+    i_m, i_d = len(gun.data.materials) - 2, len(gun.data.materials) - 1
+    y0, y1 = E('HGY0', -.27), -(.5 + EXT) + E('HGM', .14); cx, cz, w, h = .005, .03, .06, .055   # 半幅/半高
+    bm = bmesh.new()
+    def box(x0, x1, ya, yb, z0, z1, mi, bev=0.0):
+        r = bmesh.ops.create_cube(bm, size=1.0); vs = r['verts']
+        for v in vs: v.co = ((x0 + x1) / 2 + v.co.x * (x1 - x0), (ya + yb) / 2 + v.co.y * (yb - ya), (z0 + z1) / 2 + v.co.z * (z1 - z0))
+        fs = list({f for v in vs for f in v.link_faces})
+        for f in fs: f.material_index = mi
+        if bev:
+            ed = list({e for f in fs for e in f.edges}); bmesh.ops.bevel(bm, geom=ed, offset=bev, segments=1, affect='EDGES')
+            for f in bm.faces:
+                if all(v in vs or True for v in f.verts) and f.material_index == 0 and False: pass
+        return vs
+    box(cx - w, cx + w, y1, y0, cz - h, cz + h, i_m, .008)                       # 本体
+    box(cx - .025, cx + .025, y1, y0, cz + h, cz + h + .012, i_m)                   # トップレール
+    n = int(abs(y1 - y0) / .03)
+    for k in range(n): ya = y0 - .012 - k * .03; box(cx - .021, cx + .021, ya - .012, ya, cz + h + .011, cz + h + .016, i_d)   # レールの溝
+    for k in range(int(abs(y1 - y0) / .05) - 1):                                  # 側面スロット(両側＋下面)
+        ya = y0 - .02 - k * .05
+        for sx in (-1, 1): box(cx + sx * (w - .002) - (0 if sx > 0 else .004), cx + sx * (w + .002) + (.004 if sx > 0 else 0), ya - .032, ya, cz - .022, cz + .022, i_d)
+        box(cx - .018, cx + .018, ya - .032, ya, cz - h - .004, cz - h + .002, i_d)
+    # 銃口側の端面キャップ(バレルを通す)と先端リング
+    box(cx - w - .005, cx + w + .005, y1 - .014, y1, cz - h - .005, cz + h + .005, i_m, .004)
+    me = bpy.data.meshes.new('hg'); bm.to_mesh(me); bm.free()
+    old = bpy.data.objects.new('hg_tmp', me); bpy.context.collection.objects.link(old); bpy.ops.object.select_all(action='DESELECT'); old.select_set(True); gun.select_set(True); bpy.context.view_layer.objects.active = gun; bpy.ops.object.join()
+    gun.data.update()
 gun.parent = None; gun.matrix_world = Matrix.Translation(GPOS) @ Rg.to_4x4() @ Matrix.Diagonal((GS, GS, GS, 1))
 for m in gun.data.materials:
-    if m.use_nodes:
+    if m and m.use_nodes:
         for n in m.node_tree.nodes:
             if n.type == 'BSDF_PRINCIPLED': n.inputs['Metallic'].default_value = .3; n.inputs['Roughness'].default_value = .6
 mw = gun.matrix_world.copy(); gun.parent = ao; gun.parent_type = 'BONE'; gun.parent_bone = P + 'RightHand'

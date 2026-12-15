@@ -1,0 +1,59 @@
+{
+ "stock_ray_hit": true,
+ "stock_end": [
+  -0.124,
+  -0.232,
+  1.545
+ ],
+ "right_shoulder": [
+  -0.308,
+  0.057,
+  1.499
+ ],
+ "Left_reach_over": -0.068,
+ "Left_elbow": [
+  0.109,
+  -0.378,
+  1.394
+ ],
+ "Left_shoulder_z": 1.499,
+ "Left_spine_xy": [
+  0.0,
+  0.0
+ ],
+ "Left_palm_target": [
+  -0.124,
+  -0.671,
+  1.507
+ ],
+ "Left_wrist_target": [
+  0.053,
+  -0.61,
+  1.529
+ ],
+ "Right_reach_over": -0.041,
+ "Right_elbow": [
+  -0.29,
+  -0.154,
+  1.416
+ ],
+ "Right_shoulder_z": 1.499,
+ "Right_spine_xy": [
+  0.0,
+  0.0
+ ],
+ "Right_palm_target": [
+  -0.137,
+  -0.404,
+  1.462
+ ],
+ "Right_wrist_target": [
+  -0.232,
+  -0.396,
+  1.532
+ ],
+ "Left_leg_over": -0.048,
+ "Right_leg_over": -0.071,
+ "Left_palm_to_gun_surface_m": 0.007,
+ "Right_palm_to_gun_surface_m": 0.004
+}

@@ -1,0 +1,1 @@
+JTS=.7 EXT=.35 HG=1 (handguard w.06 h.055)
