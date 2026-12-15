@@ -1,0 +1,1 @@
+JTS=.7 EXT=.35 (gun front stretched, EY0=-.22 EY1=-.32)

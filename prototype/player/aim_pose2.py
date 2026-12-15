@@ -108,6 +108,11 @@ bpy.ops.import_scene.gltf(filepath=GUN)
 gun = [o for o in bpy.context.selected_objects if o.type == 'MESH'][0]; gun.name = 'machine_gun'
 for o in list(bpy.data.objects):
     if o.type == 'EMPTY' and o.name != 'Armature' and o.children == (): bpy.data.objects.remove(o)
+EXT = E('EXT', 0.0); EY0 = E('EY0', -.22); EY1 = E('EY1', -.32)   # 左手より前(-Y側)の区間だけ引き伸ばし、先端側をEXTだけ前へ
+if EXT:
+    for v in gun.data.vertices:
+        t = min(1.0, max(0.0, (EY0 - v.co.y) / (EY0 - EY1))); t = t * t * (3 - 2 * t); v.co.y -= EXT * t
+    gun.data.update()
 gun.parent = None; gun.matrix_world = Matrix.Translation(GPOS) @ Rg.to_4x4() @ Matrix.Diagonal((GS, GS, GS, 1))
 for m in gun.data.materials:
     if m.use_nodes:
