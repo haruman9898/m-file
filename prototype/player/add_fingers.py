@@ -1,14 +1,14 @@
 """右手(hand_R)に人差し指(3節)を追加し、骨 mixamorig:RightHandIndex1/2/3 に剛体ウェイトで割り当てる。
 TRELLISの手は指が融合した塊なので、塊の前縁に独立した六角柱の指節を足す(機械的な指)。
 実行: bpyenv/bin/python add_fingers.py -- <in.blend> <out.blend>"""
-import bpy, bmesh, sys, math
+import bpy, bmesh, sys, math, os
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; bpy.ops.wm.open_mainfile(filepath=A[0]); P = 'mixamorig:'
 ao = bpy.data.objects['Armature']; o = bpy.data.objects['hand_R']; me = o.data
-B0 = Vector((-.455, -.163, 1.0)); D = Vector((0, -.34, -.94)).normalized()
-import os
+B0 = Vector((float(os.environ.get("BX", -.455)), -.163, float(os.environ.get("BZ", 1.0)))); D = Vector((0, -.34, -.94)).normalized()
+
 DY, DZ, DX = [float(os.environ.get(k, d)) for k, d in (('DY', -.145), ('DZ', .97), ('DX', -.445))]
-SEG = [(.052, .0165, .0150), (.042, .0150, .0138), (.036, .0138, .0105)]   # 長さ, 根元半径, 先端半径
+_L = float(os.environ.get("FL", 1.0)); SEG = [(.052 * _L, .0165, .0150), (.042 * _L, .0150, .0138), (.036 * _L, .0138, .0105)]   # 長さ, 根元半径, 先端半径
 bm = bmesh.new(); bm.from_mesh(me); uvl = bm.loops.layers.uv.active
 cl = bm.loops.layers.color.get('AO'); cv = bm.verts.layers.color.get('AO') if not cl else None
 bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()

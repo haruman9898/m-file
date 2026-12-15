@@ -62,7 +62,8 @@ PALM = {}
 for sg, s in (('Left', 1), ('Right', -1)):
     f0 = Vector((.019 * s, -.022, -.12)).normalized(); n0 = Vector((-s, 0, 0)); PALM[s] = (f0, n0, hand_frame(f0, n0))
 def hand_target(sg, s):
-    if sg == 'Right': f = Rg @ Vector((0, .3, -1)); n = Rg @ Vector((1, -.3, 0)); gp = gun_pt(GRIP_R)
+    if sg == 'Right' and E('RHN', 0): f = Rg @ Vector((E('RHFX', 0), E('RHFY', .15), -1)); n = Rg @ Vector((0, -1, 0)); gp = gun_pt(GRIP_R)   # ピストルグリップを手のひらで後ろから握る(手のひらが前方を向く)
+    elif sg == 'Right': f = Rg @ Vector((0, .3, -1)); n = Rg @ Vector((1, -.3, 0)); gp = gun_pt(GRIP_R)
     elif E('LMODE', 0) == 1: f = Rg @ Vector((0, -E('LFY', .4), -1)); n = Rg @ Vector((-1, 0, 0)); gp = gun_pt(Vector((E('LSX', .1), GLY, E('LGZ', -.03))))
     else: f = Rg @ Vector((0, -.8, -.6)); n = Rg @ Vector((.0, 0, 1)); gp = gun_pt(GRIP_L)
     f0, n0, M0 = PALM[s]; Mt = hand_frame(f, n); R = Mt @ M0.inverted()
@@ -83,11 +84,28 @@ for sg, s in (('Left', 1), ('Right', -1)):
 FING = E('FING', 0)
 if FING:   # 右手の人差し指：引き金はマガジン/グリップに阻まれて届かないので、写真と同じ「指を伸ばして銃の側面に沿わせる」伸展ポーズ。
     # 指の向きを銃座標で直接指定(FDX:内向き, FDZ:上下, -Y=前方)。FB2/FB3: 第2/第3関節の追加曲げ[deg, 銃のX軸まわり。正=上へ]。
-    Rh, wt = hand_target('Right', -1); Dt = Rg @ Vector((E('FDX', .12), -1, E('FDZ', -.12))).normalized(); d0 = (head('RightHandIndex2') - head('RightHandIndex1')).normalized()
-    Rb = rot_between(Rh @ d0, Dt) @ Rh; ax = Rg @ Vector((1, 0, 0))
-    rots['RightHandIndex1'] = Rb
-    rots['RightHandIndex2'] = Matrix.Rotation(math.radians(E('FB2', 0)), 3, ax) @ Rb
-    rots['RightHandIndex3'] = Matrix.Rotation(math.radians(E('FB2', 0) + E('FB3', 0)), 3, ax) @ Rb
+    if FING == 2:   # 引き金に指の腹を掛ける：手の局所Y軸まわりの曲げ(3節) + X軸まわりの振り(PHI)を格子探索
+        Rh, wt = hand_target('Right', -1); W0 = head('RightHand'); J = [head('RightHandIndex%d' % i) for i in (1, 2, 3)]
+        seg = [J[1] - J[0], J[2] - J[1], (J[2] - J[1]).normalized() * .030]; T = gun_pt(Vector((E('TRX', -.01), E('TRY', .2), E('TRZ', -.09)))); base = wt + Rh @ (J[0] - W0); best = None
+        def Ry(a): return Matrix.Rotation(a, 3, 'Y')
+        _fx = 'FA1' in os.environ
+        for ph in ([int(E('FPH', 0))] if _fx else range(-40, 41, 10)):
+            Rp = Matrix.Rotation(math.radians(ph), 3, 'X')
+            for a1 in ([int(E('FA1', 0))] if _fx else range(0, 91, 5)):
+                for a2 in ([int(E('FA2', 0))] if _fx else range(0, 101, 5)):
+                    for a3 in ([int(E('FA3', 0))] if _fx else range(0, 81, 5)):
+                        c1 = -math.radians(a1); c2 = c1 - math.radians(a2); c3 = c2 - math.radians(a3)
+                        tip = base + Rh @ Rp @ (Ry(c1) @ seg[0] + Ry(c2) @ seg[1] + Ry(c3) @ seg[2]); cost = (tip - T).length + 2e-4 * (a1 + a2 + a3) + 1e-4 * abs(ph)
+                        if best is None or cost < best[0]: best = (cost, ph, a1, a2, a3, tip)
+        _, ph, a1, a2, a3, tip = best; Rp = Matrix.Rotation(math.radians(ph), 3, 'X')
+        for i, c in ((1, -math.radians(a1)), (2, -math.radians(a1 + a2)), (3, -math.radians(a1 + a2 + a3))): rots['RightHandIndex%d' % i] = Rh @ Rp @ Ry(c)
+        rep['trigger_finger'] = [ph, a1, a2, a3]; rep['trigger_tip_err_m'] = round((tip - T).length, 4); rep['base_gun'] = [round(x, 3) for x in (Rg.inverted() @ (base - GPOS) / GS)]; TRIG_L = Rg.inverted() @ (tip - GPOS) / GS; TRIG_D = (Rg.inverted() @ (Rh @ Rp @ Ry(-math.radians(a1 + a2 + a3)) @ seg[2])).normalized(); rep['trigger_pad_gun'] = [round(x, 3) for x in TRIG_L]
+    else:
+      Rh, wt = hand_target('Right', -1); Dt = Rg @ Vector((E('FDX', .12), -1, E('FDZ', -.12))).normalized(); d0 = (head('RightHandIndex2') - head('RightHandIndex1')).normalized()
+      Rb = rot_between(Rh @ d0, Dt) @ Rh; ax = Rg @ Vector((1, 0, 0))
+      rots['RightHandIndex1'] = Rb
+      rots['RightHandIndex2'] = Matrix.Rotation(math.radians(E('FB2', 0)), 3, ax) @ Rb
+      rots['RightHandIndex3'] = Matrix.Rotation(math.radians(E('FB2', 0) + E('FB3', 0)), 3, ax) @ Rb
 rots['Hips'] = Rhip; rots['Spine'] = Rl; rots['Spine1'] = Rl; rots['Spine2'] = Rl
 rots['Neck'] = Rz(HEADY) @ Rx(HEADP) @ Matrix.Rotation(HEADR, 3, 'Y'); rots['Head'] = rots['Neck']
 PAR = {'RightHandIndex1': 'RightHand', 'RightHandIndex2': 'RightHandIndex1', 'RightHandIndex3': 'RightHandIndex2', 'Hips': None, 'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Spine2', 'Head': 'Neck'}
@@ -202,6 +220,16 @@ if HG:
     me = bpy.data.meshes.new('hg'); bm.to_mesh(me); bm.free()
     old = bpy.data.objects.new('hg_tmp', me); bpy.context.collection.objects.link(old); bpy.ops.object.select_all(action='DESELECT'); old.select_set(True); gun.select_set(True); bpy.context.view_layer.objects.active = gun; bpy.ops.object.join()
     gun.data.update()
+if FING == 2 and E('TRIG', 1):   # 引き金パドル＋支持アーム(銃の外側に張り出した機械式トリガー)。指の腹が当たる位置に置く
+    import bmesh
+    _bm = bmesh.new(); _bm.from_mesh(gun.data); P0 = Vector(TRIG_L) + TRIG_D * .012
+    def _cube(c, sx, sy, sz):
+        r = bmesh.ops.create_cube(_bm, size=1.0); vs = r['verts']
+        for v in vs: v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)) + c
+    _cube(P0, .028, .018, .05)                                     # トリガーパドル
+    _gx = E('GUX', -.03); _cube(Vector(((_gx + P0.x) / 2, P0.y + .02, P0.z + .03)), abs(P0.x - _gx) + .02, .014, .014)   # グリップ前面からのアーム
+    _cube(Vector((P0.x, P0.y + .02, P0.z + .03 - .02)), .02, .014, .05)  # パドルへの縦ステー
+    _bm.to_mesh(gun.data); _bm.free(); gun.data.update(); rep['trigger_added'] = [round(x, 3) for x in P0]
 gun.parent = None; gun.matrix_world = Matrix.Translation(GPOS) @ Rg.to_4x4() @ Matrix.Diagonal((GS, GS, GS, 1))
 KEEPMAT = E('KEEPMAT', 0)
 for m in ([] if KEEPMAT else gun.data.materials):
