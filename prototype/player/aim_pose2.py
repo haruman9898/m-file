@@ -67,7 +67,7 @@ for sg, s in (('Left', 1), ('Right', -1)):
     Rh, wt = hand_target(sg, s); pole = LPOLE if s > 0 else RPOLE
     Du, Df, over, Ee = two_bone(S, E0, W0, wt, Vector((pole.x * (1 if s > 0 else 1), pole.y, pole.z)), Rc @ Rl, S0)
     rots[sg + 'Shoulder'] = Rc @ Rl; rots[sg + 'Arm'] = Du; rots[sg + 'ForeArm'] = Df; rots[sg + 'Hand'] = Rh
-    rep[sg + '_reach_over'] = round(over, 3); rep[sg + '_palm_target'] = [round(x, 3) for x in (gun_pt(GRIP_R) if sg == 'Right' else gun_pt(GRIP_L))]; rep[sg + '_wrist_target'] = [round(x, 3) for x in wt]
+    rep[sg + '_reach_over'] = round(over, 3); rep[sg + '_elbow'] = [round(x, 3) for x in Ee]; rep[sg + '_spine_xy'] = [round(x, 3) for x in lean_pt(head('Spine'))[:2]]; rep[sg + '_palm_target'] = [round(x, 3) for x in (gun_pt(GRIP_R) if sg == 'Right' else gun_pt(GRIP_L))]; rep[sg + '_wrist_target'] = [round(x, 3) for x in wt]
 # ---------- 脚：足を前後にずらし、膝を曲げる（足は水平に保つ） ----------
 for sg, s in (('Left', 1), ('Right', -1)):
     S0 = head(sg + 'UpLeg'); S = hp(S0); E0 = head(sg + 'Leg'); W0 = head(sg + 'Foot')

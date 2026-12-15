@@ -1,0 +1,1 @@
+OVERLAP {"forearm_L": {}, "forearm_R": {}, "upperarm_L": {}, "upperarm_R": {}, "torso": {}, "head": {}, "backpack": {}, "hand_L": {"handguard_barrel": 59}, "hand_R": {"pistolgrip": 20}, "jt_wrist_L": {}, "jt_wrist_R": {}, "ring_elbow_L_0": {}, "ring_elbow_R_0": {}, "_mind_hand_L": 0.0003, "_mind_hand_R": 0.003, "_sight_lateral": -0.043, "_sight_dz": 0.028}
