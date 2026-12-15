@@ -35,10 +35,12 @@ for si, (ln, r0, r1) in enumerate(SEG):
             if cl: l[cl] = (.55, .55, .55, 1)
     if cv:
         for vv in rings[0] + rings[1]: vv[cv] = (.55, .55, .55, 1)
-    groups.append(list(range(n0 + 12 * si, n0 + 12 * si + 12))); base = tip
-bm.verts.ensure_lookup_table(); bm.normal_update(); bm.to_mesh(me); bm.free()
+    groups.append(rings[0] + rings[1]); base = tip
+bm.verts.index_update(); bm.verts.ensure_lookup_table(); groups = [[vv.index for vv in g] for g in groups]; bm.normal_update(); bm.to_mesh(me); bm.free()
 for si, ids in enumerate(groups):
     vg = o.vertex_groups.new(name=P + 'RightHandIndex%d' % (si + 1)); vg.add(ids, 1.0, 'REPLACE')
+_hv = o.vertex_groups[P + 'RightHand']; _miss = [v.index for v in me.vertices if len(v.groups) == 0]; _hv.add(_miss, 1.0, 'REPLACE')   # 削除でウェイトが落ちた頂点を手ボーンに戻す
+print('REWEIGHTED', len(_miss))
 bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); eb = ao.data.edit_bones
 prev = eb[P + 'RightHand']
 for si in range(3):
