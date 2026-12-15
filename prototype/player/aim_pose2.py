@@ -108,11 +108,29 @@ bpy.ops.import_scene.gltf(filepath=GUN)
 gun = [o for o in bpy.context.selected_objects if o.type == 'MESH'][0]; gun.name = 'machine_gun'
 for o in list(bpy.data.objects):
     if o.type == 'EMPTY' and o.name != 'Armature' and o.children == (): bpy.data.objects.remove(o)
+if E('DELUNDER', 0):   # バレル下に伸びていた板状部品(二脚・ガスチューブ等の下側パーツ)を除去：バレルより下(zmax<.03)で前部(ymin<-.27)の独立パーツ
+    import bmesh
+    _bm = bmesh.new(); _bm.from_mesh(gun.data); _seen = set(); _del = []
+    for f in _bm.faces:
+        if f.index in _seen: continue
+        st = [f]; _seen.add(f.index); fs = []
+        while st:
+            c = st.pop(); fs.append(c)
+            for e in c.edges:
+                for nb in e.link_faces:
+                    if nb.index not in _seen: _seen.add(nb.index); st.append(nb)
+        vs = {v for f in fs for v in f.verts}
+        if max(v.co.z for v in vs) < .03 and min(v.co.y for v in vs) < -.27 and max(v.co.x for v in vs) < .05: _del += fs
+    _y0, _y1 = E('EY0', -.22), E('EY1', -.32)   # 引き伸ばし区間をまたぐ下側の長い面(ハンドガード下面〜マガジン下を結ぶ三角形)も除去
+    for f in _bm.faces:
+        ys = [v.co.y for v in f.verts]
+        if max(ys) > _y0 and min(ys) < _y1 + .02 and f.calc_center_median().z < .03 and f not in _del: _del.append(f)
+    bmesh.ops.delete(_bm, geom=_del, context='FACES'); _bm.to_mesh(gun.data); _bm.free(); rep['deleted_under_faces'] = len(_del)
 SCOPE = E('SCOPE', 1.0); MAGS = E('MAGS', 1.0)   # スコープ・箱型マガジンの拡大(箱型/スコープを読みやすく)
 if SCOPE != 1.0 or MAGS != 1.0:
     _vs = gun.data.vertices
     _sc = [v for v in _vs if v.co.z > .09 and -.12 < v.co.y < .15 and abs(v.co.x) < .13]
-    _mg = [v for v in _vs if v.co.z < -.07 and -.19 < v.co.y < .15 and abs(v.co.x) > .0 and v.co.z > -.17]
+    _mg = [v for v in _vs if v.co.z < -.07 and -.105 < v.co.y < .15 and abs(v.co.x) > .0 and v.co.z > -.17]
     if SCOPE != 1.0 and _sc:
         c = sum((v.co for v in _sc), Vector()) / len(_sc); c.z = .09
         for v in _sc: v.co = c + (v.co - c) * SCOPE
@@ -135,7 +153,7 @@ if HG:
     def _mat(n, c, met, rough):
         m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
         b.inputs['Base Color'].default_value = c; b.inputs['Metallic'].default_value = met; b.inputs['Roughness'].default_value = rough; return m
-    gun.data.materials.append(_mat('hg_metal', (.035, .037, .04, 1), .8, .42)); gun.data.materials.append(_mat('hg_dark', (.015, .015, .017, 1), .6, .55))
+    gun.data.materials.append(_mat('hg_metal', (.035, .037, .04, 1), .8, .42)); gun.data.materials.append(_mat('hg_dark', (.015, .015, .017, 1), .6, .5))
     i_m, i_d = len(gun.data.materials) - 2, len(gun.data.materials) - 1
     y0 = E('HGY0', -.27); y1 = max(y0 - E('HGL', .5), -(.5 + EXT) + E('HGM', .14)); cx, cz, w, h = .005, .03, E('HGW', .06), E('HGH', .055)   # 半幅/半高
     bm = bmesh.new()

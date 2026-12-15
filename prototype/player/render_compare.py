@@ -13,11 +13,19 @@ if BEFORE:
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('SAMP', 48)); sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = 700, 1000; sc.view_settings.view_transform = 'Standard'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear()
-sky = nt.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'MULTIPLE_SCATTERING'; sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(float(os.environ.get('SUNROT', 215))); sky.sun_size = math.radians(6); sky.sun_intensity = .5; sky.air_density = .15; sky.altitude = 200
-bg = nt.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = float(os.environ.get('SKYS', .35)); out = nt.nodes.new('ShaderNodeOutputWorld')
+sky = nt.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'MULTIPLE_SCATTERING'; sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(float(os.environ.get('SUNROT', 215))); sky.sun_size = math.radians(6); sky.sun_intensity = .35; sky.air_density = .04; sky.altitude = 200
+bg = nt.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = float(os.environ.get('SKYS', .16)); out = nt.nodes.new('ShaderNodeOutputWorld')
+BG = os.environ.get('BG', 'white')
+if BG == 'dusk':   # ゲームの夕景に近い低い太陽（ロボットの正面側＝敵側にあり、背面は逆光）
+    sky.sun_elevation = math.radians(9); sky.sun_rotation = math.radians(float(os.environ.get('DUSKROT', 180))); sky.sun_size = math.radians(5); sky.sun_intensity = .5; sky.air_density = 1.3; bg.inputs['Strength'].default_value = .6; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'
 lp = nt.nodes.new('ShaderNodeLightPath'); bg2 = nt.nodes.new('ShaderNodeBackground'); bg2.inputs[0].default_value = (.80, .81, .83, 1); bg2.inputs['Strength'].default_value = 1.0
 mix = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(lp.outputs['Is Camera Ray'], mix.inputs[0]); nt.links.new(bg.outputs[0], mix.inputs[1]); nt.links.new(bg2.outputs[0], mix.inputs[2])
-nt.links.new(sky.outputs[0], bg.inputs[0]); nt.links.new(mix.outputs[0], out.inputs[0])
+nt.links.new(sky.outputs[0], bg.inputs[0]); nt.links.new(mix.outputs[0] if BG != 'dusk' else bg.outputs[0], out.inputs[0])
+RIM = float(os.environ.get("RIM", 3.0))   # 背面側の弱い補助光（リムライト）
+if RIM > 0:
+    for loc, en in (((1.6, 4.0, 3.2), 90), ((-1.6, 3.5, 2.4), 60)):
+        L = bpy.data.lights.new('rim', 'AREA'); L.energy = en * RIM; L.size = 2.2; L.color = (.82, .88, 1.0); lo = bpy.data.objects.new('rim', L); lo.location = loc
+        sc.collection.objects.link(lo); lo.rotation_euler = (Vector((0, 0, 1.0)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
 gun = bpy.data.objects.get('machine_gun')
 def gun_center():

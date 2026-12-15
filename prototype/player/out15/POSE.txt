@@ -1,0 +1,1 @@
+JTS=.7 EXT=.7399 HG=1 FG=1 DELUNDER=1 SCOPE=1.8 MAGS=1.8 HGW=.08 HGH=.07 BARR=1.8 HGL=.5 KEEPMAT=1; head fins: fix_head.py; render: render_compare.py (BG=white|dusk, RIM=3), compose_bg.py; three.js rim light intensity 8

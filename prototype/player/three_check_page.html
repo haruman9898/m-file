@@ -1,0 +1,22 @@
+<!DOCTYPE html><body style="margin:0"><script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script><script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from './addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search); const ENV=q.get('env')!=='0'; const FILE=q.get('f')||'g.glb'; const VIEW=q.get('v')||'full';
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); renderer.setSize(700,1000); document.body.appendChild(renderer.domElement);
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.85;
+const BGM=q.get('bg')||'dusk'; const scene=new THREE.Scene();
+if(BGM==='white') scene.background=new THREE.Color(0xcdcfd4); else { const c=document.createElement('canvas'); c.width=2; c.height=256; const x=c.getContext('2d'); const gr=x.createLinearGradient(0,0,0,256); gr.addColorStop(0,'#2a3040'); gr.addColorStop(.55,'#6b5a4c'); gr.addColorStop(.85,'#c08a5a'); gr.addColorStop(1,'#eba55c'); x.fillStyle=gr; x.fillRect(0,0,2,256); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; scene.background=t; }
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 p;void main(){float h=clamp(p.y,-0.1,1.);vec3 top=vec3(.06,.08,.11), mid=vec3(.42,.33,.27), low=vec3(.92,.58,.28);
+ vec3 c=mix(low,mid,smoothstep(0.,.28,h)); c=mix(c,top,smoothstep(.22,.9,h)); vec3 sd=normalize(vec3(-.35,.16,-.9)); float s=max(dot(p,sd),0.);
+ c+=vec3(1.,.62,.28)*pow(s,24.)*.9 + vec3(1.,.8,.5)*pow(s,400.)*3.; gl_FragColor=vec4(c,1.);}`});
+if(ENV){const pm=new THREE.PMREMGenerator(renderer); const es=new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50,24,12),skyMat)); scene.environment=pm.fromScene(es,.02).texture; scene.environmentIntensity=.9;}
+const sun=new THREE.DirectionalLight(0xffb77a,4.2); sun.position.set(-3.5,1.4,-9); scene.add(sun,new THREE.HemisphereLight(0x6a7f9a,0x3a2e24,.7));
+if(q.get('rim')!=='0'){const rim=new THREE.DirectionalLight(0xd0dcff,+(q.get('rimi')||3.2)); rim.position.set(1.5,2.5,6); scene.add(rim); const rim2=new THREE.DirectionalLight(0xd0dcff,+(q.get('rimi')||3.2)*.6); rim2.position.set(-3,1.5,5); scene.add(rim2);}   // 背面側の弱い補助光
+const g=await new Promise((r,j)=>new GLTFLoader().load(FILE,r,undefined,j)); scene.add(g.scene);
+g.scene.rotation.y=Math.PI;  // ゲーム内と同じくπ回して敵(ガルム)側を向かせる
+g.scene.updateMatrixWorld(true);
+const cam=new THREE.PerspectiveCamera(32,.7,.05,100);
+let gun=null; g.scene.traverse(n=>{if(n.name==='machine_gun')gun=n});
+if(VIEW==='gun'&&gun){const b=new THREE.Box3().setFromObject(gun),c=b.getCenter(new THREE.Vector3()); cam.position.copy(c).add(new THREE.Vector3(2.2,.6,-1.9)); cam.lookAt(c)} else if(VIEW==='back'){cam.position.set(0,1.25,6.2); cam.lookAt(0,1.0,0)} else if(VIEW==='side'){cam.position.set(6.2,1.25,0); cam.lookAt(0,1.0,0)} else if(VIEW==='front'){cam.position.set(0,1.25,-6.2); cam.lookAt(0,1.0,0)} else {cam.position.set(2.6,1.5,-4.8); cam.lookAt(0,1.05,0)}
+renderer.render(scene,cam); window.__d=true;</script>

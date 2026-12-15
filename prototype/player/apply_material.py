@@ -20,7 +20,7 @@ def tune(name, col, met, rough):
     if m and m.use_nodes:
         b = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]; b.inputs['Base Color'].default_value = col; b.inputs['Metallic'].default_value = met; b.inputs['Roughness'].default_value = rough
 if MODE == 'robot':
-    tune('joint', (.09, .095, .10, 1), .88, .42); tune('inner', (.03, .031, .034, 1), .45, .62)
+    tune('joint', (.10, .105, .095, 1), .78, .45); tune('inner', (.03, .031, .03, 1), .6, .5)
 
 # --- 関節・隙間AO：joint/inner を使うオブジェクトの頂点にAO(色属性 'AO')を焼き、ベースカラーに乗算する（GLBでは COLOR_0）
 if MODE == 'robot':
