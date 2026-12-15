@@ -10,18 +10,30 @@
   0.065,
   1.496
  ],
- "Left_reach_over": -0.033,
+ "Left_reach_over": -0.087,
+ "Left_palm_target": [
+  -0.14,
+  -0.698,
+  1.495
+ ],
  "Left_wrist_target": [
   -0.14,
-  -0.624,
-  1.447
+  -0.552,
+  1.494
  ],
- "Right_reach_over": -0.014,
+ "Right_reach_over": -0.023,
+ "Right_palm_target": [
+  -0.165,
+  -0.388,
+  1.477
+ ],
  "Right_wrist_target": [
-  -0.211,
+  -0.251,
   -0.398,
-  1.603
+  1.595
  ],
  "Left_leg_over": -0.048,
- "Right_leg_over": -0.071
+ "Right_leg_over": -0.071,
+ "Left_palm_to_gun_surface_m": 0.013,
+ "Right_palm_to_gun_surface_m": 0.015
 }

@@ -66,7 +66,7 @@ for sg, s in (('Left', 1), ('Right', -1)):
     Rh, wt = hand_target(sg, s); pole = LPOLE if s > 0 else RPOLE
     Du, Df, over, Ee = two_bone(S, E0, W0, wt, Vector((pole.x * (1 if s > 0 else 1), pole.y, pole.z)), Rc @ Rl, S0)
     rots[sg + 'Shoulder'] = Rc @ Rl; rots[sg + 'Arm'] = Du; rots[sg + 'ForeArm'] = Df; rots[sg + 'Hand'] = Rh
-    rep[sg + '_reach_over'] = round(over, 3); rep[sg + '_wrist_target'] = [round(x, 3) for x in wt]
+    rep[sg + '_reach_over'] = round(over, 3); rep[sg + '_palm_target'] = [round(x, 3) for x in (gun_pt(GRIP_R) if sg == 'Right' else gun_pt(GRIP_L))]; rep[sg + '_wrist_target'] = [round(x, 3) for x in wt]
 # ---------- 脚：足を前後にずらし、膝を曲げる（足は水平に保つ） ----------
 for sg, s in (('Left', 1), ('Right', -1)):
     S0 = head(sg + 'UpLeg'); S = hp(S0); E0 = head(sg + 'Leg'); W0 = head(sg + 'Foot')
@@ -109,6 +109,11 @@ for m in gun.data.materials:
 mw = gun.matrix_world.copy(); gun.parent = ao; gun.parent_type = 'BONE'; gun.parent_bone = P + 'RightHand'
 bpy.context.view_layer.update(); pbm = ao.matrix_world @ ao.pose.bones[P + 'RightHand'].matrix
 gun.matrix_parent_inverse = pbm.inverted(); gun.matrix_world = mw
+from mathutils.bvhtree import BVHTree
+_gv = gun.evaluated_get(bpy.context.evaluated_depsgraph_get()); _gm = _gv.to_mesh(); _gm.transform(_gv.matrix_world)
+_gt = BVHTree.FromPolygons([v.co[:] for v in _gm.vertices], [p.vertices[:] for p in _gm.polygons]); _gv.to_mesh_clear()
+for _sg in ('Left', 'Right'):
+    _loc, _n, _i, _d = _gt.find_nearest(Vector(rep[_sg + '_palm_target'])); rep[_sg + '_palm_to_gun_surface_m'] = round(_d, 3)
 # ---------- Aim_Pose アクション ----------
 bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='POSE')
 act = bpy.data.actions.new('Aim_Pose'); ao.animation_data_create(); ao.animation_data.action = act

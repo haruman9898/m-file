@@ -1,4 +1,4 @@
-aim_pose2.py (shouldered bladed stance)
-env: STX=-.14 GS=.72 PROT=20 LGZ=-.15 RGX=.02 RGZ=-.1 PALMF=.13 PALMN=.09 HEADR=-11 GLY=-.3 LPX=.6 LPY=.5 LPZ=-.6  (others default: LEAN12 TW-35 HY-12 HEADP18 DROP.07 FW.2 FB.08)
-gates: reach over L -.033 / R ~-.005 m ; BVH face overlaps with gun: forearm_L 12, forearm_R 0, upperarm 0/0, torso 14 (stock contact), head 1, backpack 0, hand_L 6, hand_R 93 (fingers wrapped on grip), jt_wrist_L 18
-sight lateral offset -0.045 m ; visible% front 33 / right 47 / left 52 / top 58
+aim_pose2.py: STX=-.14 GS=.72 PROT=20 PALMF=.13 PALMN=.09 HEADR=-11 LPX=.6 LPY=.5 LPZ=-.6 GLY=-.2 LGZ=-.085 RGX=-.035 RGZ=-.11 (others default)
+palm->gun surface: L 1.3cm / R 1.5cm ; reach margin L -.087 / R -.023 m
+gun-face overlaps (bins are coarse): hand_L 207 (handguard 75, receiver/ammo 132), hand_R 174, forearm_L 83 (receiver/ammo), torso 73 (stock), head 20 (stock)
+=> hands/forearm still interpenetrate the gun: NOT clean.
