@@ -1,0 +1,2 @@
+aim_pose2.py: STX=-.15 GS=.72 PROT=20 LGZ=-.15 RGX=.02 RGZ=-.1 (others default: LEAN12 TW-35 HY-12 HEADP18 HEADR-8 DROP.07 FW.2 FB.08)
+reach over: left -.068 / right -.007(m)  core_in_gun torso .1% head 0 backpack 0 pelvis 0 ; hand_in_gun L 14.1% R 11.7% ; sight lateral -0.061 m

@@ -1,0 +1,27 @@
+{
+ "stock_ray_hit": true,
+ "stock_end": [
+  -0.15,
+  -0.187,
+  1.556
+ ],
+ "right_shoulder": [
+  -0.318,
+  0.065,
+  1.496
+ ],
+ "Left_reach_over": -0.069,
+ "Left_wrist_target": [
+  -0.15,
+  -0.567,
+  1.482
+ ],
+ "Right_reach_over": -0.005,
+ "Right_wrist_target": [
+  -0.164,
+  -0.4,
+  1.578
+ ],
+ "Left_leg_over": -0.048,
+ "Right_leg_over": -0.071
+}

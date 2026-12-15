@@ -1,0 +1,146 @@
+"""構え姿勢v2：右肩にストックを当て、胴をひねった（ブレード）射撃姿勢。腕脚は解析IK、手は Grip シェイプキーで握り込み。銃は RightHand ボーンの子にする。
+実行: bpyenv/bin/python aim_pose2.py -- <stageB_rigged.blend> <machine-gun.glb> <出力dir> [render 0/1]
+出力: player-robot-rigged.glb（銃なし・Aポーズ）、player-robot-rigged-gun.glb（銃つき・Aim_Poseアクション）、aim renders、aim_report.json"""
+import bpy, sys, os, math, json
+import numpy as np
+from mathutils import Vector, Matrix, Quaternion
+A = sys.argv[sys.argv.index('--') + 1:]; STAGE, GUN, OUT = A[0], A[1], A[2]; DO_R = (A[3] == '1') if len(A) > 3 else True
+os.makedirs(OUT, exist_ok=True); bpy.ops.wm.open_mainfile(filepath=STAGE); sc = bpy.context.scene; ao = bpy.data.objects['Armature']; P = 'mixamorig:'
+
+def E(k, d): return float(os.environ.get(k, d))
+LEAN = math.radians(E('LEAN', 12)); TW = math.radians(E('TW', -35)); HY = math.radians(E('HY', -12)); PROT = math.radians(E('PROT', 15))
+GS = E('GS', .75); GLY = E('GLY', -.159); STO = Vector((E('SX', .02), E('SY', -.08), E('SZ', .09)))   # ストック端と右肩のオフセット
+HEADP = math.radians(E('HEADP', 18)); HEADY = math.radians(E('HEADY', 0)); HEADR = math.radians(E('HEADR', -8)); DROP = E('DROP', .07); FW = E('FW', .2); FB = E('FB', .08)
+CURL = math.radians(E('CURL', 100)); KZ = E('KZ', 1.03); RPOLE = Vector((E('RPX', -1), E('RPY', .2), E('RPZ', .5))); LPOLE = Vector((E('LPX', .3), E('LPY', .2), E('LPZ', -1)))
+YAW = math.radians(E('YAW', 0)); PITCH = math.radians(E('PITCH', 0))
+GRIP_R = Vector((E('RGX', 0), .231, E('RGZ', -.087))); GRIP_L = Vector((0, GLY, E('LGZ', -.075)))
+def head(n): return Vector(ao.data.bones[P + n].head_local)
+B = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
+def conj_local(R): return B.transposed() @ R @ B
+def rot_between(a, b): return a.normalized().rotation_difference(b.normalized()).to_matrix()
+def Rz(a): return Matrix.Rotation(a, 3, 'Z')
+def Rx(a): return Matrix.Rotation(a, 3, 'X')
+rep = {}; rots = {}
+Rhip = Rz(HY); Hoff = Vector((0, 0, -DROP)); hh = head('Hips')
+def hp(p): return hh + Rhip @ (p - hh) + Hoff              # Hips が運ぶ点
+piv = head('Spine') + Hoff; Rl = Rz(TW) @ Rx(LEAN)
+def lean_pt(p): return piv + Rl @ ((p + Hoff) - piv) if False else piv + Rl @ (p - head('Spine'))
+RCS = {1: Rz(-PROT), -1: Rz(PROT)}
+def arm_root(sg, s):
+    cp = lean_pt(head(sg + 'Shoulder')); return cp + RCS[s] @ (lean_pt(head(sg + 'Arm')) - cp)
+SR = arm_root('Right', -1); SL = arm_root('Left', 1)
+Rg = Rz(YAW) @ Rx(PITCH)
+# ストック端：首と肩当ての間のくぼみ（x≈-0.14、鎖骨の高さ）。胸の装甲面にレイを当て、1cm手前に止める
+from mathutils.bvhtree import BVHTree
+_t = bpy.data.objects['torso']; _bt = BVHTree.FromPolygons([v.co[:] for v in _t.data.vertices], [p.vertices[:] for p in _t.data.polygons])
+SXC, SZC = E('STX', -.14), SR.z + E('STZ', .06)
+_o = head('Spine') + Rl.inverted() @ (Vector((SXC, -1.5, SZC)) - piv); _d = Rl.inverted() @ Vector((0, 1, 0))
+_h = _bt.ray_cast(_o, _d)
+_hit_w = piv + Rl @ (_h[0] - head('Spine')) if _h[0] is not None else Vector((SXC, SR.y, SZC))
+STOCK = Vector((SXC, _hit_w.y - E('STG', .012), SZC)); rep['stock_ray_hit'] = _h[0] is not None
+GPOS = STOCK - Rg @ Vector((0, .5 * GS, 0))
+def gun_pt(lp): return GPOS + Rg @ (lp * GS)
+rep['stock_end'] = [round(x, 3) for x in (GPOS + Rg @ Vector((0, .5 * GS, 0)))]; rep['right_shoulder'] = [round(x, 3) for x in SR]
+def two_bone(S, E0, W0, target, pole, base_R, base_S0):
+    L1 = (E0 - base_S0).length; L2 = (W0 - E0).length
+    d = target - S; dist = min(d.length, L1 + L2 - 1e-4); dn = d.normalized()
+    a = (L1 ** 2 - L2 ** 2 + dist ** 2) / (2 * dist); h = math.sqrt(max(L1 ** 2 - a ** 2, 0))
+    pv = (pole - pole.dot(dn) * dn).normalized(); Ee = S + dn * a + pv * h; Wt = S + dn * dist
+    Du = rot_between(base_R @ (E0 - base_S0), Ee - S) @ base_R
+    Df = rot_between(Du @ (W0 - E0), Wt - Ee) @ Du
+    return Du, Df, d.length - (L1 + L2), Ee
+# ---------- 手の向き（指方向＋手のひら法線の2ベクトル） ----------
+def hand_frame(f, n):
+    f = f.normalized(); n = (n - n.dot(f) * f).normalized(); return Matrix((f, n, f.cross(n))).transposed()
+PALM = {}
+for sg, s in (('Left', 1), ('Right', -1)):
+    f0 = Vector((.019 * s, -.022, -.12)).normalized(); n0 = Vector((-s, 0, 0)); PALM[s] = (f0, n0, hand_frame(f0, n0))
+def hand_target(sg, s):
+    if sg == 'Right': f = Rg @ Vector((0, .3, -1)); n = Rg @ Vector((1, -.3, 0)); gp = gun_pt(GRIP_R)
+    else: f = Rg @ Vector((0, -.8, -.6)); n = Rg @ Vector((.0, 0, 1)); gp = gun_pt(GRIP_L)
+    f0, n0, M0 = PALM[s]; Mt = hand_frame(f, n); R = Mt @ M0.inverted()
+    wrist = gp - R @ (f0 * E('PALMF', .10) + n0 * E('PALMN', .03))
+    return R, wrist
+for sg, s in (('Left', 1), ('Right', -1)):
+    Rc = RCS[s]; S = SL if s > 0 else SR; S0 = head(sg + 'Arm'); E0 = head(sg + 'ForeArm'); W0 = head(sg + 'Hand')
+    Rh, wt = hand_target(sg, s); pole = LPOLE if s > 0 else RPOLE
+    Du, Df, over, Ee = two_bone(S, E0, W0, wt, Vector((pole.x * (1 if s > 0 else 1), pole.y, pole.z)), Rc @ Rl, S0)
+    rots[sg + 'Shoulder'] = Rc @ Rl; rots[sg + 'Arm'] = Du; rots[sg + 'ForeArm'] = Df; rots[sg + 'Hand'] = Rh
+    rep[sg + '_reach_over'] = round(over, 3); rep[sg + '_wrist_target'] = [round(x, 3) for x in wt]
+# ---------- 脚：足を前後にずらし、膝を曲げる（足は水平に保つ） ----------
+for sg, s in (('Left', 1), ('Right', -1)):
+    S0 = head(sg + 'UpLeg'); S = hp(S0); E0 = head(sg + 'Leg'); W0 = head(sg + 'Foot')
+    tgt = Vector((W0.x * 1.0 + s * .02, W0.y + (-FW if s > 0 else FB), W0.z)); 
+    Du, Df, over, Ee = two_bone(S, E0, W0, tgt, Vector((0, -1, 0)), Rhip, S0)
+    rots[sg + 'UpLeg'] = Du; rots[sg + 'Leg'] = Df; rots[sg + 'Foot'] = Rhip; rep[sg + '_leg_over'] = round(over, 3)
+rots['Hips'] = Rhip; rots['Spine'] = Rl; rots['Spine1'] = Rl; rots['Spine2'] = Rl
+rots['Neck'] = Rz(HEADY) @ Rx(HEADP) @ Matrix.Rotation(HEADR, 3, 'Y'); rots['Head'] = rots['Neck']
+PAR = {'Hips': None, 'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Spine2', 'Head': 'Neck'}
+for sg in ('Left', 'Right'):
+    PAR.update({sg + 'Shoulder': 'Spine2', sg + 'Arm': sg + 'Shoulder', sg + 'ForeArm': sg + 'Arm', sg + 'Hand': sg + 'ForeArm', sg + 'UpLeg': 'Hips', sg + 'Leg': sg + 'UpLeg', sg + 'Foot': sg + 'Leg'})
+for pb in ao.pose.bones: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
+def apply_pose():
+    for n, R in rots.items():
+        par = PAR.get(n); Rp = rots[par] if par else Matrix.Identity(3); ao.pose.bones[P + n].rotation_quaternion = conj_local(Rp.inverted() @ R).to_quaternion()
+    ao.pose.bones[P + 'Hips'].location = (0, DROP * -1, 0)     # ボーンのローカルY=ワールドZ
+    bpy.context.view_layer.update()
+apply_pose()
+# ---------- Grip シェイプキー（指を握り込む）。手のひら側へ、指先ほど大きく曲げる ----------
+for sg, s in (('L', 1), ('R', -1)):
+    o = bpy.data.objects['hand_' + sg]; vs = [v.co.copy() for v in o.data.vertices]
+    lo = min(v.z for v in vs); near = [v for v in vs if abs(v.z - KZ) < .02] or vs; K = sum(near, Vector()) / len(near); K.z = KZ
+    o.shape_key_add(name='Basis'); gk = o.shape_key_add(name='Grip')
+    for i, v in enumerate(vs):
+        d = max(0.0, KZ - v.z); t = min(1.0, d / .07); w = t * t * (3 - 2 * t)
+        ang = CURL * w * s * 1.0
+        if d > 0: gk.data[i].co = K + Matrix.Rotation(ang, 3, 'Y') @ (v - K)
+    gk.value = 1.0
+bpy.context.view_layer.update()
+# ---------- 機関銃 ----------
+bpy.ops.import_scene.gltf(filepath=GUN)
+gun = [o for o in bpy.context.selected_objects if o.type == 'MESH'][0]; gun.name = 'machine_gun'
+for o in list(bpy.data.objects):
+    if o.type == 'EMPTY' and o.name != 'Armature' and o.children == (): bpy.data.objects.remove(o)
+gun.parent = None; gun.matrix_world = Matrix.Translation(GPOS) @ Rg.to_4x4() @ Matrix.Diagonal((GS, GS, GS, 1))
+for m in gun.data.materials:
+    if m.use_nodes:
+        for n in m.node_tree.nodes:
+            if n.type == 'BSDF_PRINCIPLED': n.inputs['Metallic'].default_value = .3; n.inputs['Roughness'].default_value = .6
+mw = gun.matrix_world.copy(); gun.parent = ao; gun.parent_type = 'BONE'; gun.parent_bone = P + 'RightHand'
+bpy.context.view_layer.update(); pbm = ao.matrix_world @ ao.pose.bones[P + 'RightHand'].matrix
+gun.matrix_parent_inverse = pbm.inverted(); gun.matrix_world = mw
+# ---------- Aim_Pose アクション ----------
+bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='POSE')
+act = bpy.data.actions.new('Aim_Pose'); ao.animation_data_create(); ao.animation_data.action = act
+for pb in ao.pose.bones: pb.keyframe_insert('rotation_quaternion', frame=1)
+ao.pose.bones[P + 'Hips'].keyframe_insert('location', frame=1)
+bpy.ops.object.mode_set(mode='OBJECT')
+json.dump(rep, open(os.path.join(OUT, 'aim_report.json'), 'w'), indent=1); print('AIM', json.dumps(rep))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'stageC_aim.blend'))
+if DO_R:
+    for m in bpy.data.materials:
+        if m.use_nodes and m.name not in ('joint', 'inner'):
+            for n in m.node_tree.nodes:
+                if n.type == 'BSDF_PRINCIPLED' and not (m.users and gun.data.materials and m == gun.data.materials[0]): n.inputs['Metallic'].default_value = 0.0; n.inputs['Roughness'].default_value = .7
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 2.6; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 12; sc.cycles.use_denoising = True; sc.render.resolution_x = 700; sc.render.resolution_y = 1000; sc.view_settings.view_transform = 'Standard'
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.8, .8, .82, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.5
+    views = {'front': ((0, -8, 1.1), (90, 0, 0)), 'right': ((-8, 0, 1.1), (90, 0, -90)), 'left': ((8, 0, 1.1), (90, 0, 90)), 'back': ((0, 8, 1.1), (90, 0, 180)), 'top': ((0, 0, 8), (0, 0, 0))}
+    for vn, (l, r) in views.items():
+        co.location = l; co.rotation_euler = [math.radians(a) for a in r]; sc.render.filepath = os.path.join(OUT, f'aim_{vn}.png'); bpy.ops.render.render(write_still=True)
+# ---------- GLB書き出し ----------
+for m in bpy.data.materials:
+    if m.use_nodes and m.name == 'Material_0':   # TRELLISの元素材：metallicFactor省略(=1.0)で暗くなっていた → 非金属・粗め
+        for n in m.node_tree.nodes:
+            if n.type == 'BSDF_PRINCIPLED': n.inputs['Metallic'].default_value = 0.0; n.inputs['Roughness'].default_value = .8
+EXP = dict(export_format='GLB', export_skins=True, export_image_format='JPEG', export_jpeg_quality=92)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'player-robot-rigged-gun.glb'), export_animations=True, export_animation_mode='ACTIONS', export_rest_position_armature=False, export_current_frame=True, **EXP)
+# 銃なし・Aポーズ（rest）
+bpy.data.objects.remove(gun); ao.animation_data.action = None
+for sg in 'LR':
+    bpy.data.objects['hand_' + sg].data.shape_keys.key_blocks['Grip'].value = 0.0
+for pb in ao.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
+ao.pose.bones[P + 'Hips'].location = (0, 0, 0)
+bpy.context.view_layer.update()
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'player-robot-rigged.glb'), export_animations=False, **EXP)
+print('EXPORTED')
