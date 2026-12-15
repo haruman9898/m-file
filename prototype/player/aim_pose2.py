@@ -80,9 +80,17 @@ for sg, s in (('Left', 1), ('Right', -1)):
     tgt = Vector((W0.x * 1.0 + s * .02, W0.y + (-FW if s > 0 else FB), W0.z)); 
     Du, Df, over, Ee = two_bone(S, E0, W0, tgt, Vector((0, -1, 0)), Rhip, S0)
     rots[sg + 'UpLeg'] = Du; rots[sg + 'Leg'] = Df; rots[sg + 'Foot'] = Rhip; rep[sg + '_leg_over'] = round(over, 3)
+FING = E('FING', 0)
+if FING:   # 右手の人差し指：引き金はマガジン/グリップに阻まれて届かないので、写真と同じ「指を伸ばして銃の側面に沿わせる」伸展ポーズ。
+    # 指の向きを銃座標で直接指定(FDX:内向き, FDZ:上下, -Y=前方)。FB2/FB3: 第2/第3関節の追加曲げ[deg, 銃のX軸まわり。正=上へ]。
+    Rh, wt = hand_target('Right', -1); Dt = Rg @ Vector((E('FDX', .12), -1, E('FDZ', -.12))).normalized(); d0 = (head('RightHandIndex2') - head('RightHandIndex1')).normalized()
+    Rb = rot_between(Rh @ d0, Dt) @ Rh; ax = Rg @ Vector((1, 0, 0))
+    rots['RightHandIndex1'] = Rb
+    rots['RightHandIndex2'] = Matrix.Rotation(math.radians(E('FB2', 0)), 3, ax) @ Rb
+    rots['RightHandIndex3'] = Matrix.Rotation(math.radians(E('FB2', 0) + E('FB3', 0)), 3, ax) @ Rb
 rots['Hips'] = Rhip; rots['Spine'] = Rl; rots['Spine1'] = Rl; rots['Spine2'] = Rl
 rots['Neck'] = Rz(HEADY) @ Rx(HEADP) @ Matrix.Rotation(HEADR, 3, 'Y'); rots['Head'] = rots['Neck']
-PAR = {'Hips': None, 'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Spine2', 'Head': 'Neck'}
+PAR = {'RightHandIndex1': 'RightHand', 'RightHandIndex2': 'RightHandIndex1', 'RightHandIndex3': 'RightHandIndex2', 'Hips': None, 'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Spine2', 'Head': 'Neck'}
 for sg in ('Left', 'Right'):
     PAR.update({sg + 'Shoulder': 'Spine2', sg + 'Arm': sg + 'Shoulder', sg + 'ForeArm': sg + 'Arm', sg + 'Hand': sg + 'ForeArm', sg + 'UpLeg': 'Hips', sg + 'Leg': sg + 'UpLeg', sg + 'Foot': sg + 'Leg'})
 for pb in ao.pose.bones: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
@@ -97,7 +105,9 @@ for sg, s in (('L', 1), ('R', -1)):
     o = bpy.data.objects['hand_' + sg]; vs = [v.co.copy() for v in o.data.vertices]
     lo = min(v.z for v in vs); near = [v for v in vs if abs(v.z - KZ) < .02] or vs; K = sum(near, Vector()) / len(near); K.z = KZ
     o.shape_key_add(name='Basis'); gk = o.shape_key_add(name='Grip')
+    _fi = {vg.index for vg in o.vertex_groups if 'Index' in vg.name}; _skip = {v.index for v in o.data.vertices if any(g.group in _fi for g in v.groups)}
     for i, v in enumerate(vs):
+        if i in _skip: continue
         d = max(0.0, KZ - v.z); t = min(1.0, d / .07); w = t * t * (3 - 2 * t)
         ang = CURL * w * s * 1.0
         if d > 0: gk.data[i].co = K + Matrix.Rotation(ang, 3, 'Y') @ (v - K)
