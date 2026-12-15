@@ -108,10 +108,25 @@ bpy.ops.import_scene.gltf(filepath=GUN)
 gun = [o for o in bpy.context.selected_objects if o.type == 'MESH'][0]; gun.name = 'machine_gun'
 for o in list(bpy.data.objects):
     if o.type == 'EMPTY' and o.name != 'Armature' and o.children == (): bpy.data.objects.remove(o)
+SCOPE = E('SCOPE', 1.0); MAGS = E('MAGS', 1.0)   # スコープ・箱型マガジンの拡大(箱型/スコープを読みやすく)
+if SCOPE != 1.0 or MAGS != 1.0:
+    _vs = gun.data.vertices
+    _sc = [v for v in _vs if v.co.z > .09 and -.12 < v.co.y < .15 and abs(v.co.x) < .13]
+    _mg = [v for v in _vs if v.co.z < -.07 and -.19 < v.co.y < .15 and abs(v.co.x) > .0 and v.co.z > -.17]
+    if SCOPE != 1.0 and _sc:
+        c = sum((v.co for v in _sc), Vector()) / len(_sc); c.z = .09
+        for v in _sc: v.co = c + (v.co - c) * SCOPE
+    if MAGS != 1.0 and _mg:
+        c = Vector((0, sum(v.co.y for v in _mg) / len(_mg), -.07))
+        for v in _mg: v.co = Vector((c.x + (v.co.x - c.x) * MAGS, c.y + (v.co.y - c.y) * (1 + (MAGS - 1) * .4), c.z + (v.co.z - c.z) * MAGS))
 EXT = E('EXT', 0.0); EY0 = E('EY0', -.22); EY1 = E('EY1', -.32)   # 左手より前(-Y側)の区間だけ引き伸ばし、先端側をEXTだけ前へ
 if EXT:
     for v in gun.data.vertices:
         t = min(1.0, max(0.0, (EY0 - v.co.y) / (EY0 - EY1))); t = t * t * (3 - 2 * t); v.co.y -= EXT * t
+    BARR = E('BARR', 1.0)   # 延長後の先端側(バレル・マズル)の断面を太くする
+    if BARR != 1.0:
+        for v in gun.data.vertices:
+            if v.co.y < EY1 - EXT + .02: v.co.x = .005 + (v.co.x - .005) * BARR; v.co.z = .03 + (v.co.z - .03) * BARR
     gun.data.update()
 
 HG = E('HG', 0.0)   # 1: 延長区間にハンドガード(スロット付き四角チューブ＋トップレール)を追加
@@ -120,9 +135,9 @@ if HG:
     def _mat(n, c, met, rough):
         m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
         b.inputs['Base Color'].default_value = c; b.inputs['Metallic'].default_value = met; b.inputs['Roughness'].default_value = rough; return m
-    gun.data.materials.append(_mat('hg_metal', (.045, .047, .05, 1), .5, .5)); gun.data.materials.append(_mat('hg_dark', (.008, .008, .009, 1), .2, .8))
+    gun.data.materials.append(_mat('hg_metal', (.035, .037, .04, 1), .8, .42)); gun.data.materials.append(_mat('hg_dark', (.015, .015, .017, 1), .6, .55))
     i_m, i_d = len(gun.data.materials) - 2, len(gun.data.materials) - 1
-    y0, y1 = E('HGY0', -.27), -(.5 + EXT) + E('HGM', .14); cx, cz, w, h = .005, .03, .06, .055   # 半幅/半高
+    y0 = E('HGY0', -.27); y1 = max(y0 - E('HGL', .5), -(.5 + EXT) + E('HGM', .14)); cx, cz, w, h = .005, .03, E('HGW', .06), E('HGH', .055)   # 半幅/半高
     bm = bmesh.new()
     def box(x0, x1, ya, yb, z0, z1, mi, bev=0.0):
         r = bmesh.ops.create_cube(bm, size=1.0); vs = r['verts']
@@ -142,13 +157,26 @@ if HG:
         ya = y0 - .02 - k * .05
         for sx in (-1, 1): box(cx + sx * (w - .002) - (0 if sx > 0 else .004), cx + sx * (w + .002) + (.004 if sx > 0 else 0), ya - .032, ya, cz - .022, cz + .022, i_d)
         box(cx - .018, cx + .018, ya - .032, ya, cz - h - .004, cz - h + .002, i_d)
+    if E('FG', 0):   # 縦型フォアグリップ（左手が握る）。位置は左手の把持点(LSX, GLY, LGZ)に合わせる
+        fx, fy, fz = E('LSX', .02), GLY, E('LGZ', -.1); zt = cz - h + .01; zb = fz - .05
+        r = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=.028, radius2=.03, depth=zt - zb)
+        for v in r['verts']: v.co = (fx + v.co.x, fy + v.co.y, (zt + zb) / 2 + v.co.z)
+        for f in {f for v in r['verts'] for f in v.link_faces}: f.material_index = i_m
+        for k in range(4):   # 滑り止めリング
+            zz = zb + .018 + k * .026
+            rr = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=.0325, radius2=.0325, depth=.008)
+            for v in rr['verts']: v.co = (fx + v.co.x, fy + v.co.y, zz + v.co.z)
+            for f in {f for v in rr['verts'] for f in v.link_faces}: f.material_index = i_d
+        box(fx - .04, fx + .04, fy - .05, fy + .05, cz - h - .006, cz - h + .012, i_m, .006)   # 取付ベース
+        box(fx - .03, fx + .03, fy - .03, fy + .03, zb - .012, zb, i_m, .006)                    # 下端キャップ
     # 銃口側の端面キャップ(バレルを通す)と先端リング
     box(cx - w - .005, cx + w + .005, y1 - .014, y1, cz - h - .005, cz + h + .005, i_m, .004)
     me = bpy.data.meshes.new('hg'); bm.to_mesh(me); bm.free()
     old = bpy.data.objects.new('hg_tmp', me); bpy.context.collection.objects.link(old); bpy.ops.object.select_all(action='DESELECT'); old.select_set(True); gun.select_set(True); bpy.context.view_layer.objects.active = gun; bpy.ops.object.join()
     gun.data.update()
 gun.parent = None; gun.matrix_world = Matrix.Translation(GPOS) @ Rg.to_4x4() @ Matrix.Diagonal((GS, GS, GS, 1))
-for m in gun.data.materials:
+KEEPMAT = E('KEEPMAT', 0)
+for m in ([] if KEEPMAT else gun.data.materials):
     if m and m.use_nodes:
         for n in m.node_tree.nodes:
             if n.type == 'BSDF_PRINCIPLED': n.inputs['Metallic'].default_value = .3; n.inputs['Roughness'].default_value = .6
@@ -181,7 +209,7 @@ if DO_R:
         co.location = l; co.rotation_euler = [math.radians(a) for a in r]; sc.render.filepath = os.path.join(OUT, f'aim_{vn}.png'); bpy.ops.render.render(write_still=True)
 # ---------- GLB書き出し ----------
 for m in bpy.data.materials:
-    if m.use_nodes and m.name == 'Material_0':   # TRELLISの元素材：metallicFactor省略(=1.0)で暗くなっていた → 非金属・粗め
+    if (not KEEPMAT) and m.use_nodes and m.name == 'Material_0':   # TRELLISの元素材：metallicFactor省略(=1.0)で暗くなっていた → 非金属・粗め
         for n in m.node_tree.nodes:
             if n.type == 'BSDF_PRINCIPLED': n.inputs['Metallic'].default_value = 0.0; n.inputs['Roughness'].default_value = .8
 EXP = dict(export_format='GLB', export_skins=True, export_image_format='JPEG', export_jpeg_quality=92)
