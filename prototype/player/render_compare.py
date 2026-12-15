@@ -25,6 +25,7 @@ def gun_center():
 def shoot(name, loc, rot, scale):
     cam.ortho_scale = scale; co.location = loc; co.rotation_euler = [math.radians(a) for a in rot]; sc.render.filepath = os.path.join(OUT, f'{TAG}_{name}.png'); bpy.ops.render.render(write_still=True)
 shoot('front', (0, -8, 1.1), (90, 0, 0), 2.6); shoot('right', (-8, 0, 1.1), (90, 0, -90), 2.6); shoot('back', (0, 8, 1.1), (90, 0, 180), 2.6)
+shoot('panel', (0.17, -8, 1.0), (90, 0, 0), .55)
 if gun:
     c = gun_center(); d = Vector((-8, 0, 0)); shoot('gun_right', c + d, (90, 0, -90), float(os.environ.get('GUNSC', 1.7)))
     import mathutils

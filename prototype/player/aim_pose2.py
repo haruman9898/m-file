@@ -117,8 +117,8 @@ if SCOPE != 1.0 or MAGS != 1.0:
         c = sum((v.co for v in _sc), Vector()) / len(_sc); c.z = .09
         for v in _sc: v.co = c + (v.co - c) * SCOPE
     if MAGS != 1.0 and _mg:
-        c = Vector((0, sum(v.co.y for v in _mg) / len(_mg), -.07))
-        for v in _mg: v.co = Vector((c.x + (v.co.x - c.x) * MAGS, c.y + (v.co.y - c.y) * (1 + (MAGS - 1) * .4), c.z + (v.co.z - c.z) * MAGS))
+        c = Vector((0, max(v.co.y for v in _mg), -.07))   # 後端上辺を基点に拡大＝前と下へだけ膨らむ（ピストルグリップ側へ出さない）
+        for v in _mg: v.co = Vector((c.x + (v.co.x - c.x) * MAGS, c.y + (v.co.y - c.y) * (1 + (MAGS - 1) * .6), c.z + (v.co.z - c.z) * MAGS))
 EXT = E('EXT', 0.0); EY0 = E('EY0', -.22); EY1 = E('EY1', -.32)   # 左手より前(-Y側)の区間だけ引き伸ばし、先端側をEXTだけ前へ
 if EXT:
     for v in gun.data.vertices:

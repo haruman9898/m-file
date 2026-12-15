@@ -16,10 +16,10 @@ def run(tag,p):
     s=lambda k: sum(ov.get(k,{}).values()) if isinstance(ov.get(k),dict) else 0
     over=max(rep['Left_reach_over'],rep['Right_reach_over'])
     hl,hr=s('hand_L'),s('hand_R'); sc=300*(max(0,(ov.get('_mind_hand_L') or 9)-.008)+max(0,(ov.get('_mind_hand_R') or 9)-.008))+3*(max(0,5-hl)+max(0,5-hr))+2*(max(0,hl-(HLC if base['LMODE']==0 else 60))+max(0,hr-60))+4*(s('forearm_L')+s('forearm_R'))+4*s('head')+2*s('torso')+2*(s('jt_wrist_L')+s('jt_wrist_R'))+600*max(0,over+.015)+20000*max(0,abs(ov.get('_sight_lateral') or .2)-.035)
-    ts=s('torso'); hd=s('head'); sc+=8*max(0,12-p['LEAN'])*0+6*max(0,p['LEAN']-10)-800*(p['GS']-.6)+3*ov.get('hand_R',{}).get('receiver_ammo',0)+3*ov.get('hand_L',{}).get('receiver_ammo',0)+5*max(0,3-hd)+2*max(0,hd-40)+800*max(0,abs(ov.get('_sight_dz') or .2)-.03); sc+=5*max(0,1-ts)+3*max(0,ts-30)+1500*max(0,p['STG']-.03)+60*max(0,8-p['HEADP'])/8+1500*max(0,over+.0)
+    ts=s('torso'); hd=s('head'); sc+=8*max(0,12-p['LEAN'])*0+6*max(0,p['LEAN']-10)-800*(p['GS']-.6)+9*ov.get('hand_R',{}).get('receiver_ammo',0)+3*ov.get('hand_L',{}).get('receiver_ammo',0)+5*max(0,3-hd)+2*max(0,hd-40)+800*max(0,abs(ov.get('_sight_dz') or .2)-.03); sc+=5*max(0,1-ts)+3*max(0,ts-30)+1500*max(0,p['STG']-.03)+60*max(0,8-p['HEADP'])/8+1500*max(0,over+.0)
     sc+=20*max(0,rep['Left_palm_to_gun_surface_m']-.015)*100+20*max(0,rep['Right_palm_to_gun_surface_m']-.015)*100
     import math
-    sc+=14*max(0,14-ov.get('hand_R',{}).get('pistolgrip',0))+8*max(0,10-ov.get('hand_L',{}).get('handguard_barrel',0))
+    sc+=14*max(0,24-ov.get('hand_R',{}).get('pistolgrip',0))+8*max(0,10-ov.get('hand_L',{}).get('handguard_barrel',0))
     eo=max(math.hypot(rep[g+'_elbow'][0]-rep[g+'_spine_xy'][0],rep[g+'_elbow'][1]-rep[g+'_spine_xy'][1]) for g in ('Left','Right'))
     dr=min(rep[g+'_shoulder_z']-rep[g+'_elbow'][2] for g in ('Left','Right')); sc+=900*max(0,DRP-dr)
     sc+=ELB*400*max(0,eo-ETH)
