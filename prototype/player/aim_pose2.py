@@ -57,6 +57,7 @@ for sg, s in (('Left', 1), ('Right', -1)):
     f0 = Vector((.019 * s, -.022, -.12)).normalized(); n0 = Vector((-s, 0, 0)); PALM[s] = (f0, n0, hand_frame(f0, n0))
 def hand_target(sg, s):
     if sg == 'Right': f = Rg @ Vector((0, .3, -1)); n = Rg @ Vector((1, -.3, 0)); gp = gun_pt(GRIP_R)
+    elif E('LMODE', 0) == 1: f = Rg @ Vector((0, -E('LFY', .4), -1)); n = Rg @ Vector((-1, 0, 0)); gp = gun_pt(Vector((E('LSX', .1), GLY, E('LGZ', -.03))))
     else: f = Rg @ Vector((0, -.8, -.6)); n = Rg @ Vector((.0, 0, 1)); gp = gun_pt(GRIP_L)
     f0, n0, M0 = PALM[s]; Mt = hand_frame(f, n); R = Mt @ M0.inverted()
     wrist = gp - R @ (f0 * E('PALMF', .10) + n0 * E('PALMN', .03))
