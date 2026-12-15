@@ -1,0 +1,1 @@
+JTS=.7 (jt_elbow/jt_wrist scaled 0.7 at pose time)

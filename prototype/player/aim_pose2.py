@@ -20,6 +20,12 @@ def conj_local(R): return B.transposed() @ R @ B
 def rot_between(a, b): return a.normalized().rotation_difference(b.normalized()).to_matrix()
 def Rz(a): return Matrix.Rotation(a, 3, 'Z')
 def Rx(a): return Matrix.Rotation(a, 3, 'X')
+JTS = E('JTS', 1.0)
+if JTS != 1.0:
+    for _o in bpy.data.objects:
+        if _o.type == 'MESH' and (_o.name.startswith('jt_elbow') or _o.name.startswith('jt_wrist')):
+            _vs = _o.data.vertices; _c = sum((v.co for v in _vs), Vector()) / len(_vs)
+            for v in _vs: v.co = _c + (v.co - _c) * JTS
 rep = {}; rots = {}
 Rhip = Rz(HY); Hoff = Vector((0, 0, -DROP)); hh = head('Hips')
 def hp(p): return hh + Rhip @ (p - hh) + Hoff              # Hips が運ぶ点
@@ -67,7 +73,7 @@ for sg, s in (('Left', 1), ('Right', -1)):
     Rh, wt = hand_target(sg, s); pole = LPOLE if s > 0 else RPOLE
     Du, Df, over, Ee = two_bone(S, E0, W0, wt, Vector((pole.x * (1 if s > 0 else 1), pole.y, pole.z)), Rc @ Rl, S0)
     rots[sg + 'Shoulder'] = Rc @ Rl; rots[sg + 'Arm'] = Du; rots[sg + 'ForeArm'] = Df; rots[sg + 'Hand'] = Rh
-    rep[sg + '_reach_over'] = round(over, 3); rep[sg + '_elbow'] = [round(x, 3) for x in Ee]; rep[sg + '_spine_xy'] = [round(x, 3) for x in lean_pt(head('Spine'))[:2]]; rep[sg + '_palm_target'] = [round(x, 3) for x in (gun_pt(GRIP_R) if sg == 'Right' else gun_pt(GRIP_L))]; rep[sg + '_wrist_target'] = [round(x, 3) for x in wt]
+    rep[sg + '_reach_over'] = round(over, 3); rep[sg + '_elbow'] = [round(x, 3) for x in Ee]; rep[sg + '_shoulder_z'] = round(S.z, 3); rep[sg + '_spine_xy'] = [round(x, 3) for x in lean_pt(head('Spine'))[:2]]; rep[sg + '_palm_target'] = [round(x, 3) for x in (gun_pt(GRIP_R) if sg == 'Right' else gun_pt(GRIP_L))]; rep[sg + '_wrist_target'] = [round(x, 3) for x in wt]
 # ---------- 脚：足を前後にずらし、膝を曲げる（足は水平に保つ） ----------
 for sg, s in (('Left', 1), ('Right', -1)):
     S0 = head(sg + 'UpLeg'); S = hp(S0); E0 = head(sg + 'Leg'); W0 = head(sg + 'Foot')
