@@ -1,0 +1,82 @@
+{
+ "stock_ray_hit": true,
+ "stock_end": [
+  -0.112,
+  -0.224,
+  1.544
+ ],
+ "right_shoulder": [
+  -0.274,
+  0.135,
+  1.5
+ ],
+ "Left_reach_over": 0.025,
+ "Left_elbow": [
+  0.107,
+  -0.421,
+  1.514
+ ],
+ "Left_shoulder_z": 1.5,
+ "Left_spine_xy": [
+  0.0,
+  0.0
+ ],
+ "Left_palm_target": [
+  -0.112,
+  -0.687,
+  1.454
+ ],
+ "Left_wrist_target": [
+  -0.022,
+  -0.69,
+  1.536
+ ],
+ "Right_reach_over": 0.058,
+ "Right_elbow": [
+  -0.228,
+  -0.085,
+  1.529
+ ],
+ "Right_shoulder_z": 1.5,
+ "Right_spine_xy": [
+  0.0,
+  0.0
+ ],
+ "Right_palm_target": [
+  -0.137,
+  -0.397,
+  1.496
+ ],
+ "Right_wrist_target": [
+  -0.162,
+  -0.407,
+  1.584
+ ],
+ "Left_leg_over": -0.048,
+ "Right_leg_over": -0.071,
+ "trigger_finger": [
+  -70,
+  80,
+  70,
+  0
+ ],
+ "trigger_tip_err_m": 0.0009,
+ "base_gun": [
+  -0.134,
+  0.204,
+  -0.153
+ ],
+ "trigger_pad_gun": [
+  -0.029,
+  0.18,
+  -0.091
+ ],
+ "deleted_under_faces": 346,
+ "trigger_added": [
+  -0.021,
+  0.183,
+  -0.083
+ ],
+ "Left_palm_to_gun_surface_m": 0.005,
+ "Right_palm_to_gun_surface_m": 0.013
+}

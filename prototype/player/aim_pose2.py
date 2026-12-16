@@ -63,11 +63,11 @@ for sg, s in (('Left', 1), ('Right', -1)):
     f0 = Vector((.019 * s, -.022, -.12)).normalized(); n0 = Vector((-s, 0, 0)); PALM[s] = (f0, n0, hand_frame(f0, n0))
 def hand_target(sg, s):
     if sg == 'Right' and E('RHN', 0): f = Rg @ Vector((E('RHFX', 0), E('RHFY', .15), -1)); n = Rg @ Vector((0, -1, 0)); gp = gun_pt(GRIP_R)   # ピストルグリップを手のひらで後ろから握る(手のひらが前方を向く)
-    elif sg == 'Right': f = Rg @ Vector((0, .3, -1)); n = Rg @ Vector((1, -.3, 0)); gp = gun_pt(GRIP_R)
+    elif sg == 'Right': f = Rg @ Vector((0, E('RFY', .3), -1)); n = Rg @ Vector((1, -E('RNY', .3), E('RNZ', 0))); gp = gun_pt(GRIP_R)
     elif E('LMODE', 0) == 1: f = Rg @ Vector((0, -E('LFY', .4), -1)); n = Rg @ Vector((-1, 0, 0)); gp = gun_pt(Vector((E('LSX', .1), GLY, E('LGZ', -.03))))
     else: f = Rg @ Vector((0, -.8, -.6)); n = Rg @ Vector((.0, 0, 1)); gp = gun_pt(GRIP_L)
     f0, n0, M0 = PALM[s]; Mt = hand_frame(f, n); R = Mt @ M0.inverted()
-    wrist = gp - R @ (f0 * E('PALMF', .10) + n0 * E('PALMN', .03))
+    wrist = gp - R @ (f0 * E('PALMF', .10) + n0 * (E('PALMNR', E('PALMN', .03)) if sg == 'Right' else E('PALMN', .03)))
     return R, wrist
 for sg, s in (('Left', 1), ('Right', -1)):
     Rc = RCS[s]; S = SL if s > 0 else SR; S0 = head(sg + 'Arm'); E0 = head(sg + 'ForeArm'); W0 = head(sg + 'Hand')
@@ -81,6 +81,17 @@ for sg, s in (('Left', 1), ('Right', -1)):
     tgt = Vector((W0.x * 1.0 + s * .02, W0.y + (-FW if s > 0 else FB), W0.z)); 
     Du, Df, over, Ee = two_bone(S, E0, W0, tgt, Vector((0, -1, 0)), Rhip, S0)
     rots[sg + 'UpLeg'] = Du; rots[sg + 'Leg'] = Df; rots[sg + 'Foot'] = Rhip; rep[sg + '_leg_over'] = round(over, 3)
+FINGS = E('FINGS', 0)
+if FINGS:   # 5本指：握る指(中・薬・小)と親指は手の局所Y軸まわりの曲げ(Gripと同じ軸)。右人差し指は FING=2 で引き金へ
+    _A = [float(x) for x in os.environ.get('GA', '70,75,45').split(',')]; _T = [float(x) for x in os.environ.get('TA', '25,30,20').split(',')]
+    for sg, sgn in (('Left', 1), ('Right', -1)):
+        Rh = rots[sg + 'Hand']
+        for nm in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
+            if sg == 'Right' and nm == 'Index' and E('FING', 0) == 2: continue
+            cum = 0
+            for i in (1, 2, 3):
+                cum += (_T if nm == 'Thumb' else _A)[i - 1]
+                rots[sg + 'Hand' + nm + str(i)] = Rh @ Matrix.Rotation(sgn * math.radians(cum), 3, 'Y')
 FING = E('FING', 0)
 if FING:   # 右手の人差し指：引き金はマガジン/グリップに阻まれて届かないので、写真と同じ「指を伸ばして銃の側面に沿わせる」伸展ポーズ。
     # 指の向きを銃座標で直接指定(FDX:内向き, FDZ:上下, -Y=前方)。FB2/FB3: 第2/第3関節の追加曲げ[deg, 銃のX軸まわり。正=上へ]。
@@ -89,9 +100,9 @@ if FING:   # 右手の人差し指：引き金はマガジン/グリップに阻
         seg = [J[1] - J[0], J[2] - J[1], (J[2] - J[1]).normalized() * .030]; T = gun_pt(Vector((E('TRX', -.01), E('TRY', .2), E('TRZ', -.09)))); base = wt + Rh @ (J[0] - W0); best = None
         def Ry(a): return Matrix.Rotation(a, 3, 'Y')
         _fx = 'FA1' in os.environ
-        for ph in ([int(E('FPH', 0))] if _fx else range(-40, 41, 10)):
+        for ph in ([int(E('FPH', 0))] if _fx else range(-90, 91, 10)):
             Rp = Matrix.Rotation(math.radians(ph), 3, 'X')
-            for a1 in ([int(E('FA1', 0))] if _fx else range(0, 91, 5)):
+            for a1 in ([int(E('FA1', 0))] if _fx else range(0, 121, 5)):
                 for a2 in ([int(E('FA2', 0))] if _fx else range(0, 101, 5)):
                     for a3 in ([int(E('FA3', 0))] if _fx else range(0, 81, 5)):
                         c1 = -math.radians(a1); c2 = c1 - math.radians(a2); c3 = c2 - math.radians(a3)
@@ -110,6 +121,9 @@ rots['Hips'] = Rhip; rots['Spine'] = Rl; rots['Spine1'] = Rl; rots['Spine2'] = R
 rots['Neck'] = Rz(HEADY) @ Rx(HEADP) @ Matrix.Rotation(HEADR, 3, 'Y'); rots['Head'] = rots['Neck']
 PAR = {'RightHandIndex1': 'RightHand', 'RightHandIndex2': 'RightHandIndex1', 'RightHandIndex3': 'RightHandIndex2', 'Hips': None, 'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Spine2', 'Head': 'Neck'}
 for sg in ('Left', 'Right'):
+    for nm in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
+        for i in (1, 2, 3): PAR[sg + 'Hand' + nm + str(i)] = sg + 'Hand' if i == 1 else sg + 'Hand' + nm + str(i - 1)
+for sg in ('Left', 'Right'):
     PAR.update({sg + 'Shoulder': 'Spine2', sg + 'Arm': sg + 'Shoulder', sg + 'ForeArm': sg + 'Arm', sg + 'Hand': sg + 'ForeArm', sg + 'UpLeg': 'Hips', sg + 'Leg': sg + 'UpLeg', sg + 'Foot': sg + 'Leg'})
 for pb in ao.pose.bones: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
 def apply_pose():
@@ -119,7 +133,7 @@ def apply_pose():
     bpy.context.view_layer.update()
 apply_pose()
 # ---------- Grip シェイプキー（指を握り込む）。手のひら側へ、指先ほど大きく曲げる ----------
-for sg, s in (('L', 1), ('R', -1)):
+for sg, s in ([] if E('FINGS', 0) else (('L', 1), ('R', -1))):
     o = bpy.data.objects['hand_' + sg]; vs = [v.co.copy() for v in o.data.vertices]
     lo = min(v.z for v in vs); near = [v for v in vs if abs(v.z - KZ) < .02] or vs; K = sum(near, Vector()) / len(near); K.z = KZ
     o.shape_key_add(name='Basis'); gk = o.shape_key_add(name='Grip')
@@ -223,12 +237,16 @@ if HG:
 if FING == 2 and E('TRIG', 1):   # 引き金パドル＋支持アーム(銃の外側に張り出した機械式トリガー)。指の腹が当たる位置に置く
     import bmesh
     _bm = bmesh.new(); _bm.from_mesh(gun.data); P0 = Vector(TRIG_L) + TRIG_D * .012
+    _bm.faces.ensure_lookup_table(); _ul = _bm.loops.layers.uv.active; _uv0 = _bm.faces[len(_bm.faces) // 2].loops[0][_ul].uv.copy() if _ul else None
     def _cube(c, sx, sy, sz):
         r = bmesh.ops.create_cube(_bm, size=1.0); vs = r['verts']
+        if _ul:
+            for f in {f for v in vs for f in v.link_faces}:
+                for l in f.loops: l[_ul].uv = _uv0
         for v in vs: v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)) + c
-    _cube(P0, .028, .018, .05)                                     # トリガーパドル
-    _gx = E('GUX', -.03); _cube(Vector(((_gx + P0.x) / 2, P0.y + .02, P0.z + .03)), abs(P0.x - _gx) + .02, .014, .014)   # グリップ前面からのアーム
-    _cube(Vector((P0.x, P0.y + .02, P0.z + .03 - .02)), .02, .014, .05)  # パドルへの縦ステー
+    T0 = Vector((E('TRX', .01), E('TRY', .18), E('TRZ', -.075))); zr = -.03; zb = T0.z - .035; yf = E('GYF', .155); yb = E('GYB', .205)     # 受け側下面(zr)〜下端(zb)、ガード前端=マガジン後面、後端=グリップ前面
+    _cube(Vector((T0.x, T0.y, (zr + zb) / 2 + .01)), .012, .012, abs(zr - zb) - .02)                                   # 引き金ブレード(受けから吊り下がる)
+    _cube(Vector((T0.x, yf, (zr + zb) / 2)), .014, .010, abs(zr - zb)); _cube(Vector((T0.x, yb, (zr + zb) / 2)), .014, .010, abs(zr - zb)); _cube(Vector((T0.x, (yf + yb) / 2, zb)), .014, abs(yb - yf) + .01, .010)   # ガード
     _bm.to_mesh(gun.data); _bm.free(); gun.data.update(); rep['trigger_added'] = [round(x, 3) for x in P0]
 gun.parent = None; gun.matrix_world = Matrix.Translation(GPOS) @ Rg.to_4x4() @ Matrix.Diagonal((GS, GS, GS, 1))
 KEEPMAT = E('KEEPMAT', 0)
@@ -273,7 +291,7 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'player-robot-rigged-gun.gl
 # 銃なし・Aポーズ（rest）
 bpy.data.objects.remove(gun); ao.animation_data.action = None
 for sg in 'LR':
-    bpy.data.objects['hand_' + sg].data.shape_keys.key_blocks['Grip'].value = 0.0
+    if bpy.data.objects['hand_' + sg].data.shape_keys: bpy.data.objects['hand_' + sg].data.shape_keys.key_blocks['Grip'].value = 0.0
 for pb in ao.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
 ao.pose.bones[P + 'Hips'].location = (0, 0, 0)
 bpy.context.view_layer.update()
