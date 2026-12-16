@@ -26,7 +26,7 @@ if JTS != 1.0:
         if _o.type == 'MESH' and (_o.name.startswith('jt_elbow') or _o.name.startswith('jt_wrist')):
             _vs = _o.data.vertices; _c = sum((v.co for v in _vs), Vector()) / len(_vs)
             for v in _vs: v.co = _c + (v.co - _c) * JTS
-rep = {}; rots = {}
+rep = {}; rots = {}; ACHW = {}
 Rhip = Rz(HY); Hoff = Vector((0, 0, -DROP)); hh = head('Hips')
 def hp(p): return hh + Rhip @ (p - hh) + Hoff              # Hips が運ぶ点
 piv = head('Spine') + Hoff; Rl = Rz(TW) @ Rx(LEAN)
@@ -73,6 +73,7 @@ for sg, s in (('Left', 1), ('Right', -1)):
     Rc = RCS[s]; S = SL if s > 0 else SR; S0 = head(sg + 'Arm'); E0 = head(sg + 'ForeArm'); W0 = head(sg + 'Hand')
     Rh, wt = hand_target(sg, s); pole = LPOLE if s > 0 else RPOLE
     Du, Df, over, Ee = two_bone(S, E0, W0, wt, Vector((pole.x * (1 if s > 0 else 1), pole.y, pole.z)), Rc @ Rl, S0)
+    _L1 = (E0 - S0).length; _L2 = (W0 - E0).length; _d = wt - S; ACHW[sg] = S + _d.normalized() * min(_d.length, _L1 + _L2 - 1e-4)   # 実際に届く手首位置(IKの切り詰め後)
     rots[sg + 'Shoulder'] = Rc @ Rl; rots[sg + 'Arm'] = Du; rots[sg + 'ForeArm'] = Df; rots[sg + 'Hand'] = Rh
     rep[sg + '_reach_over'] = round(over, 3); rep[sg + '_elbow'] = [round(x, 3) for x in Ee]; rep[sg + '_shoulder_z'] = round(S.z, 3); rep[sg + '_spine_xy'] = [round(x, 3) for x in lean_pt(head('Spine'))[:2]]; rep[sg + '_palm_target'] = [round(x, 3) for x in (gun_pt(GRIP_R) if sg == 'Right' else gun_pt(GRIP_L))]; rep[sg + '_wrist_target'] = [round(x, 3) for x in wt]
 # ---------- 脚：足を前後にずらし、膝を曲げる（足は水平に保つ） ----------
@@ -83,21 +84,21 @@ for sg, s in (('Left', 1), ('Right', -1)):
     rots[sg + 'UpLeg'] = Du; rots[sg + 'Leg'] = Df; rots[sg + 'Foot'] = Rhip; rep[sg + '_leg_over'] = round(over, 3)
 FINGS = E('FINGS', 0)
 if FINGS:   # 5本指：握る指(中・薬・小)と親指は手の局所Y軸まわりの曲げ(Gripと同じ軸)。右人差し指は FING=2 で引き金へ
-    _A = [float(x) for x in os.environ.get('GA', '70,75,45').split(',')]; _T = [float(x) for x in os.environ.get('TA', '25,30,20').split(',')]
+    _A = [float(x) for x in os.environ.get('GA', '70,75,45').split(',')]; _T = [float(x) for x in os.environ.get('TA', '25,30,20').split(',')]; _AR = [float(x) for x in os.environ.get('GAR', os.environ.get('GA', '70,75,45')).split(',')]
     for sg, sgn in (('Left', 1), ('Right', -1)):
         Rh = rots[sg + 'Hand']
         for nm in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
             if sg == 'Right' and nm == 'Index' and E('FING', 0) == 2: continue
             cum = 0
             for i in (1, 2, 3):
-                cum += (_T if nm == 'Thumb' else _A)[i - 1]
+                cum += (_T if nm == 'Thumb' else (_AR if sg == 'Right' else _A))[i - 1]
                 rots[sg + 'Hand' + nm + str(i)] = Rh @ Matrix.Rotation(sgn * math.radians(cum), 3, 'Y')
 FING = E('FING', 0)
 if FING:   # 右手の人差し指：引き金はマガジン/グリップに阻まれて届かないので、写真と同じ「指を伸ばして銃の側面に沿わせる」伸展ポーズ。
     # 指の向きを銃座標で直接指定(FDX:内向き, FDZ:上下, -Y=前方)。FB2/FB3: 第2/第3関節の追加曲げ[deg, 銃のX軸まわり。正=上へ]。
     if FING == 2:   # 引き金に指の腹を掛ける：手の局所Y軸まわりの曲げ(3節) + X軸まわりの振り(PHI)を格子探索
-        Rh, wt = hand_target('Right', -1); W0 = head('RightHand'); J = [head('RightHandIndex%d' % i) for i in (1, 2, 3)]
-        seg = [J[1] - J[0], J[2] - J[1], (J[2] - J[1]).normalized() * .030]; T = gun_pt(Vector((E('TRX', -.01), E('TRY', .2), E('TRZ', -.09)))); base = wt + Rh @ (J[0] - W0); best = None
+        Rh, wt = hand_target('Right', -1); wt = ACHW['Right']; W0 = head('RightHand'); J = [head('RightHandIndex%d' % i) for i in (1, 2, 3)]
+        seg = [J[1] - J[0], J[2] - J[1], (J[2] - J[1]).normalized() * .030]; T = gun_pt(Vector((E('TRX', -.01) - E('TRO', .022), E('TRY', .2), E('TRZ', -.09)))); base = wt + Rh @ (J[0] - W0); best = None
         def Ry(a): return Matrix.Rotation(a, 3, 'Y')
         _fx = 'FA1' in os.environ
         for ph in ([int(E('FPH', 0))] if _fx else range(-90, 91, 10)):

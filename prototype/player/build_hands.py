@@ -38,7 +38,7 @@ def build(side):
         c = c0
         for i, ln in enumerate(lens):
             joints[fn + str(i + 1)] = mx(c); rr0 = r0 + (r1 - r0) * i / 3 if False else r0 * (1 - .1 * i); c = prism(c, d, ln * LS, rr0, rr0 * .92, fn + str(i + 1))
-    for nm, (y, lens, r) in FIN.items(): chain(nm, Vector((PX, y, FZ0)), Vector((0, -.12, -1)) if nm == 'Index' else Vector((0, 0, -1)), lens, r, r * .85)
+    for nm, (y, lens, r) in FIN.items(): chain(nm, Vector((PX + (float(os.environ.get('IX', .02)) if nm == 'Index' else 0), y, FZ0)), Vector((0, -.12, -1)) if nm == 'Index' else Vector((0, 0, -1)), lens, r, r * .85)
     chain('Thumb', THUMB[0], THUMB[1], THUMB[2], THUMB[3], THUMB[3] * .85)
     # 手のひら：袖口の切断面の下から指の付け根まで(厚み .056, 幅 y∈[-.158,-.03])
     x0, x1, y0, y1, z0, z1 = PX - .029, PX + .029, -.158, -.030, FZ0 - .004, CUT + .02
