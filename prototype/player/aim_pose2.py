@@ -103,7 +103,7 @@ if FING:   # 右手の人差し指：引き金はマガジン/グリップに阻
         _fx = 'FA1' in os.environ
         for ph in ([int(E('FPH', 0))] if _fx else range(-90, 91, 10)):
             Rp = Matrix.Rotation(math.radians(ph), 3, 'X')
-            for a1 in ([int(E('FA1', 0))] if _fx else range(0, 121, 5)):
+            for a1 in ([int(E('FA1', 0))] if _fx else range(0, int(E('FAMAX', 120)) + 1, 5)):
                 for a2 in ([int(E('FA2', 0))] if _fx else range(0, 101, 5)):
                     for a3 in ([int(E('FA3', 0))] if _fx else range(0, 81, 5)):
                         c1 = -math.radians(a1); c2 = c1 - math.radians(a2); c3 = c2 - math.radians(a3)
@@ -263,6 +263,14 @@ _gv = gun.evaluated_get(bpy.context.evaluated_depsgraph_get()); _gm = _gv.to_mes
 _gt = BVHTree.FromPolygons([v.co[:] for v in _gm.vertices], [p.vertices[:] for p in _gm.polygons]); _gv.to_mesh_clear()
 for _sg in ('Left', 'Right'):
     _loc, _n, _i, _d = _gt.find_nearest(Vector(rep[_sg + '_palm_target'])); rep[_sg + '_palm_to_gun_surface_m'] = round(_d, 3)
+if E('DIST', 0):   # 指(第2/3節)から銃表面までの最短距離[m]を実測(評価用)
+    _dg = bpy.context.evaluated_depsgraph_get(); rep['dist'] = {}
+    for _sd in ('R', 'L'):
+        _o = bpy.data.objects['hand_' + _sd]; _e = _o.evaluated_get(_dg); _m = _e.to_mesh(); _m.transform(_e.matrix_world)
+        for _fn in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
+            _ids = [v.index for v in _o.data.vertices for gg in v.groups if _o.vertex_groups[gg.group].name.endswith(_fn + '3') or _o.vertex_groups[gg.group].name.endswith(_fn + '2')]
+            if _ids: rep['dist'][_sd + _fn] = round(min(_gt.find_nearest(_m.vertices[i].co)[3] for i in _ids), 4)
+        _e.to_mesh_clear()
 # ---------- Aim_Pose アクション ----------
 bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='POSE')
 act = bpy.data.actions.new('Aim_Pose'); ao.animation_data_create(); ao.animation_data.action = act

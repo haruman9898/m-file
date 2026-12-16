@@ -1,0 +1,9 @@
+構え全体の再最適化(gun_pose_opt7.py → run_pose7.py opt7_best.json): 5本指の手＋引き金。GLBは52関節、Aim_Pose、Gripモーフなし。
+実測(BVH, 指の第2/3節〜銃表面, m): {'RIndex': 0.0031, 'RMiddle': 0.0006, 'RRing': 0.0002, 'RPinky': 0.0269, 'RThumb': 0.0017, 'LIndex': 0.0183, 'LMiddle': 0.0077, 'LRing': 0.0001, 'LPinky': 0.0144, 'LThumb': 0.0634}
+右人差し指→引き金: 誤差 0.0018 m, 角度[振り,付け根,第2,第3]=[-30, 95, 55, 0]、Right_reach_over=0.031 Left=-0.001
+ゲート: {"forearm_L": {}, "forearm_R": {}, "upperarm_L": {}, "upperarm_R": {}, "torso": {"stock": 29}, "head": {}, "backpack": {}, "hand_L": {"handguard_barrel": 5}, "hand_R": {"pistolgrip": 23}, "jt_wrist_L": {}, "jt_wrist_R": {}, "ring_elbow_L_0": {}, "ring_elbow_R_0": {}, "_mind_hand_L": 0.0001, "_mind_hand_R": 0.0002, "_sight_lateral": -0.042, "_sight_dz": -0.007}
+- 右手: 人差し指 0.3cm、中指/薬指 0.1cm以下(接触)、親指 0.2cm、小指 2.7cm(短くて届かない)。グリップ(pistolgrip)と23面で接する。
+- 左手: 薬指 接触、中指 0.8cm、人差し指 1.8cm、小指 1.4cm、親指 6.3cm。ハンドガードと5面で接する。
+- 右の腕は3cm弱伸びきっている(reach_over .031)。引き金は銃中心(x=.005)に置いた。
+- 前腕・上腕・頭の重なりなし。torso stock 29, sight_lateral -.042(前回同)。
+- 手のひらは単純な箱(UV単一色)。ゲーム縮尺では指は見えない。
