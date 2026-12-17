@@ -1,0 +1,202 @@
+{
+ "front": {
+  "head": {
+   "iou": 0.874,
+   "ref_px": 43563,
+   "render_px": 44046,
+   "size_ratio": 1.01
+  },
+  "chest": {
+   "iou": 0.936,
+   "ref_px": 178775,
+   "render_px": 189146,
+   "size_ratio": 1.06
+  },
+  "shoulder_upperarm": {
+   "iou": 0.71,
+   "ref_px": 77532,
+   "render_px": 92210,
+   "size_ratio": 1.19
+  },
+  "forearm": {
+   "iou": 0.823,
+   "ref_px": 46931,
+   "render_px": 49639,
+   "size_ratio": 1.06
+  },
+  "hand": {
+   "iou": 0.524,
+   "ref_px": 40396,
+   "render_px": 40095,
+   "size_ratio": 0.99
+  },
+  "pelvis": {
+   "iou": 0.858,
+   "ref_px": 44467,
+   "render_px": 51415,
+   "size_ratio": 1.16
+  },
+  "thigh": {
+   "iou": 0.872,
+   "ref_px": 142330,
+   "render_px": 154679,
+   "size_ratio": 1.09
+  },
+  "shin": {
+   "iou": 0.848,
+   "ref_px": 137189,
+   "render_px": 154431,
+   "size_ratio": 1.13
+  },
+  "foot": {
+   "iou": 0.764,
+   "ref_px": 34753,
+   "render_px": 37746,
+   "size_ratio": 1.09
+  }
+ },
+ "back": {
+  "head": {
+   "iou": 0.885,
+   "ref_px": 41394,
+   "render_px": 41977,
+   "size_ratio": 1.01
+  },
+  "pack": {
+   "iou": 0.929,
+   "ref_px": 207411,
+   "render_px": 221100,
+   "size_ratio": 1.07
+  },
+  "shoulder_upperarm": {
+   "iou": 0.723,
+   "ref_px": 76401,
+   "render_px": 89459,
+   "size_ratio": 1.17
+  },
+  "forearm": {
+   "iou": 0.831,
+   "ref_px": 45057,
+   "render_px": 49556,
+   "size_ratio": 1.1
+  },
+  "hand": {
+   "iou": 0.565,
+   "ref_px": 36230,
+   "render_px": 39700,
+   "size_ratio": 1.1
+  },
+  "pelvis": {
+   "iou": 0.875,
+   "ref_px": 44620,
+   "render_px": 50630,
+   "size_ratio": 1.13
+  },
+  "thigh": {
+   "iou": 0.852,
+   "ref_px": 138041,
+   "render_px": 154333,
+   "size_ratio": 1.12
+  },
+  "shin": {
+   "iou": 0.813,
+   "ref_px": 133808,
+   "render_px": 153969,
+   "size_ratio": 1.15
+  },
+  "foot": {
+   "iou": 0.702,
+   "ref_px": 34584,
+   "render_px": 37185,
+   "size_ratio": 1.08
+  }
+ },
+ "right": {
+  "head": {
+   "iou": 0.742,
+   "ref_px": 47294,
+   "render_px": 52528,
+   "size_ratio": 1.11
+  },
+  "pack": {
+   "iou": 0.859,
+   "ref_px": 70396,
+   "render_px": 81090,
+   "size_ratio": 1.15
+  },
+  "torso": {
+   "iou": 0.883,
+   "ref_px": 149865,
+   "render_px": 168400,
+   "size_ratio": 1.12
+  },
+  "pelvis": {
+   "iou": 0.779,
+   "ref_px": 65971,
+   "render_px": 58865,
+   "size_ratio": 0.89
+  },
+  "thigh": {
+   "iou": 0.765,
+   "ref_px": 68067,
+   "render_px": 64333,
+   "size_ratio": 0.95
+  },
+  "shin": {
+   "iou": 0.703,
+   "ref_px": 101169,
+   "render_px": 89674,
+   "size_ratio": 0.89
+  },
+  "foot": {
+   "iou": 0.677,
+   "ref_px": 37050,
+   "render_px": 34647,
+   "size_ratio": 0.94
+  }
+ },
+ "left": {
+  "head": {
+   "iou": 0.715,
+   "ref_px": 48050,
+   "render_px": 49255,
+   "size_ratio": 1.03
+  },
+  "pack": {
+   "iou": 0.865,
+   "ref_px": 73770,
+   "render_px": 81639,
+   "size_ratio": 1.11
+  },
+  "torso": {
+   "iou": 0.853,
+   "ref_px": 147613,
+   "render_px": 167607,
+   "size_ratio": 1.14
+  },
+  "pelvis": {
+   "iou": 0.777,
+   "ref_px": 67546,
+   "render_px": 58646,
+   "size_ratio": 0.87
+  },
+  "thigh": {
+   "iou": 0.734,
+   "ref_px": 66566,
+   "render_px": 63989,
+   "size_ratio": 0.96
+  },
+  "shin": {
+   "iou": 0.722,
+   "ref_px": 99174,
+   "render_px": 88879,
+   "size_ratio": 0.9
+  },
+  "foot": {
+   "iou": 0.78,
+   "ref_px": 38167,
+   "render_px": 33244,
+   "size_ratio": 0.87
+  }
+ }
+}
