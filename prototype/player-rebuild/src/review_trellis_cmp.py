@@ -23,7 +23,7 @@ for v in ['front','right','back','left']:
     s=Image.new('RGB',(W*3,H),'white')
     for i,p in enumerate([B+f'input/{v}.png',B+f'renders/{v}_white.png',B+f'renders/review/trellis_{v}_white.png']): s.paste(Image.open(p).convert('RGB').resize((W,H)),(i*W,0))
     s.save(B+f'renders/review/cmp_trellis_{v}.png')
-json.dump(res,open(B+'output/review_trellis_round4.json','w'),indent=1)
+json.dump(res,open(B+'output/review_trellis_round6.json','w'),indent=1)
 for v,d in res.items():
     print(v,'IoU new %.3f trellis %.3f'%(d['iou_new'],d['iou_trellis']))
     for r,o in d.items():
