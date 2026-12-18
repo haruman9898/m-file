@@ -1,0 +1,284 @@
+{
+ "gun_parts": 11,
+ "verify3_r0.03": {
+  "pen": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    0,
+    0.0
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ],
+   "torso": [
+    0,
+    0.0
+   ],
+   "head": [
+    0,
+    0.0
+   ],
+   "backpack": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_body": [
+   0,
+   0.0
+  ],
+  "fingers_mm": {
+   "R_Index": 1.0,
+   "R_Middle": 0.7,
+   "R_Ring": 1.4,
+   "R_Pinky": 0.8,
+   "R_Thumb": 0.7,
+   "L_Index": 1.3,
+   "L_Middle": 1.5,
+   "L_Ring": 1.3,
+   "L_Pinky": 10.7,
+   "L_Thumb": 2.5
+  }
+ },
+ "verify3_r0.04": {
+  "pen": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    0,
+    0.0
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ],
+   "torso": [
+    0,
+    0.0
+   ],
+   "head": [
+    0,
+    0.0
+   ],
+   "backpack": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_body": [
+   0,
+   0.0
+  ],
+  "fingers_mm": {
+   "R_Index": 1.0,
+   "R_Middle": 0.7,
+   "R_Ring": 1.4,
+   "R_Pinky": 0.8,
+   "R_Thumb": 0.7,
+   "L_Index": 1.3,
+   "L_Middle": 1.5,
+   "L_Ring": 1.3,
+   "L_Pinky": 10.7,
+   "L_Thumb": 2.5
+  }
+ },
+ "verify3_r0.06": {
+  "pen": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    0,
+    0.0
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ],
+   "torso": [
+    0,
+    0.0
+   ],
+   "head": [
+    0,
+    0.0
+   ],
+   "backpack": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_body": [
+   0,
+   0.0
+  ],
+  "fingers_mm": {
+   "R_Index": 1.0,
+   "R_Middle": 0.7,
+   "R_Ring": 1.4,
+   "R_Pinky": 0.8,
+   "R_Thumb": 0.7,
+   "L_Index": 1.3,
+   "L_Middle": 1.5,
+   "L_Ring": 1.3,
+   "L_Pinky": 10.7,
+   "L_Thumb": 2.5
+  }
+ },
+ "gun_in_arm": {
+  "hand_R": [
+   0,
+   0.0
+  ],
+  "hand_L": [
+   0,
+   0.0
+  ],
+  "forearm_R": [
+   0,
+   0.0
+  ],
+  "forearm_L": [
+   0,
+   0.0
+  ],
+  "upperarm_R": [
+   0,
+   0.0
+  ],
+  "upperarm_L": [
+   0,
+   0.0
+  ]
+ },
+ "arm_in_torso": {
+  "upperarm_R": [
+   7,
+   0.9
+  ],
+  "upperarm_L": [
+   4,
+   5.5
+  ],
+  "forearm_R": [
+   0,
+   0.0
+  ],
+  "forearm_L": [
+   0,
+   0.0
+  ],
+  "hand_R": [
+   0,
+   0.0
+  ],
+  "hand_L": [
+   0,
+   0.0
+  ]
+ },
+ "head_in_arm": {
+  "upperarm_R": [
+   0,
+   0.0
+  ],
+  "forearm_R": [
+   0,
+   0.0
+  ],
+  "hand_R": [
+   0,
+   0.0
+  ],
+  "upperarm_L": [
+   0,
+   0.0
+  ],
+  "forearm_L": [
+   0,
+   0.0
+  ],
+  "hand_L": [
+   0,
+   0.0
+  ]
+ },
+ "butt_gap_mm": -0.1,
+ "arms": {
+  "R": {
+   "reach_residual_mm": 0.0,
+   "shoulder_to_wrist_m": 0.457,
+   "max_reach_m": 0.589,
+   "elbow_flex_deg": 62.9,
+   "elbow_offaxis_deg": [
+    -25.7,
+    -10.0
+   ],
+   "wrist_bend_deg": 19.0,
+   "wrist_rest_bend_deg": 27.0,
+   "wrist_flex_deg": -30.8,
+   "wrist_dev_deg": 2.5,
+   "wrist_twist_deg": 14.7,
+   "upperarm_swing_from_rest_deg": 62.6
+  },
+  "L": {
+   "reach_residual_mm": 0.0,
+   "shoulder_to_wrist_m": 0.569,
+   "max_reach_m": 0.589,
+   "elbow_flex_deg": 9.9,
+   "elbow_offaxis_deg": [
+    33.0,
+    30.5
+   ],
+   "wrist_bend_deg": 13.8,
+   "wrist_rest_bend_deg": 27.0,
+   "wrist_flex_deg": 4.4,
+   "wrist_dev_deg": 20.5,
+   "wrist_twist_deg": -37.2,
+   "upperarm_swing_from_rest_deg": 88.2
+  }
+ }
+}
