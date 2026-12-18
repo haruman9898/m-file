@@ -5,7 +5,7 @@ BP=/home/user/m-file/bpyenv/bin/python; P=/tmp/claude-0/s/581856396414/scratchpa
 mkdir -p src/v2/b_$T
 PANEL_THR=$1 PANEL_EDGE=$2 PANEL_LIP=${PL:-0.0015} PANEL_GRV=${PG:-0.0035} PANEL_GT=${PGT:-0.0035} $BP src/build_robot.py -- $PWD/src/v2/b_$T >/dev/null 2>&1
 $BP src/v2/dump2.py -- src/v2/b_$T/player_robot.blend src/v2/b_$T/full.npz >/dev/null 2>&1
-$P -I src/v2/warp3.py $PWD src/v2/b_$T/full.npz src/v2/b_$T/verts.npz > /tmp/w$T.log 2>&1
+$P -I src/v2/warp4.py $PWD src/v2/b_$T/full.npz src/v2/b_$T/verts.npz > /tmp/w$T.log 2>&1
 $BP src/v2/apply_verts.py -- src/v2/b_$T/player_robot.blend src/v2/b_$T/verts.npz src/v2/b_$T/st >/dev/null 2>&1
 GD=$4 RND=$5 EMIN=$6 NEAR=$7 GW=$8 $BP src/v2/grooves9.py -- src/v2/b_$T/st/player_robot_v2.blend src/v2/b_$T/g.blend $PWD > /tmp/g$T.log 2>&1
 rm -rf renders/$T; mkdir -p renders/$T

@@ -5,7 +5,7 @@ env: SAMP(既定32) RES(解像度倍率 既定1)
 import bpy, sys, os, math, json
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]
-BL, OUT, VIEWS, MODES = A[:4]; VIEWS = VIEWS.split(','); MODES = ['mat', 'clay'] if MODES == 'both' else [MODES]
+BL, OUT, VIEWS, MODES = A[:4]; VIEWS = VIEWS.split(','); MODES = ['mat', 'clay'] if MODES == 'both' else MODES.split('+')
 RES = float(os.environ.get('RES', 1)); SAMP = int(os.environ.get('SAMP', 32))
 CAL = json.load(open(os.environ.get('CALFILE', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cal.json'))))
 os.makedirs(OUT, exist_ok=True)
@@ -49,8 +49,61 @@ def setup(view):
     elif view == 'q34f': loc, rot = (-d * .7 + 0, -d * .7, tz), (90, 0, -45)
     elif view == 'q34b': loc, rot = (d * .7, d * .7, tz), (90, 0, 135)
     co.location = loc; co.rotation_euler = [math.radians(a) for a in rot]
+# ---------- R10: 接地影(影キャッチャーの床)と夕景(実際に夕景の光で照らす) ----------
+from mathutils import Euler
+P0V = {'front': (0, -0.215, 0), 'back': (0, 0.17, 0), 'right': (-0.37, 0, 0), 'left': (0.37, 0, 0), 'q34f': (-0.37, -0.215, 0), 'q34b': (0.37, 0.17, 0)}
+def pitch_cam(p, view='front'):
+    """カメラを p 度だけ俯角にし、床点(0,0,0)の画面位置は水平カメラと同じに保つ"""
+    P0 = Vector(P0V.get(view, (0, 0, 0))); R0 = co.matrix_world.to_3x3(); up0 = R0 @ Vector((0, 1, 0)); v0 = (P0 - co.location).dot(up0)
+    e = Euler(co.rotation_euler); e.x -= math.radians(p); co.rotation_euler = e; bpy.context.view_layer.update()
+    up1 = co.matrix_world.to_3x3() @ Vector((0, 1, 0)); v1 = (P0 - co.location).dot(up1); co.location = co.location + up1 * (v1 - v0); bpy.context.view_layer.update()
+def cam_light_world(name, lv, energy, size, color):
+    """カメラ座標系での光の進行方向 lv(右=+x,上=+y,前=-z)の太陽光。水平カメラ基準で作り、ワールド固定にする"""
+    L = bpy.data.lights.new(name, 'SUN'); L.energy = energy; L.angle = math.radians(size); L.color = color
+    lo = bpy.data.objects.new(name, L); sc.collection.objects.link(lo)
+    Rc = Euler(co.rotation_euler); Rc = Rc.to_matrix(); d = Rc @ Vector(lv).normalized()
+    lo.rotation_euler = Vector((0, 0, -1)).rotation_difference(d).to_euler(); return lo
+def setup_mode(mode):
+    """mode ごとにライト/ワールド/背景を切り替える"""
+    for o in [o for o in sc.objects if o.name.startswith(('key', 'fill', 'sh_', 'dk_', 'floor', 'backdrop'))]:
+        if o.type == 'LIGHT' and o.name in ('key', 'fill'): o.hide_render = (mode in ('shadow', 'dusk'))
+        elif o.name.startswith(('sh_', 'dk_', 'floor', 'backdrop')): bpy.data.objects.remove(o, do_unlink=True)
+    for o in sc.objects:
+        if o.type == 'MESH' and not o.name.startswith(('floor', 'backdrop')): o.visible_camera = (mode != 'shadow')
+    sc.render.film_transparent = (mode != 'dusk')
+    if mode != 'dusk' and len(cr.color_ramp.elements) == 5:
+        for e_ in list(cr.color_ramp.elements)[2:]: cr.color_ramp.elements.remove(e_)
+        cr.color_ramp.elements[0].position = 0; cr.color_ramp.elements[0].color = (0.9, 0.9, 0.9, 1); cr.color_ramp.elements[1].position = 1; cr.color_ramp.elements[1].color = (0.18, 0.18, 0.18, 1)
+    bg = nt.nodes['Background']; mp_ = [n for n in nt.nodes if n.type == 'MAP_RANGE'][0]
+    if mode == 'dusk':
+        els = cr.color_ramp.elements
+        while len(els) < 5: els.new(0.5)
+        for el, (pz, cc) in zip(sorted(els, key=lambda e: e.position) if False else els, [(0.0, (0.10, 0.14, 0.30)), (0.35, (0.34, 0.34, 0.46)), (0.5, (0.85, 0.52, 0.32)), (0.56, (0.42, 0.26, 0.2)), (1.0, (0.05, 0.04, 0.035))]): el.position = pz; el.color = (*cc, 1)
+        bg.inputs['Strength'].default_value = float(os.environ.get('DENV', 0.9))
+        # 暖かい低い太陽(前左・仰角約10度) + 空からの寒色リム(右奥上)
+        cam_light_world('dk_sun', (0.55, -0.17, -0.82), float(os.environ.get('DSUN', 5.5)), 3, (1.0, 0.82, 0.68))
+        cam_light_world('dk_rim', (-0.5, -0.45, 0.2), float(os.environ.get('DRIM', 3.2)), 20, (0.6, 0.72, 1.0))
+        # 夕景の背景(画面と同寸の発光グラデーション板。正射影では世界の背景が単色になるため)
+        bpy.ops.mesh.primitive_plane_add(size=1); bd = bpy.context.active_object; bd.name = 'backdrop'
+        bd.scale = (W0 / CALV['ppm'], H0 / CALV['ppm'], 1); bd.parent = co; bd.location = (0, 0, -40)
+        m = bpy.data.materials.new('dusk_bd'); m.use_nodes = True; n2 = m.node_tree.nodes; n2.clear()
+        uv = n2.new('ShaderNodeTexCoord'); sp2 = n2.new('ShaderNodeSeparateXYZ'); rp = n2.new('ShaderNodeValToRGB'); em = n2.new('ShaderNodeEmission'); oo = n2.new('ShaderNodeOutputMaterial')
+        m.node_tree.links.new(uv.outputs['UV'], sp2.inputs[0]); m.node_tree.links.new(sp2.outputs['Y'], rp.inputs[0]); m.node_tree.links.new(rp.outputs[0], em.inputs[0]); m.node_tree.links.new(em.outputs[0], oo.inputs[0])
+        rels = rp.color_ramp.elements
+        while len(rels) < 5: rels.new(0.5)
+        for el, (pz, cc) in zip(rels, ((0.0, (0.92, 0.58, 0.28)), (0.10, (0.92, 0.58, 0.28)), (0.36, (0.42, 0.33, 0.27)), (0.60, (0.20, 0.17, 0.17)), (1.0, (0.06, 0.08, 0.11)))): el.position = pz; el.color = (*cc, 1)
+        em.inputs['Strength'].default_value = 1.0; bd.data.materials.append(m); bd.visible_shadow = False
+    elif mode == 'shadow':
+        cam_light_world('sh_sun', (0.45, -0.85, -0.3), float(os.environ.get('SSUN', 1.6)), 10, (1, 1, 1))
+        bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); fl = bpy.context.active_object; fl.name = 'floor'; fl.is_shadow_catcher = True
+        bg.inputs['Strength'].default_value = float(os.environ.get('SENV', 1.3))
 for mode in MODES:
     bpy.context.view_layer.material_override = clay if mode == 'clay' else None
     for v in VIEWS:
-        setup(v); sc.render.filepath = os.path.join(OUT, f'{v}_{mode}_raw.png'); bpy.ops.render.render(write_still=True); print('RENDERED', v, mode, flush=True)
+        CALV = CAL[v if v in CAL else 'front']
+        setup(v)
+        if mode in ('shadow', 'dusk') or True: pass
+        setup_mode(mode)
+        if mode == 'shadow': pitch_cam(float(os.environ.get('PITCH', 7)), v)
+        sc.render.filepath = os.path.join(OUT, f'{v}_{mode}_raw.png'); bpy.ops.render.render(write_still=True); print('RENDERED', v, mode, flush=True)
 open(os.path.join(OUT, 'done_' + '_'.join(MODES) + '.txt'), 'w').write('ok')

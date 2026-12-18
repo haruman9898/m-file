@@ -257,7 +257,7 @@ def build_head():
     # 3連メッシュバイザー
     def window(x, w, h, z):
         p.box((x, -0.166, z), (w + 0.012, 0.012, h + 0.012), JNT, 0.003)
-        p.plate((x, -0.1725, z), w, h, 0.004, '-y', DARK, 0.003)
+        p.plate((x, -0.1725, z), w, h, 0.004, '-y', GLS, 0.003)
         n = max(3, int(w / 0.012))
         for i in range(n):
             f = (i + .5) / n - .5; p.plate((x + f * w, -0.175, z), 0.0035, h * .95, 0.003, '-y', ARM2, 0.0)
@@ -358,10 +358,11 @@ def build_forearm():
     p.cylc((0, 0, -L + 0.012), 'z', 0.038, 0.008, JNT, 14)
     return p, True
 
+HSPL = float(os.environ.get('HSPL', 14.0)); HLEN = float(os.environ.get('HLEN', 1.0)); HCUR = float(os.environ.get('HCUR', 0.1)); HR = float(os.environ.get('HR', 1.3)); HPX = float(os.environ.get('HPX', 0.0)); HPW = float(os.environ.get('HPW', 0.07))
 def build_hand():
     d = (J['hand_tip'] - J['wrist']); W = frame(J['wrist'], J['wrist'] + d)
     p = PB('hand_L', J['wrist'], W)
-    p.box((0.0, 0, -0.045), (0.052, 0.09, 0.08), DARK, 0.006)
+    p.box((HPX, 0, -0.045), (HPW, 0.09, 0.08), DARK, 0.006)
     p.box((0.0, -0.0, -0.075), (0.056, 0.095, 0.03), ARM2, 0.006)
     p.box((0.0205, 0, -0.038), (0.012, 0.068, 0.07), ARM, 0.005)
     p.box((-0.021, 0, -0.03), (0.008, 0.06, 0.05), ARM2, 0.004)
@@ -371,7 +372,7 @@ def build_hand():
         pos = Vector(base); ang = 0.0
         for i, (l, cu) in enumerate(zip(lens, curls)):
             ang += math.radians(cu)
-            dv = Vector((-math.sin(ang) + side * 2.2, side * 0.3, -math.cos(ang))).normalized()
+            dv = Vector((-math.sin(ang) + side * HSPL, side * 0.3, -math.cos(ang))).normalized()
             nxt = pos + dv * l
             p.cyl(pos, nxt, r * (1 - 0.1 * i), DARK, 8)
             p.sph(nxt, r * 1.12, JNT, 8, 5)
@@ -381,7 +382,7 @@ def build_hand():
     spec = [((.052, .034, .027), (8, 18, 14)), ((.06, .039, .03), (16, 38, 30)), ((.054, .035, .027), (28, 48, 36)), ((.041, .027, .022), (36, 52, 40))]
     for y, (ls, cs) in zip(ys, spec):
         p.sph((0, y, -0.083), 0.0105, JNT, 8, 5)
-        finger((0, y, -0.083), ls, cs, 0.0085, 0.0, y)
+        finger((0, y, -0.083), [l * HLEN for l in ls], [c * HCUR for c in cs], 0.0085 * HR, 0.0, y)
     # 親指（前=-Y側、斜め下）
     pos = Vector((-0.004, -0.04, -0.03)); dirs = [Vector((-0.2, -0.5, -0.85)), Vector((-0.45, -0.25, -0.85)), Vector((-0.6, -0.1, -0.8))]
     for dv, l in zip(dirs, (0.03, 0.027, 0.022)):
@@ -455,14 +456,14 @@ def build_shin():
     p.box((0, 0.0, -0.3), (0.075, 0.07, 0.40), DARK, 0.006)
     # 前面装甲
     p.prism((0, fy(-0.12) - 0.006, -0.12), chamfer_rect(0.13, 0.15, 0.018), 0.012, ARM2, '-y', r=(slope(R, -0.12, 3), 0, 0))
-    p.tri((0.0, fy(-0.12) - 0.0125, -0.115), 0.034, '-y')
+    p.tri((0.0, fy(-0.12) - 0.0125, -0.115), 0.034, '-y', 0.006)
     p.bolts([(-.05, fy(-.12) - 0.012, -.06), (.05, fy(-.12) - 0.012, -.06), (-.05, fy(-.12) - 0.012, -.18), (.05, fy(-.12) - 0.012, -.18)], '-y')
     p.prism((0, fy(-0.28) - 0.005, -0.28), chamfer_rect(0.075, 0.12, 0.012), 0.01, ARM, '-y', r=(slope(R, -0.28, 3), 0, 0))
     p.prism((0, fy(-0.42) - 0.005, -0.42), chamfer_rect(0.055, 0.1, 0.01), 0.01, ARM2, '-y', r=(slope(R, -0.42, 3), 0, 0))
     # ストライプ（前面左右の縁、中段）
     for sx, ang in ((-1, 45), (1, 135)):
         with p.grp(c=(sx * 0.062, fy(-0.235) - 0.0035, -0.235), r=(slope(R, -0.235, 3), 0, 0)):
-            p.stripes((0, 0, 0), 0.03, 0.11, '-y', 4, ang=ang)
+            p.stripes((0, 0, 0), 0.03, 0.11, '-y', 4, ang=ang, bf=float(os.environ.get('SHBF', 0.66)))
     # 側板
     for sx in (-1, 1):
         f = '+x' if sx > 0 else '-x'
@@ -520,6 +521,9 @@ def build_foot():
         p.plate((sx * 0.0875, -0.12, -0.08), 0.1, 0.045, 0.010, f, ARM2, 0.012)
         p.bolts([(sx * .0955, .04, .0), (sx * .0955, -.1, -.045), (sx * .0955, .095, -.085), (sx * .0955, -.12, -.08)], f)
         p.vent((sx * 0.0955, 0.0, -0.065), 0.05, 0.03, f, 3, DARK, ARM)
+        if os.environ.get('FOOTX', '1') == '1':   # R10: 側面の板割り追加(側面エッジ比の回復)
+            for (yc, zc, w_, h_, m_, th_) in ((-0.01, -0.097, 0.34, 0.018, ARM2, 0.010), (0.03, -0.062, 0.075, 0.03, ARM2, 0.011), (-0.185, -0.062, 0.05, 0.04, ARM, 0.011), (0.125, -0.035, 0.06, 0.05, ARM2, 0.011), (-0.045, -0.015, 0.07, 0.045, ARM, 0.013), (-0.145, -0.02, 0.06, 0.04, ARM2, 0.011), (0.06, -0.012, 0.05, 0.04, ARM, 0.014)):
+                p.plate((sx * 0.0875, yc, zc), w_, h_, th_, f, m_, 0.008)
     for k, x in enumerate((-0.055, 0.0, 0.055)):   # かかと背面の縦パネル
         p.plate((x, 0.1525, -0.045), 0.048, 0.075, 0.008, '+y', ARM2 if k != 1 else ARM, 0.01)
     p.plate((0, 0.1445, 0.0), 0.15, 0.04, 0.01, '+y', ARM, 0.01)

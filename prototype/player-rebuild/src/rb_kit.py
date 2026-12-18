@@ -196,10 +196,10 @@ class PB:
                 s.plate(c + Vv * (f * h) + nn * 0.003, w * .94, h / n * .38, 0.003, face, m_rib, 0.0)
             else:
                 s.plate(c + U * (f * w) + nn * 0.003, w / n * .38, h * .94, 0.003, face, m_rib, 0.0)
-    def stripes(s, c, w, h, face='-y', n=4, t=0.003, ang=45, base=YEL, bar=BLK):
+    def stripes(s, c, w, h, face='-y', n=4, t=0.003, ang=45, base=YEL, bar=BLK, bf=0.5):
         """黄地に黒の斜め帯。n=帯の本数の目安(長辺方向)"""
         s.plate(c, w, h, t, face, base, 0.003)
-        p = (h if w <= h else w) / n; k = math.tan(math.radians(ang)); bw = p * .5
+        p = (h if w <= h else w) / n; k = math.tan(math.radians(ang)); bw = p * bf
         span = int((w + h) / p) + 3
         for i in range(-span, span):
             x0 = i * p

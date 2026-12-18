@@ -12,7 +12,14 @@ def dusk(W, H):
 for v in views:
     im = Image.open(f'{d}/_raw/{v}_{mode}_raw.png').convert('RGBA'); W, H = im.size
     if mode == 'mat':
-        for name, bg in (('white', Image.new('RGBA', (W, H), (255, 255, 255, 255))), ('dusk', dusk(W, H))):
-            b = bg.copy(); b.alpha_composite(im); b.convert('RGB').save(f'{d}/{v}_{name}.png')
+        import os
+        w = Image.new('RGBA', (W, H), (255, 255, 255, 255))
+        if os.path.exists(f'{d}/_raw/{v}_shadow_raw.png'):   # R10: 影キャッチャーの床の接地影(実レンダ)
+            w.alpha_composite(Image.open(f'{d}/_raw/{v}_shadow_raw.png').convert('RGBA'))
+        w.alpha_composite(im); w.convert('RGB').save(f'{d}/{v}_white.png')
+        if os.path.exists(f'{d}/_raw/{v}_dusk_raw.png'):   # R10: 夕景の光で実際に照らしたレンダ
+            Image.open(f'{d}/_raw/{v}_dusk_raw.png').convert('RGB').save(f'{d}/{v}_dusk.png')
+        else:
+            b = dusk(W, H); b.alpha_composite(im); b.convert('RGB').save(f'{d}/{v}_dusk.png')
     else:
         b = Image.new('RGBA', (W, H), (255, 255, 255, 255)); b.alpha_composite(im); b.convert('RGB').save(f'{d}/{v}_clay.png')
