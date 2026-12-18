@@ -1,0 +1,288 @@
+{
+ "legacy_r0.03": {
+  "hand_R": [
+   0,
+   0
+  ],
+  "hand_L": [
+   39,
+   26.4
+  ],
+  "forearm_R": [
+   0,
+   0
+  ],
+  "forearm_L": [
+   0,
+   0
+  ],
+  "upperarm_R": [
+   0,
+   0
+  ],
+  "upperarm_L": [
+   0,
+   0
+  ],
+  "torso": [
+   0,
+   0
+  ],
+  "head": [
+   0,
+   0
+  ],
+  "backpack": [
+   0,
+   0
+  ]
+ },
+ "legacy_r0.04": {
+  "hand_R": [
+   0,
+   0
+  ],
+  "hand_L": [
+   39,
+   26.4
+  ],
+  "forearm_R": [
+   0,
+   0
+  ],
+  "forearm_L": [
+   0,
+   0
+  ],
+  "upperarm_R": [
+   0,
+   0
+  ],
+  "upperarm_L": [
+   0,
+   0
+  ],
+  "torso": [
+   0,
+   0
+  ],
+  "head": [
+   0,
+   0
+  ],
+  "backpack": [
+   0,
+   0
+  ]
+ },
+ "legacy_r0.06": {
+  "hand_R": [
+   0,
+   0
+  ],
+  "hand_L": [
+   39,
+   26.4
+  ],
+  "forearm_R": [
+   0,
+   0
+  ],
+  "forearm_L": [
+   0,
+   0
+  ],
+  "upperarm_R": [
+   0,
+   0
+  ],
+  "upperarm_L": [
+   0,
+   0
+  ],
+  "torso": [
+   6,
+   58.9
+  ],
+  "head": [
+   0,
+   0
+  ],
+  "backpack": [
+   0,
+   0
+  ]
+ },
+ "union0.002_parity": {
+  "hand_R": [
+   0,
+   0
+  ],
+  "hand_L": [
+   0,
+   0
+  ],
+  "forearm_R": [
+   0,
+   0
+  ],
+  "forearm_L": [
+   0,
+   0
+  ],
+  "upperarm_R": [
+   0,
+   0
+  ],
+  "upperarm_L": [
+   0,
+   0
+  ],
+  "torso": [
+   0,
+   0
+  ],
+  "head": [
+   0,
+   0
+  ],
+  "backpack": [
+   0,
+   0
+  ]
+ },
+ "union0.002_normal": {
+  "hand_R": [
+   0,
+   0
+  ],
+  "hand_L": [
+   0,
+   0
+  ],
+  "forearm_R": [
+   0,
+   0
+  ],
+  "forearm_L": [
+   0,
+   0
+  ],
+  "upperarm_R": [
+   0,
+   0
+  ],
+  "upperarm_L": [
+   0,
+   0
+  ],
+  "torso": [
+   0,
+   0
+  ],
+  "head": [
+   0,
+   0
+  ],
+  "backpack": [
+   0,
+   0
+  ]
+ },
+ "union0.004_parity": {
+  "hand_R": [
+   0,
+   0
+  ],
+  "hand_L": [
+   0,
+   0
+  ],
+  "forearm_R": [
+   0,
+   0
+  ],
+  "forearm_L": [
+   0,
+   0
+  ],
+  "upperarm_R": [
+   0,
+   0
+  ],
+  "upperarm_L": [
+   0,
+   0
+  ],
+  "torso": [
+   0,
+   0
+  ],
+  "head": [
+   0,
+   0
+  ],
+  "backpack": [
+   0,
+   0
+  ]
+ },
+ "union0.004_normal": {
+  "hand_R": [
+   0,
+   0
+  ],
+  "hand_L": [
+   0,
+   0
+  ],
+  "forearm_R": [
+   0,
+   0
+  ],
+  "forearm_L": [
+   0,
+   0
+  ],
+  "upperarm_R": [
+   0,
+   0
+  ],
+  "upperarm_L": [
+   0,
+   0
+  ],
+  "torso": [
+   0,
+   0
+  ],
+  "head": [
+   0,
+   0
+  ],
+  "backpack": [
+   0,
+   0
+  ]
+ },
+ "fingers_parity": {
+  "R_Index": 0.0,
+  "R_Middle": 0.4,
+  "R_Ring": 1.6,
+  "R_Pinky": 11.4,
+  "R_Thumb": 15.7,
+  "L_Index": 0.7,
+  "L_Middle": 2.8,
+  "L_Ring": 2.1,
+  "L_Pinky": 1.7,
+  "L_Thumb": 2.7
+ },
+ "gun_in_body_parity": [
+  16,
+  5.6
+ ],
+ "gun_in_body_normal": [
+  14,
+  5.6
+ ]
+}

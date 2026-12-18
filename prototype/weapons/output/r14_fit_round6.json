@@ -1,0 +1,974 @@
+{
+ "MG_A": {
+  "support_L_residual_mm": 844.2,
+  "grip_Z_dot": 1.0,
+  "0.03": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     18,
+     4.3
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.04": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     18,
+     4.3
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.06": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     18,
+     4.3
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_arm": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    15,
+    12.6
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ]
+  }
+ },
+ "MG_B": {
+  "support_L_residual_mm": 849.3,
+  "grip_Z_dot": 0.992,
+  "0.03": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.04": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.06": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_arm": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    0,
+    0.0
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ]
+  }
+ },
+ "assault_A": {
+  "support_L_residual_mm": 944.3,
+  "grip_Z_dot": 1.0,
+  "0.03": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.04": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.06": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_arm": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    0,
+    0.0
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ]
+  }
+ },
+ "assault_B": {
+  "support_L_residual_mm": 908.5,
+  "grip_Z_dot": 0.826,
+  "0.03": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     113,
+     9.5
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.04": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     113,
+     9.5
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.06": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     113,
+     9.5
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_arm": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    283,
+    20.8
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ]
+  }
+ },
+ "sniper_A": {
+  "support_L_residual_mm": 974.6,
+  "grip_Z_dot": 1.0,
+  "0.03": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.04": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.06": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_arm": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    0,
+    0.0
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ]
+  }
+ },
+ "sniper_B": {
+  "support_L_residual_mm": 874.5,
+  "grip_Z_dot": 0.907,
+  "0.03": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.04": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "0.06": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "gun_in_body": [
+    0,
+    0.0
+   ]
+  },
+  "gun_in_arm": {
+   "hand_R": [
+    0,
+    0.0
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    0,
+    0.0
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ]
+  }
+ }
+}

@@ -1,0 +1,234 @@
+{
+ "v3": {
+  "0.03": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "fingers": {
+    "R_Index": -0.3,
+    "R_Middle": 2.8,
+    "R_Ring": 2.4,
+    "R_Pinky": 2.8,
+    "R_Thumb": 3.7,
+    "L_Index": 1.2,
+    "L_Middle": 2.0,
+    "L_Ring": 1.1,
+    "L_Pinky": 0.1,
+    "L_Thumb": 2.3
+   },
+   "rad": 0.03,
+   "vox": 0.0025,
+   "gun_in_body": [
+    4,
+    1.7
+   ]
+  },
+  "0.04": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "fingers": {
+    "R_Index": -0.3,
+    "R_Middle": 2.8,
+    "R_Ring": 2.4,
+    "R_Pinky": 2.8,
+    "R_Thumb": 3.7,
+    "L_Index": 1.2,
+    "L_Middle": 2.0,
+    "L_Ring": 1.1,
+    "L_Pinky": 0.1,
+    "L_Thumb": 2.3
+   },
+   "rad": 0.04,
+   "vox": 0.0025,
+   "gun_in_body": [
+    4,
+    1.7
+   ]
+  },
+  "0.06": {
+   "pen": {
+    "hand_R": [
+     0,
+     0.0
+    ],
+    "hand_L": [
+     0,
+     0.0
+    ],
+    "forearm_R": [
+     0,
+     0.0
+    ],
+    "forearm_L": [
+     0,
+     0.0
+    ],
+    "upperarm_R": [
+     0,
+     0.0
+    ],
+    "upperarm_L": [
+     0,
+     0.0
+    ],
+    "torso": [
+     0,
+     0.0
+    ],
+    "head": [
+     0,
+     0.0
+    ],
+    "backpack": [
+     0,
+     0.0
+    ]
+   },
+   "fingers": {
+    "R_Index": -0.3,
+    "R_Middle": 2.8,
+    "R_Ring": 2.4,
+    "R_Pinky": 2.8,
+    "R_Thumb": 3.7,
+    "L_Index": 1.2,
+    "L_Middle": 2.0,
+    "L_Ring": 1.1,
+    "L_Pinky": 0.1,
+    "L_Thumb": 2.3
+   },
+   "rad": 0.06,
+   "vox": 0.0025,
+   "gun_in_body": [
+    4,
+    1.7
+   ]
+  }
+ },
+ "old_combinedBVH_r0.04": {
+  "pen": {
+   "hand_R": [
+    156,
+    39.9
+   ],
+   "hand_L": [
+    0,
+    0.0
+   ],
+   "forearm_R": [
+    0,
+    0.0
+   ],
+   "forearm_L": [
+    0,
+    0.0
+   ],
+   "upperarm_R": [
+    0,
+    0.0
+   ],
+   "upperarm_L": [
+    0,
+    0.0
+   ],
+   "torso": [
+    22,
+    33.4
+   ],
+   "head": [
+    0,
+    0.0
+   ],
+   "backpack": [
+    0,
+    0.0
+   ]
+  },
+  "fingers": {
+   "R_Index": -31.7,
+   "R_Middle": -45.9,
+   "R_Ring": -39.9,
+   "R_Pinky": -46.1,
+   "R_Thumb": -49.4,
+   "L_Index": 1.2,
+   "L_Middle": 2.0,
+   "L_Ring": 1.1,
+   "L_Pinky": -0.0,
+   "L_Thumb": 2.3
+  },
+  "gun_in_body": [
+   4,
+   1.7
+  ]
+ }
+}

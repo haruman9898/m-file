@@ -1,0 +1,23 @@
+{
+ "machine_gun": {
+  "muzzle_axis_height_from_grip_m": 0.075,
+  "muzzle_x_from_grip_m": 0.077,
+  "length_m": 1.121,
+  "muzzle_y_from_grip_m": -0.952,
+  "butt_y_from_grip_m": 0.169
+ },
+ "assault": {
+  "muzzle_axis_height_from_grip_m": 0.09,
+  "optic_axis_height_from_grip_m": 0.162,
+  "muzzle_y_from_grip_m": -0.704,
+  "support_L_forward_of_grip_m": 0.327,
+  "support_L_height_from_grip_m": 0.016
+ },
+ "sniper": {
+  "muzzle_axis_height_from_grip_m": 0.077,
+  "optic_axis_height_from_grip_m": 0.147,
+  "muzzle_y_from_grip_m": -0.968,
+  "support_L_forward_of_grip_m": 0.191,
+  "support_L_height_from_grip_m": -0.017
+ }
+}

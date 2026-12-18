@@ -1,0 +1,52 @@
+# 武器(prototype/weapons)で git に載せないもの(第6ラウンドで整理)
+__pycache__/
+*.blend1
+
+# 旧ラウンドのバックアップ
+renders_r1/
+output_r1_backup/
+
+# 姿勢探索の途中成果(解・ログ・途中の blend)。最終解の JSON だけ残す
+output/hold_*
+!output/hold_assault_final5.json
+!output/hold_sniper_final5.json
+output/render_hold_*.log
+output/render_gun_*.log
+output/c3.log
+
+# 旧方式(剛体の手)の合わせ込みの途中成果
+output/robot_fit*.blend
+output/robot_fit*.blend1
+output/fit*_log*
+output/fit2_*.json
+output/fit3_*.json
+output/fit_*.json
+output/fit3_done.txt
+
+# ロボットの複製・リグの複製(元は prototype/player/out18 と player-rebuild/output にある)
+rig/
+output/r14_copy/
+
+# 途中ラウンドの画像・補助
+renders/hold_*
+renders/holdR_*
+renders/holdL_*
+renders/chk_*
+renders/_*
+renders/fit_*_*_*.png
+renders/fitzoom_*
+renders/compare_weapons_round[1-4].png
+renders/compare3_round[1-5].png
+renders/fit_sheet_round[1-4].png
+renders/grip_origin_stack_round[1-5].png
+renders/outline_overlay_round*.png
+renders/overlay3_MG.png
+renders/overlay3_grip_origin.png
+renders/overlay3_Assault.png
+renders/overlay3_Sniper.png
+renders/review*_rear.png
+renders/log*.txt
+renders/*_mask.png.tmp
+
+# 旧版バックアップのスクリプト
+src/build_weapons_r[0-9]*.py

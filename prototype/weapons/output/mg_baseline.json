@@ -1,0 +1,56 @@
+{
+ "pen": {
+  "hand_R": [
+   9,
+   23.3
+  ],
+  "hand_L": [
+   0,
+   0.0
+  ],
+  "forearm_R": [
+   0,
+   0.0
+  ],
+  "forearm_L": [
+   4,
+   18.4
+  ],
+  "upperarm_R": [
+   0,
+   0.0
+  ],
+  "upperarm_L": [
+   0,
+   0.0
+  ],
+  "torso": [
+   4,
+   0.9
+  ],
+  "head": [
+   0,
+   0.0
+  ],
+  "backpack": [
+   0,
+   0.0
+  ]
+ },
+ "fingers": {
+  "R_Index": 3.1,
+  "R_Middle": -5.3,
+  "R_Ring": -1.2,
+  "R_Pinky": 26.9,
+  "R_Thumb": 1.7,
+  "L_Index": 18.3,
+  "L_Middle": 7.4,
+  "L_Ring": 0.1,
+  "L_Pinky": 14.4,
+  "L_Thumb": 48.3
+ },
+ "gun_in_body": [
+  113,
+  19.1
+ ]
+}

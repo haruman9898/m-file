@@ -1,0 +1,78 @@
+{
+ "assault": {
+  "side": {
+   "iou": 0.758,
+   "outline_px": [
+    931,
+    371
+   ],
+   "model_px": [
+    930,
+    374
+   ],
+   "area_ratio": 0.969
+  },
+  "top": {
+   "iou": 0.891,
+   "outline_px": [
+    931,
+    57
+   ],
+   "model_px": [
+    930,
+    68
+   ],
+   "area_ratio": 1.062
+  },
+  "front": {
+   "iou": 0.836,
+   "outline_px": [
+    49,
+    371
+   ],
+   "model_px": [
+    68,
+    374
+   ],
+   "area_ratio": 1.07
+  }
+ },
+ "sniper": {
+  "side": {
+   "iou": 0.703,
+   "outline_px": [
+    1299,
+    311
+   ],
+   "model_px": [
+    1300,
+    304
+   ],
+   "area_ratio": 0.768
+  },
+  "top": {
+   "iou": 0.757,
+   "outline_px": [
+    1299,
+    117
+   ],
+   "model_px": [
+    1300,
+    144
+   ],
+   "area_ratio": 1.029
+  },
+  "front": {
+   "iou": 0.69,
+   "outline_px": [
+    127,
+    283
+   ],
+   "model_px": [
+    144,
+    304
+   ],
+   "area_ratio": 0.851
+  }
+ }
+}
