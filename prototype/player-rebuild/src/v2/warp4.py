@@ -6,8 +6,11 @@ B, fin, fout = sys.argv[1:4]
 g = np.load(f'{B}/src/v2/hullgrid.npz'); keep = g['keep']; o = g['o']; step = float(g['step'])
 from scipy.ndimage import distance_transform_edt
 keep = keep & np.roll(keep[::-1], 1, axis=0)   # 左右対称ハル(x=0 が格子の中心)
+if int(os.environ.get('ERODE', 0)) > 0:
+    from scipy.ndimage import binary_erosion
+    keep = binary_erosion(keep, iterations=int(os.environ['ERODE']), border_value=1); keep = keep & np.roll(keep[::-1], 1, axis=0)
 _, idx = distance_transform_edt(~keep, return_indices=True)
-STR = {'foot': float(os.environ.get('FOOTS', 0.0)), 'pelvis': 0.3, 'backpack': 0.6, 'head': 1.0, 'upperarm': 1.0}   # 既定1.0
+STR = {'foot': float(os.environ.get('FOOTS', 0.0)), 'pelvis': float(os.environ.get('PELS', 0.3)), 'backpack': float(os.environ.get('PACKS', 0.6)), 'head': 1.0, 'upperarm': 1.0}   # 既定1.0
 CAP = {"upperarm": float(os.environ.get("CAPV","0.04")), "default": float(os.environ.get("CAPV","0.045"))}
 def target(p):
     ii = np.clip(np.round((p - o) / step).astype(int), 0, np.array(keep.shape) - 1)

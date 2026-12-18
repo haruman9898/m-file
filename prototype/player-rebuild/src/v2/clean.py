@@ -45,7 +45,6 @@ for o in objs:
                     if ids[i] != (o.name, c): att = True; break
                 if att: break
             kill = not att
-        if o.name.startswith('foot') and nv <= 16 and q[:, 1].mean() < -0.205 and d >= 0.07 and q[:, 2].mean() < 0.06: kill = True
         if kill:
             dele += vs
             if os.environ.get("VERB"): print("DEL", o.name, nv, np.round(q.mean(0), 3).tolist(), np.round((q.max(0) - q.min(0)) * 1000, 1).tolist())
