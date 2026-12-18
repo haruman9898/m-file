@@ -1,3 +1,4 @@
+import os
 """パーツ構築キット（純Python頂点リスト→最後に1メッシュ化）。座標は各パーツのローカル(=ピボット原点)。
 右手側(-X)は左(+X)を作って mirror=True で鏡像にする。"""
 import math, bpy, bmesh
@@ -269,15 +270,15 @@ class PB:
         for f in bm.faces:
             if f.material_index in (ARM, ARM2) and not f.smooth and len(f.verts) <= 8 and f.calc_area() > thr:
                 el = [e.calc_length() for e in f.edges]
-                if min(el) > 0.02: big.append(f)
+                if min(el) > float(os.environ.get('PANEL_EDGE', 0.02)): big.append(f)
         info = []
         if bolts:
             for f in big:
                 if len(f.verts) == 4 and f.calc_area() > thr * 1.6:
                     c = f.calc_center_median(); n = f.normal.copy(); info.append(([c + (v.co - c).normalized() * max((v.co - c).length - 0.017, 0.004) for v in f.verts], n))
         if big:
-            bmesh.ops.inset_individual(bm, faces=big, thickness=0.006, depth=0.0015)
-            bmesh.ops.inset_individual(bm, faces=[f for f in big if f.is_valid], thickness=0.0035, depth=-0.0035)
+            bmesh.ops.inset_individual(bm, faces=big, thickness=0.006, depth=float(os.environ.get('PANEL_LIP', 0.0015)))
+            bmesh.ops.inset_individual(bm, faces=[f for f in big if f.is_valid], thickness=float(os.environ.get('PANEL_GT', 0.0035)), depth=-min(float(os.environ.get('PANEL_GRV', 0.0035)), s._cap))
         for pts, n in info:
             R = Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()
             for q in pts:
@@ -293,7 +294,7 @@ class PB:
             Sx = Matrix.Diagonal((-1, 1, 1, 1)); W = Sx @ W @ Sx
         me = bpy.data.meshes.new(s.name)
         if panel:
-            bm = s._panelize(V, F, s.M, S, thr, True); bm.to_mesh(me); bm.free()
+            s._cap = 0.0035 if s.name == 'pelvis' and 'PANEL_GRV' in os.environ else 99; bm = s._panelize(V, F, s.M, S, float(os.environ.get('PANEL_THR', thr)), True); bm.to_mesh(me); bm.free()
         else:
             me.from_pydata(V, [], F); me.update(); me.polygons.foreach_set('material_index', s.M); me.polygons.foreach_set('use_smooth', S)
         for m in mats: me.materials.append(m)

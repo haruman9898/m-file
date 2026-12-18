@@ -7,7 +7,7 @@ from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]
 BL, OUT, VIEWS, MODES = A[:4]; VIEWS = VIEWS.split(','); MODES = ['mat', 'clay'] if MODES == 'both' else [MODES]
 RES = float(os.environ.get('RES', 1)); SAMP = int(os.environ.get('SAMP', 32))
-CAL = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cal.json')))
+CAL = json.load(open(os.environ.get('CALFILE', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cal.json'))))
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=BL); sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMP; sc.cycles.use_denoising = True

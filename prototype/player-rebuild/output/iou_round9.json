@@ -1,0 +1,140 @@
+{
+ "R6": {
+  "front": {
+   "head": 0.828,
+   "chest": 0.925,
+   "shoulder_upperarm": 0.71,
+   "forearm": 0.809,
+   "hand": 0.518,
+   "pelvis": 0.857,
+   "thigh": 0.872,
+   "shin": 0.845,
+   "foot": 0.786,
+   "_whole": 0.828
+  },
+  "back": {
+   "head": 0.861,
+   "pack": 0.92,
+   "shoulder_upperarm": 0.725,
+   "forearm": 0.816,
+   "hand": 0.546,
+   "pelvis": 0.861,
+   "thigh": 0.851,
+   "shin": 0.809,
+   "foot": 0.737,
+   "_whole": 0.825
+  },
+  "right": {
+   "head": 0.742,
+   "pack": 0.864,
+   "torso": 0.875,
+   "pelvis": 0.799,
+   "thigh": 0.763,
+   "shin": 0.712,
+   "foot": 0.796,
+   "_whole": 0.797
+  },
+  "left": {
+   "head": 0.749,
+   "pack": 0.86,
+   "torso": 0.88,
+   "pelvis": 0.785,
+   "thigh": 0.738,
+   "shin": 0.733,
+   "foot": 0.892,
+   "_whole": 0.806
+  }
+ },
+ "v2": {
+  "front": {
+   "head": 0.855,
+   "chest": 0.936,
+   "shoulder_upperarm": 0.754,
+   "forearm": 0.838,
+   "hand": 0.557,
+   "pelvis": 0.885,
+   "thigh": 0.897,
+   "shin": 0.866,
+   "foot": 0.818,
+   "_whole": 0.85
+  },
+  "back": {
+   "head": 0.89,
+   "pack": 0.926,
+   "shoulder_upperarm": 0.757,
+   "forearm": 0.854,
+   "hand": 0.602,
+   "pelvis": 0.887,
+   "thigh": 0.884,
+   "shin": 0.841,
+   "foot": 0.767,
+   "_whole": 0.85
+  },
+  "right": {
+   "head": 0.767,
+   "pack": 0.867,
+   "torso": 0.897,
+   "pelvis": 0.793,
+   "thigh": 0.766,
+   "shin": 0.738,
+   "foot": 0.824,
+   "_whole": 0.813
+  },
+  "left": {
+   "head": 0.743,
+   "pack": 0.88,
+   "torso": 0.885,
+   "pelvis": 0.793,
+   "thigh": 0.744,
+   "shin": 0.738,
+   "foot": 0.891,
+   "_whole": 0.813
+  }
+ },
+ "v8": {
+  "front": {
+   "head": 0.855,
+   "chest": 0.936,
+   "shoulder_upperarm": 0.754,
+   "forearm": 0.838,
+   "hand": 0.557,
+   "pelvis": 0.885,
+   "thigh": 0.897,
+   "shin": 0.866,
+   "foot": 0.818,
+   "_whole": 0.85
+  },
+  "back": {
+   "head": 0.89,
+   "pack": 0.926,
+   "shoulder_upperarm": 0.757,
+   "forearm": 0.854,
+   "hand": 0.602,
+   "pelvis": 0.887,
+   "thigh": 0.884,
+   "shin": 0.841,
+   "foot": 0.767,
+   "_whole": 0.85
+  },
+  "right": {
+   "head": 0.767,
+   "pack": 0.867,
+   "torso": 0.897,
+   "pelvis": 0.793,
+   "thigh": 0.766,
+   "shin": 0.738,
+   "foot": 0.824,
+   "_whole": 0.813
+  },
+  "left": {
+   "head": 0.743,
+   "pack": 0.88,
+   "torso": 0.885,
+   "pelvis": 0.793,
+   "thigh": 0.744,
+   "shin": 0.738,
+   "foot": 0.891,
+   "_whole": 0.813
+  }
+ }
+}
