@@ -115,10 +115,11 @@ export function createGarm() {
   }
   legs.forEach(solveLeg);
 
-  const flash = {};
+  const flash = {}; let blink = null, lastBlink = null;
   const garm = {
     group: root, body, turret, core, coreMat, coreLight, slats, legs, halo, BASE, TOP, solveLeg, partMats,
     flashPart(name, k = 1) { flash[name] = k; },
+    setBlink(name) { blink = name || null; },
     update(t, dt) {
       coreMat.uniforms.uT.value = t;
       coreLight.intensity = 6 * (1 + Math.sin(t * 2.2) * 0.06); halo.scale.setScalar(1 + Math.sin(t * 2.2) * 0.04);
@@ -127,6 +128,10 @@ export function createGarm() {
         if (k === 'core') coreMat.uniforms.uHit.value = flash[k] * 0.8;
         for (const m of partMats[k] || []) { m.emissive = m.emissive || new THREE.Color(); m.emissive.setRGB(1, 0.55, 0.25).multiplyScalar(flash[k] * 0.9); }
       }
+      // 部位選択プレビュー: 該当箇所を白く点滅
+      if (lastBlink && lastBlink !== blink) { for (const m of partMats[lastBlink] || []) if (m.emissive) m.emissive.setRGB(0, 0, 0); if (lastBlink === 'core') coreMat.uniforms.uHit.value = 0; }
+      if (blink) { const v = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 16)); for (const m of partMats[blink] || []) { m.emissive = m.emissive || new THREE.Color(); m.emissive.setRGB(1, 1, 1).multiplyScalar(v); } if (blink === 'core') coreMat.uniforms.uHit.value = v * 1.2; }
+      lastBlink = blink;
     },
     partWorld(name, out = new THREE.Vector3()) {
       if (name === 'core') { out.set(0, BASE + 1.6, 0.9); return body.localToWorld(out); }

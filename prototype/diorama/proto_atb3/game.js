@@ -369,6 +369,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   .sep{height:1px;background:rgba(255,255,255,.25);margin:1px 0}
   @keyframes soon2{to{opacity:.5}}
   /* 該当機の足元近くに出すメニュー(透明・細線) */
+  #ring{position:absolute;inset:0;display:none;pointer-events:none}#ring button{position:absolute;transform:translate(-50%,-50%);width:66px;height:30px;min-height:0;font-size:12px;border-radius:15px;pointer-events:auto;background:rgba(8,6,12,.25) !important}#ring button.ex{color:#ffc060;border-color:#ffb02a !important}#ring button.off{opacity:.25}
   #menu{position:absolute;display:none;width:250px;pointer-events:none}
   #menu>*{pointer-events:auto}
   #ui.m-root #menu,#ui.m-gun #menu,#ui.m-part #menu,#ui.m-move #menu{display:block}
@@ -398,18 +399,18 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   <div id="menu">
     <div class="sec" id="s-root"><div class="row"><button data-m="move">移動</button><button data-m="shoot">射撃</button><button data-m="wait">待機</button></div></div>
     <div class="sec" id="s-gun"><div class="row" id="r-gun"></div><div class="row"><button id="gback">戻る</button></div></div>
-    <div class="sec" id="s-part"><div class="row" id="r-part"></div><div class="row"><button id="pback">戻る</button></div></div>
+    <div class="sec" id="s-part"><div class="row"><button id="pback">戻る</button></div></div>
     <div class="sec" id="s-move"><div id="mvinfo"></div><div class="row" style="grid-template-columns:1fr 2.2fr"><button id="mback">戻る</button><button id="mgo">決定</button></div></div>
   </div>
   <div id="endbox"><div id="end"></div><button id="again">↻</button></div>`;
   stage.querySelector('#hud').appendChild(ui);
-  const gcEl = $('gc'), menuEl = $('menu');
+  const gcEl = $('gc'), menuEl = $('menu'); const ringEl = document.createElement('div'); ringEl.id = 'ring'; ui.appendChild(ringEl);
   const ROBO = (c) => `<svg viewBox="0 0 20 24" fill="${c}"><rect x="6" y="1" width="8" height="6" rx="1.5"/><rect x="3" y="8" width="14" height="8" rx="1.5"/><rect x="0" y="8" width="3" height="8" rx="1"/><rect x="17" y="8" width="3" height="8" rx="1"/><rect x="5" y="17" width="4" height="6" rx="1"/><rect x="11" y="17" width="4" height="6" rx="1"/></svg>`;
   units.forEach(u => { const d = document.createElement('div'); d.className = 'gr un'; d.style.setProperty('--c', u.css); d.innerHTML = `<span class="ic">${ROBO(u.css)}</span><span class="tb"><i style="width:0"></i></span>`; gcEl.appendChild(d); u.el = d; u.elBar = d.querySelector('.tb i'); });
   gcEl.appendChild(Object.assign(document.createElement('div'), { className: 'sep' }));
   PARTS.forEach(p => { const d = document.createElement('div'); d.className = 'gr pt'; d.dataset.id = p.id; d.innerHTML = `<span class="nm">${p.label}</span><span class="tb"><i style="width:0"></i></span>`; gcEl.appendChild(d); p.el = d; p.elBar = d.querySelector('.tb i'); });
   Object.entries(GUNS).forEach(([id, g]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${g.label}`; b.onclick = () => { if (P.cur >= 0) { unit().sel.gun = id; openMenu('part'); } }; $('r-gun').appendChild(b); });
-  PARTS.forEach(p => { const b = document.createElement('button'); b.dataset.id = p.id; b.innerHTML = `${p.label}<small></small>`; b.onclick = () => { if (!G.dead[p.id] && P.cur >= 0 && P.mode === 'part') commitShoot(p.id); }; $('r-part').appendChild(b); });
+  PARTS.forEach(p => { const b = document.createElement('button'); b.dataset.id = p.id; b.innerHTML = `${p.label}`; b.onclick = () => { if (!G.dead[p.id] && P.cur >= 0 && P.mode === 'part') { garm.setBlink(null); commitShoot(p.id); } }; const on = () => { if (!G.dead[p.id]) garm.setBlink(p.id); }; b.addEventListener('pointerdown', on); b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', () => garm.setBlink(null)); ringEl.appendChild(b); });
   document.querySelectorAll('#s-root button').forEach(b => b.onclick = () => { if (P.cur < 0) return; if (b.dataset.m === 'wait') commitWait(); else if (b.dataset.m === 'shoot') openMenu('gun'); else openMenu('move'); });
   $('gback').onclick = () => openMenu('root'); $('pback').onclick = () => openMenu('gun'); $('mback').onclick = () => { P.ghost = null; openMenu('root'); };
   $('mgo').onclick = () => { if (P.cur >= 0 && P.mode === 'move') commitMove(); };
@@ -423,6 +424,19 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     if (P.cur < 0) return; const u = unit(); const sp = screenOf(u.pos); const r = stage.getBoundingClientRect(); const w = 250;
     const h = menuEl.offsetHeight || 60; let x = clamp(sp.x - r.left - w / 2, 6, r.width - w - 6), y = sp.y - r.top + 26; if (y + h > r.height - 6) y = r.height - h - 6;
     menuEl.style.left = x + 'px'; menuEl.style.top = y + 'px';
+    placeRing();
+  }
+  const ringAng = {};
+  function placeRing() {
+    const on = P.mode === 'part' && P.cur >= 0 && !G.over; ringEl.style.display = on ? 'block' : 'none'; if (!on) { garm.setBlink(null); return; }
+    const r = stage.getBoundingClientRect(); const toS = (v) => { const p = v.clone().project(cam); return { x: (p.x * 0.5 + 0.5) * r.width, y: (-p.y * 0.5 + 0.5) * r.height }; };
+    const ctr = toS(garm.partWorld('core', V3()).add(V3(0, 0.6, 0)));
+    // 各部位の実位置の方向を基に、最小角度間隔を確保して円周上に並べる
+    const ids = PARTS.map(p => p.id); const ang = ids.map(id => { const q = toS(garm.partWorld(id, V3())); return Math.atan2(q.y - ctr.y, q.x - ctr.x); });
+    ang[ids.indexOf('core')] = Math.PI / 2; // コアは真下
+    const order = ids.map((_, i) => i).sort((a, b) => ang[a] - ang[b]); const sep = 2 * Math.PI / ids.length * 0.9;
+    for (let it = 0; it < 30; it++) for (let k = 0; k < order.length; k++) { const a = order[k], b = order[(k + 1) % order.length]; let d = ang[b] - ang[a]; if (k === order.length - 1) d += 2 * Math.PI; if (d < sep) { const m = (sep - d) / 2; ang[a] -= m * 0.5; ang[b] += m * 0.5; } }
+    const R0 = 128; ringEl.querySelectorAll('button').forEach(b => { const i = ids.indexOf(b.dataset.id); let x = ctr.x + Math.cos(ang[i]) * R0, y = ctr.y + Math.sin(ang[i]) * R0 * 0.85; x = clamp(x, 36, r.width - 36); y = clamp(y, 40, r.height - 40); b.style.left = x + 'px'; b.style.top = y + 'px'; });
   }
   function updateHud() {
     const cu = P.cur >= 0 ? unit() : null;
@@ -437,7 +451,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     });
     ui.classList.toggle('stopped', P.cur >= 0 && !G.over);
     if (cu && P.mode === 'gun') $('r-gun').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === cu.sel.gun));
-    if (cu && P.mode === 'part') $('r-part').querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === cu.sel.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.querySelector('small').innerHTML = tb(G.armorMax[id] ? G.armor[id] / G.armorMax[id] : 0) + tb(G.hp[id] / G.max[id], 'hot'); });
+    if (cu && P.mode === 'part') ringEl.querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === cu.sel.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.classList.toggle('ex', !G.dead[id] && isExposed(id)); });
     if (cu && P.mode === 'move') {
       const th = P.ghost ? threatEta(P.ghost) : null; const d = P.ghost ? dist2(P.ghost, cu.pos) : 0;
       setHtml($('mvinfo'), P.ghost ? `<div class="kv">${tb(moveCost(cu, d) / 3.5, th !== null ? 'hot' : 'green')}</div>` : '');
