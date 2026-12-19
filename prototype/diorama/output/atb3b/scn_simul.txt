@@ -1,0 +1,123 @@
+[
+ {
+  "at": "first menu",
+  "t": 2.026800000000001,
+  "cur": 0,
+  "q": [
+   1,
+   2
+  ],
+  "g": [
+   2,
+   2,
+   2
+  ],
+  "ready": [
+   true,
+   true,
+   true
+  ],
+  "exec": [
+   null,
+   null,
+   null
+  ],
+  "pg": "{\"turret\":0.3059076923076928,\"core\":0.42667500000000014,\"legFL\":0.35067000000000004,\"legFR\":0.45067000000000007,\"legBL\":0.5506699999999999,\"legBR\":0.25067000000000006}",
+  "teles": [],
+  "gpos": -1.4926698130698892
+ },
+ {
+  "at": "menu0",
+  "cur": 0,
+  "q": [
+   1,
+   2
+  ],
+  "tFrozen": true,
+  "gaugesFrozen": true,
+  "pgFrozen": true,
+  "gpos": true
+ },
+ {
+  "at": "after commit 0",
+  "cur": 1,
+  "q": [
+   2
+  ],
+  "t": 2.026800000000001,
+  "exec": [
+   "shoot",
+   null,
+   null
+  ],
+  "ready": [
+   false,
+   true,
+   true
+  ]
+ },
+ {
+  "at": "menu1",
+  "cur": 1,
+  "q": [
+   2
+  ],
+  "tFrozen": true,
+  "gaugesFrozen": true,
+  "pgFrozen": true,
+  "gpos": true
+ },
+ {
+  "at": "after commit 1",
+  "cur": 2,
+  "q": [],
+  "t": 2.026800000000001,
+  "exec": [
+   "shoot",
+   "shoot",
+   null
+  ],
+  "ready": [
+   false,
+   false,
+   true
+  ]
+ },
+ {
+  "at": "menu2",
+  "cur": 2,
+  "q": [],
+  "tFrozen": true,
+  "gaugesFrozen": true,
+  "pgFrozen": true,
+  "gpos": true
+ },
+ {
+  "at": "after commit 2",
+  "cur": -1,
+  "q": [],
+  "t": 2.3268000000000013,
+  "exec": [
+   "shoot",
+   "shoot",
+   "shoot"
+  ],
+  "ready": [
+   false,
+   false,
+   false
+  ]
+ },
+ {
+  "at": "resumed",
+  "t": 3.660000000000003,
+  "cur": -1,
+  "exec": [
+   null,
+   null,
+   null
+  ]
+ }
+]
+[{"t":2.03,"ev":"ready","unit":"A","q":1},{"t":2.03,"ev":"ready","unit":"B","q":2},{"t":2.03,"ev":"ready","unit":"C","q":3},{"t":2.03,"ev":"menu","unit":"A","queued":2},{"t":2.03,"ev":"shoot","unit":"A","gun":"ar","part":"legFL","acc":0.74,"threat":null},{"t":2.03,"ev":"menu","unit":"B","queued":1},{"t":2.03,"ev":"shoot","unit":"B","gun":"ar","part":"legFL","acc":0.74,"threat":null},{"t":2.03,"ev":"menu","unit":"C","queued":0},{"t":2.03,"ev":"shoot","unit":"C","gun":"ar","part":"legFL","acc":0.74,"threat":null}]
+errors []

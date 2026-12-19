@@ -1,0 +1,10 @@
+shot 02_cmd_A
+shot 04a_gun_select
+shot 04_shoot_part_select
+shot 02_cmd_B
+shot 02_cmd_C
+shot 01_normal
+shot 05_tele_target
+shot 08_destroyed
+shot 10_lose
+{"mode":"lose","speed":"10","seed":"2","win":false,"gameTime":53.36699999999964,"wallSec":152.5,"stats":{"moves":0,"shoots":46,"waits":0,"menuStop":{"t0":1.5200000000000005,"t1":1.5200000000000005,"gauges0":[1.5,1.52,1.52],"gauges1":[1.5,1.52,1.52],"teleRem0":[],"teleRem1":[],"pg0":"{\"turret\":0.2669230769230773,\"core\":0.3950000000000001,\"legFL\":0.338,\"legFR\":0.43800000000000006,\"legBL\":0.538,\"legBR\":0.23800000000000004}","pg1":"{\"turret\":0.2669230769230773,\"core\":0.3950000000000001,\"legFL\":0.338,\"legFR\":0.43800000000000006,\"legBL\":0.538,\"legBR\":0.23800000000000004}","wallMs":2500,"same":true},"decisions":46,"byUnit":[21,11,14]},"units":[["A",0,true],["B",0,true],["C",0,true]],"stats3d":{"tris":122424,"calls":215,"fps":10.284538909838979,"geos":109},"maxQueue":1,"errors":[]} {"ready":46,"menu":46,"shoot":46,"target":7,"cast":7,"partdead":2,"impact":12,"hurt":8,"shutter_open":3,"cast_end":7,"destroyed":3,"LOSE":1}
