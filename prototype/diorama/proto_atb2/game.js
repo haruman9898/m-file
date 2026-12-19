@@ -351,7 +351,10 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   .bar{flex:1;height:8px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden;border:1px solid rgba(255,255,255,.25)}
   .bar i{display:block;height:100%;width:100%;background:linear-gradient(#9fe870,#4fb34a)}
   #gbar i{background:linear-gradient(#ff9a50,#e0501a)}
-  #pips{display:flex;gap:3px}#pips u{text-decoration:none;font-size:10px;padding:1px 4px;border-radius:4px;background:rgba(0,0,0,.55);border:1px solid #fff4}
+  .tb{display:block;height:4px;margin-top:2px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;border:1px solid rgba(255,255,255,.2)}.tb i{display:block;height:100%;background:#5ab0ff}.tb.hot i{background:#ff7a4a}.tb.gold i{background:#ffd24a}.tb.green i{background:#9fe870}
+  .kv{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:400;margin-top:3px}.kv .tb{flex:1;margin:0}.kvg{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin:3px 0}
+  #core .tb{display:inline-block;width:90px;vertical-align:middle;margin:0 0 0 6px}
+  #pips{display:flex;gap:3px}#pips u{text-decoration:none;font-size:10px;padding:1px 4px;border-radius:4px;background:rgba(0,0,0,.55);border:1px solid #fff4;display:flex;align-items:center;gap:3px}#pips .tb{width:20px;margin:0}
   #pips u.cur{background:#2a7ad0;border-color:#bfe4ff}#pips u.dead{opacity:.35;text-decoration:line-through}
   #pc{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:2px}
   .pc{height:46px;border-radius:7px;background:rgba(24,16,22,.74);border:1px solid rgba(255,255,255,.28);padding:2px 3px;box-sizing:border-box;font-size:10px;line-height:1.15;position:relative;overflow:hidden;text-align:center}
@@ -366,10 +369,10 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   .pc .st{position:absolute;right:2px;top:1px;font-size:8px;color:#9cc8ff}.pc .st.ex{color:#ffb02a}
   #nx{margin-top:3px;display:flex;gap:4px;align-items:stretch;height:38px}
   #nx .big{flex:1.7;border-radius:8px;background:rgba(40,20,20,.8);border:1px solid #ff7a4a;padding:2px 7px;display:flex;flex-direction:column;justify-content:center}
-  #nx .big small{font-size:9px;opacity:.85;font-weight:400}#nx .big b{font-size:19px;font-variant-numeric:tabular-nums;line-height:1}
+  #nx .big small{font-size:10px;opacity:.9;font-weight:400}#nx .big .tb{height:8px;margin-top:4px}
   #nx .big.soon{animation:soon .35s infinite alternate}
   #nx .chip{flex:1;min-width:0;border-radius:8px;background:rgba(24,16,22,.74);border:1px solid rgba(255,255,255,.25);padding:2px 5px;font-size:10px;display:flex;flex-direction:column;justify-content:center;white-space:nowrap;overflow:hidden}
-  #nx .chip b{font-size:13px;font-variant-numeric:tabular-nums}
+  #nx .chip .tb{height:5px}
   @keyframes soon{to{background:rgba(160,40,20,.9)}}
   #core{margin-top:3px;text-align:center;font-size:11px;text-shadow:0 1px 3px #000}#core.open{color:#ffd24a;animation:soon2 .3s infinite alternate}
   @keyframes soon2{to{opacity:.55}}
@@ -424,10 +427,10 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   <div id="sheet">
     <div class="sec" id="s-root"><div class="row"><button data-m="move">移動<small>ドラッグで指定</small></button><button data-m="shoot">射撃<small>銃・部位・狙い・溜め</small></button><button data-m="swap">乗り換え<small>予備機へ</small></button></div></div>
     <div class="sec" id="s-shoot">
-      <div class="lab">① 銃</div><div class="row" id="r-gun"></div>
-      <div class="lab">② 部位(ゲージ/装甲)</div><div class="row" id="r-part"></div>
-      <div class="lab">③ 狙い方</div><div class="row" id="r-aim"></div>
-      <div class="lab">④ 溜め(長いほど命中↑・その間も時間は進む)</div><div class="row" id="r-ch"></div>
+      <div class="lab">銃</div><div class="row" id="r-gun"></div>
+      <div class="lab">部位(上=装甲 / 下=攻撃ゲージ)</div><div class="row" id="r-part"></div>
+      <div class="lab">狙い方</div><div class="row" id="r-aim"></div>
+      <div class="lab">溜め(長いほど命中が上がる・その間も時間は進む)</div><div class="row" id="r-ch"></div>
       <div id="info"></div>
       <div class="row" id="r-go"><button id="sback">戻る</button><button id="fire">発射</button></div>
     </div>
@@ -441,7 +444,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   Object.entries(GUNS).forEach(([id, g]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${g.label}<small>${g.note}</small>`; b.onclick = () => { P.sel.gun = id; updateHud(); }; $('r-gun').appendChild(b); });
   PARTS.forEach(p => { const b = document.createElement('button'); b.dataset.id = p.id; b.innerHTML = `${p.label}<small></small>`; b.onclick = () => { if (!G.dead[p.id]) { P.sel.part = p.id; updateHud(); } }; $('r-part').appendChild(b); });
   Object.entries(AIMS).forEach(([id, a]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${a.label}<small>${a.note}</small>`; b.onclick = () => { P.sel.aim = id; updateHud(); }; $('r-aim').appendChild(b); });
-  CHARGES.forEach((c, i) => { const b = document.createElement('button'); b.dataset.c = c; b.innerHTML = c ? `溜め ${c.toFixed(1)}秒<small></small>` : `溜めなし<small></small>`; b.onclick = () => { P.sel.charge = c; updateHud(); }; $('r-ch').appendChild(b); });
+  CHARGES.forEach((c, i) => { const b = document.createElement('button'); b.dataset.c = c; b.innerHTML = `${['溜めなし', '溜め 短', '溜め 長'][i]}<small></small>`; b.onclick = () => { P.sel.charge = c; updateHud(); }; $('r-ch').appendChild(b); });
   document.querySelectorAll('#s-root button').forEach(b => b.onclick = () => openMenu(b.dataset.m));
   $('sback').onclick = () => openMenu('root'); $('mback').onclick = () => { P.ghost = null; openMenu('root'); }; $('wback').onclick = () => openMenu('root');
   $('fire').onclick = () => { if (P.ready && P.mode === 'shoot') commitShoot(); }; $('mgo').onclick = () => { if (P.ready && P.mode === 'move') commitMove(); };
@@ -451,14 +454,15 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   function layoutSheet() { const sh = $('sheet'); const h = P.mode === 'none' ? 0 : sh.offsetHeight; $('pg').style.bottom = (Math.max(h, 0) + 6) + 'px'; if (P.mode === 'none') $('pg').style.bottom = 'max(10px,env(safe-area-inset-bottom))'; }
   function buildSwap() {
     const el = $('r-swap'); el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(2,1fr)';
-    units.forEach((u, i) => { if (i === P.cur) return; const b = document.createElement('button'); b.style.minHeight = '64px'; b.style.fontSize = '15px'; b.disabled = !!u.dead; b.dataset.i = i; b.innerHTML = u.dead ? `${u.name}<small>大破(使用不可)</small>` : `${u.name} 耐久 ${u.hp}/${TUNE.unitHp}<small>乗り換え → 次のゲージ ${TUNE.swapWait.toFixed(1)}s</small>`; if (u.dead) b.className = 'off'; b.onclick = () => { if (P.ready) commitSwap(i); }; el.appendChild(b); });
+    units.forEach((u, i) => { if (i === P.cur) return; const b = document.createElement('button'); b.style.minHeight = '64px'; b.style.fontSize = '15px'; b.disabled = !!u.dead; b.dataset.i = i; b.innerHTML = u.dead ? `${u.name}<small>大破(使用不可)</small>` : `${u.name}${tb(u.hp / TUNE.unitHp, 'green')}<small>乗り換え後の待ち${tb(TUNE.swapWait / 4, 'hot')}</small>`; if (u.dead) b.className = 'off'; b.onclick = () => { if (P.ready) commitSwap(i); }; el.appendChild(b); });
   }
+  const tb = (f, c = '') => `<span class="tb ${c}"><i style="width:${(100 * clamp(f, 0, 1)).toFixed(0)}%"></i></span>`;
   let bannerT = 0; function banner(txt, cls, sec) { const b = $('banner'); b.textContent = txt; b.className = 'on ' + cls; bannerT = sec; }
   const cache = {}; const setHtml = (el, h) => { const k = el.id || el.dataset.id; if (cache[k] !== h) { cache[k] = h; el.innerHTML = h; } };
   function waitFor(s) { return s.gun ? GUNS[s.gun].wait : 0; }
   function updateHud() {
     const u = unit();
-    setHtml($('pips'), units.map((x, i) => `<u class="${i === P.cur ? 'cur' : ''} ${x.dead ? 'dead' : ''}">${x.name[0]}${x.dead ? '' : x.hp}</u>`).join(''));
+    setHtml($('pips'), units.map((x, i) => `<u class="${i === P.cur ? 'cur' : ''} ${x.dead ? 'dead' : ''}">${x.name[0]}${tb(x.dead ? 0 : x.hp / TUNE.unitHp, 'green mini')}</u>`).join(''));
     $('pbar').firstChild.style.width = (100 * u.hp / TUNE.unitHp) + '%';
     const tot = PARTS.reduce((a, p) => a + G.hp[p.id], 0), mx = PARTS.reduce((a, p) => a + G.max[p.id], 0); $('gbar').firstChild.style.width = (100 * tot / mx) + '%';
     pcEl.querySelectorAll('.pc').forEach(c => {
@@ -472,34 +476,34 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
     // 次の攻撃
     const tl = timeline(); const first = tl[0];
     const thr = threatEta();
-    setHtml(nxEl, (first ? `<div class="big${first.eta < 1.2 ? ' soon' : ''}"><small>巨人の次の攻撃まで (${first.label}: ${first.name})${first.cast ? ' 予兆中' : ''}</small><b>${first.eta.toFixed(1)}s</b></div>` : '') +
-      tl.slice(1, 3).map(q => `<div class="chip">${q.label} ${q.name}<b>${q.eta.toFixed(1)}s</b></div>`).join(''));
+    setHtml(nxEl, (first ? `<div class="big${first.eta < 1.2 ? ' soon' : ''}"><small style="white-space:nowrap">次の攻撃: ${first.label} ${first.name}${first.cast ? ' ●予兆' : ''}</small>${tb(1 - first.eta / 20, 'hot')}</div>` : '') +
+      tl.slice(1, 3).map(q => `<div class="chip">${q.label} ${q.name}${tb(1 - q.eta / 20, 'hot')}</div>`).join(''));
     const ci = $('core'); const co = coreOpenIn();
-    if (G.dead.core) ci.textContent = ''; else if (G.open > 0.75) { ci.className = 'open'; ci.textContent = `コア露出中! 弱点 (残り${G.shutterT.toFixed(1)}s)`; } else { ci.className = ''; ci.textContent = `コア: シャッター閉 / 開口まで 約${co.toFixed(1)}s` + (thr !== null ? `　/　自機に着弾まで ${thr.toFixed(1)}s` : ''); }
+    if (G.dead.core) ci.innerHTML = ''; else if (G.open > 0.75) { ci.className = 'open'; ci.innerHTML = `コア露出中! 弱点${tb(G.shutterT / TUNE.shutterOpenFor, 'gold')}`; } else { ci.className = ''; ci.innerHTML = `コア: シャッター閉 → 開口${tb(1 - co / 30)}` + (thr !== null ? `　着弾${tb(1 - thr / 3, 'hot')}` : ''); }
     // 自機ゲージ
     const pgb = $('pgb'); const frac = P.exec ? 0 : clamp(P.t / P.wait, 0, 1); pgb.firstChild.style.width = (100 * frac) + '%'; pgb.classList.toggle('full', P.ready);
-    pgb.lastChild.textContent = P.exec ? (P.exec.type === 'move' ? '移動中…' : P.exec.phase === 'charge' ? '溜め中…' : '射撃中…') : P.ready ? '満タン!' : `ゲージ ${Math.max(0, P.wait - P.t).toFixed(1)}s`;
+    pgb.lastChild.textContent = P.exec ? (P.exec.type === 'move' ? '移動中…' : P.exec.phase === 'charge' ? '溜め中…' : '射撃中…') : P.ready ? '満タン!' : 'ゲージ';
     $('stopb').style.display = P.ready && !G.over ? 'block' : 'none';
     // 溜め表示
-    const ch = $('chg'); if (P.exec && P.exec.type === 'shoot' && P.exec.phase === 'charge') { const e = P.exec; ch.style.display = 'block'; const risk = thr !== null && thr < e.charge - e.t + 0.05; ch.className = risk ? 'warn' : ''; ch.innerHTML = `溜め ${e.t.toFixed(1)} / ${e.charge.toFixed(1)}s　命中 ${Math.round(100 * e.acc)}%　${thr !== null ? `<br>自機に着弾まで ${thr.toFixed(1)}s${risk ? ' — 中断される!' : ''}` : `<br>次の攻撃まで ${first ? first.eta.toFixed(1) : '-'}s`}<i><b style="width:${100 * e.t / e.charge}%"></b></i>`; } else ch.style.display = 'none';
+    const ch = $('chg'); if (P.exec && P.exec.type === 'shoot' && P.exec.phase === 'charge') { const e = P.exec; ch.style.display = 'block'; const risk = thr !== null && thr < e.charge - e.t + 0.05; ch.className = risk ? 'warn' : ''; ch.innerHTML = `溜め中${risk ? ' — 中断される!' : ''}<div class="kv">溜め${tb(e.t / e.charge)}</div><div class="kv">命中${tb(e.acc, 'gold')}</div>` + (thr !== null ? `<div class="kv">着弾${tb(1 - thr / 3, 'hot')}</div>` : `<div class="kv">次の攻撃${tb(first ? 1 - first.eta / 20 : 0, 'hot')}</div>`); } else ch.style.display = 'none';
     ui.classList.toggle('stopped', P.ready && !G.over);
     // 射撃パネル
     if (P.mode === 'shoot') {
       const s = P.sel;
       $('r-gun').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === s.gun));
       $('r-aim').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === s.aim));
-      $('r-part').querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === s.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.querySelector('small').textContent = G.dead[id] ? '破壊' : (id === 'core' ? (G.open > 0.75 ? '露出!' : '閉') : (G.armor[id] > 0 ? `装${Math.round(G.armor[id])}` : '露出')) + ` 攻${Math.round(100 * (G.casting[id] ? 1 : G.pg[id]))}%`; });
-      $('r-ch').querySelectorAll('button').forEach(b => { const c = +b.dataset.c; b.classList.toggle('sel', c === s.charge); b.querySelector('small').textContent = `命中${Math.round(100 * accFor({ ...s, charge: c }))}%`; });
+      $('r-part').querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === s.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.querySelector('small').innerHTML = G.dead[id] ? '破壊' : (id === 'core' ? (G.open > 0.75 ? '露出!' : '閉') : (G.armor[id] > 0 ? '装甲' : '露出')) + tb(G.armorMax[id] ? G.armor[id] / G.armorMax[id] : 0) + tb(G.casting[id] ? 1 : G.pg[id], 'hot'); });
+      $('r-ch').querySelectorAll('button').forEach(b => { const c = +b.dataset.c; b.classList.toggle('sel', c === s.charge); b.querySelector('small').innerHTML = '命中' + tb(accFor({ ...s, charge: c }), 'gold'); });
       const g = GUNS[s.gun], acc = accFor(s); const expo = isExposed(s.part);
       const w = g.wait, rel = s.charge; const dmgAvg = calcHit(s.part, s.gun, g.dmg * g.shots * (s.aim === 'sweep' ? AIMS.sweep.split : 1) * acc, s.aim);
       const tgtP = PARTS.find(p => p.id === s.part);
-      let risk = ''; if (s.charge > 0) { if (thr !== null && thr < s.charge) risk = `<span class="w">危険: 溜め完了前に着弾(${thr.toFixed(1)}s)→中断</span>`; else if (first && first.eta < s.charge) risk = `<span class="w">危険: 溜め ${s.charge.toFixed(1)}s 中に ${first.label}の攻撃(${first.eta.toFixed(1)}s)</span>`; else risk = `<span class="g">溜め中は安全(次の攻撃 ${first ? first.eta.toFixed(1) : '-'}s)</span>`; }
-      const coreNote = s.part === 'core' && !expo ? `<span class="w">コアは閉(開口まで約${coreOpenIn().toFixed(1)}s)。ほぼ無効</span>` : '';
-      setHtml($('info'), `<b>${g.label} → ${tgtP.label}</b>　命中 ${Math.round(100 * acc)}%　撃った後 次のゲージ ${w.toFixed(1)}s<br>期待値: 装甲 -${Math.round(dmgAvg.aDmg)} / HP -${Math.round(dmgAvg.hDmg)}　ゲージ戻し最大 -${Math.round(100 * Math.min(1, g.regress * g.shots))}%<br>${risk} ${coreNote}`);
+      let risk = ''; if (s.charge > 0) { if (thr !== null && thr < s.charge) risk = `<span class="w">危険: 溜め完了前に着弾 → 中断</span>`; else if (first && first.eta < s.charge) risk = `<span class="w">危険: 溜め中に ${first.label}の攻撃が来る</span>`; else risk = `<span class="g">溜め中は安全</span>`; }
+      const coreNote = s.part === 'core' && !expo ? `<span class="w">コアは閉。ほぼ無効</span>` : '';
+      setHtml($('info'), `<b>${g.label} → ${tgtP.label}</b><div class="kvg"><div class="kv">命中${tb(acc, 'gold')}</div><div class="kv">撃後の待ち${tb(w / 4, 'hot')}</div><div class="kv">装甲削り${tb(dmgAvg.aDmg / 150)}</div><div class="kv">HP削り${tb(dmgAvg.hDmg / 100, 'hot')}</div><div class="kv">ゲージ戻し${tb(Math.min(1, g.regress * g.shots))}</div></div>${risk} ${coreNote}`);
     }
     if (P.mode === 'move') {
       const th = P.ghost ? threatEta(P.ghost) : null; const d = P.ghost ? dist2(P.ghost, P.pos) : 0;
-      setHtml($('mvinfo'), P.ghost ? `距離 ${d.toFixed(1)}m → 移動後の次ゲージ <b>${moveCost(d).toFixed(1)}s</b>(長いほど遅い)<br>${th !== null ? '<span class="w">目標は予兆範囲の内側! 被弾する</span>' : '<span class="g">目標は予兆範囲の外</span>'}` : '地面をドラッグして移動先を指定。離すと位置が確定、決定で実行。<br>赤い範囲=固定済みの予兆。外へ出られるか判断する。');
+      setHtml($('mvinfo'), P.ghost ? `移動後の待ち${tb(moveCost(d) / 3.5, 'hot')}(長いほど次が遅い)<br>${th !== null ? '<span class="w">目標は予兆範囲の内側! 被弾する</span>' : '<span class="g">目標は予兆範囲の外</span>'}` : '地面をドラッグして移動先を指定。離すと位置が確定、決定で実行。<br>赤い範囲=固定済みの予兆。外へ出られるか判断する。');
       $('mgo').disabled = !P.ghost; $('mgo').style.opacity = P.ghost ? 1 : 0.4;
     }
   }
@@ -519,10 +523,10 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
       const w = garm.partWorld(id, V3()).project(cam); const x = (w.x * 0.5 + 0.5) * r0.width, y = (-w.y * 0.5 + 0.5) * r0.height;
       const mk = (cls, txt, dy = 0, dx = 0) => { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = txt; d.style.left = (x + dx) + 'px'; d.style.top = (y + dy) + 'px'; ui.appendChild(d); setTimeout(() => d.remove(), 950); };
       if (a.b) mk('b', '装甲破壊!', -26);
-      if (a.a >= 1) mk('a', `装甲 -${Math.round(a.a)}`, -4);
-      if (a.h >= 1) mk(a.x ? 'x' : 'h', (a.x ? '特効 ' : '') + `-${Math.round(a.h)}`, 16);
-      if (a.gr > 0.005) mk('gr', `攻撃ゲージ -${Math.round(a.gr * 100)}%`, 36);
-      if (a.miss > 0) mk('m', `ミス×${a.miss}`, 52);
+      if (a.a >= 1) mk('a', '装甲↓', -4);
+      if (a.h >= 1) mk(a.x ? 'x' : 'h', a.x ? '特効! HP↓' : 'HP↓', 16);
+      if (a.gr > 0.005) mk('gr', '攻撃ゲージ↓', 36);
+      if (a.miss > 0) mk('m', 'ミス', 52);
       if (a.hits === 0 && a.miss === 0) { /* none */ }
     }
   }

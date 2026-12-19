@@ -1,0 +1,16 @@
+import { createRequire } from 'module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+const OUT = 'output/atb3';
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
+const errs = []; p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push('PE ' + e.message));
+await p.goto('http://localhost:8766/index.html?speed=3'); 
+await p.waitForSelector('#ui.m-root', { timeout: 90000 });
+await p.screenshot({ path: OUT + '/01_menu.png' });
+await p.click('#s-root button[data-m=shoot]'); await p.waitForTimeout(500);
+await p.click('#r-gun button[data-id=sr]'); await p.click('#r-ch button[data-c="3"]'); await p.waitForTimeout(300);
+await p.screenshot({ path: OUT + '/02_shoot.png' });
+await p.click('#fire'); await p.waitForTimeout(2500);
+await p.screenshot({ path: OUT + '/03_charging.png' });
+const txt = await p.evaluate(() => document.getElementById('ui').innerText);
+console.log(JSON.stringify(errs)); console.log(txt.replace(/\n+/g,' | ').slice(0,900));
+await b.close();
