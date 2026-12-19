@@ -1,0 +1,74 @@
+shot 01_normal
+shot 02_atb_full
+shot 04_armor_strip
+shot 06_lose
+{
+ "events": [
+  {
+   "wall": 6.1,
+   "plan": [
+    "mg",
+    "turret"
+   ],
+   "hp": {
+    "turret": 100,
+    "core": 450,
+    "legFL": 80,
+    "legFR": 80,
+    "legBL": 80,
+    "legBR": 80
+   },
+   "armor": {
+    "turret": 110,
+    "core": 0,
+    "legFL": 70,
+    "legFR": 70,
+    "legBL": 70,
+    "legBR": 70
+   },
+   "open": 0
+  }
+ ],
+ "minTs": 1,
+ "focusCount": 1,
+ "fires": [],
+ "dodges": 3,
+ "hits": 3,
+ "final": {
+  "win": false,
+  "ph": 0,
+  "hp": {
+   "turret": 77,
+   "core": 450,
+   "legFL": 80,
+   "legFR": 80,
+   "legBL": 80,
+   "legBR": 80
+  },
+  "armor": {
+   "turret": 0,
+   "core": 0,
+   "legFL": 70,
+   "legFR": 70,
+   "legBL": 70,
+   "legBR": 70
+  },
+  "dead": {
+   "turret": false,
+   "core": false,
+   "legFL": false,
+   "legFR": false,
+   "legBL": false,
+   "legBR": false
+  },
+  "wall": 20.5,
+  "stats": {
+   "tris": 89182,
+   "calls": 163,
+   "fps": 7.059654076950247,
+   "geos": 95
+  },
+  "gameTime": 18.528038912562618
+ }
+}
+errors []
