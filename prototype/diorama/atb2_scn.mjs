@@ -1,0 +1,31 @@
+import { createRequire } from 'module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+const OUT = 'output/atb2';
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
+const errs = []; p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push('PE ' + e.message));
+await p.goto('http://127.0.0.1:8782/index.html?speed=2&seed=1&t_turretPeriod=3&t_startWait=3'); await p.waitForFunction('window.__ready', null, { timeout: 60000 });
+const cdp = await p.context().newCDPSession(p);
+const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+const tapSel = async (sel) => { const r = await p.evaluate(s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, sel); await touch('touchStart', r[0], r[1]); await touch('touchEnd'); await p.waitForTimeout(80); };
+const shot = async (n) => { await p.evaluate('window.__freeze=true'); await p.waitForTimeout(250); await p.screenshot({ path: `${OUT}/${n}.png` }); await p.evaluate('window.__freeze=false'); console.log('shot', n); };
+await p.waitForFunction('__game.P.ready', null, { timeout: 60000 });
+const s0 = await p.evaluate(() => ({ t: __game.G.__t, teles: __game.teles.map(t => ({ kind: t.kind, rem: +(t.warn - t.t).toFixed(2) })), threat: __game.threatEta(), pos: [__game.P.pos.x, __game.P.pos.z] }));
+console.log('ready', JSON.stringify(s0));
+// 1) 移動指定: 予兆の内側へドラッグ(赤いゴースト)
+await tapSel('#s-root button[data-m=move]');
+const a = await p.evaluate(() => { const T = __dbg.THREE; const t = __game.teles[0]; return [__game.playerScreen(), __game.screenOf(new T.Vector3(t.x + 0.5, 0, t.z + 0.5))]; });
+await touch('touchStart', a[0].x, a[0].y); for (let i = 1; i <= 5; i++) { await touch('touchMove', a[0].x + (a[1].x - a[0].x) * i / 5, a[0].y + (a[1].y - a[0].y) * i / 5); await p.waitForTimeout(30); } await touch('touchEnd'); await p.waitForTimeout(150);
+await shot('03b_move_ghost_in_danger');
+console.log('mvinfo', await p.evaluate(() => document.getElementById('mvinfo').innerText));
+await tapSel('#mback');
+// 2) 溜め3.0秒で撃つ → 溜め中に榴弾が着弾して中断
+await tapSel('#s-root button[data-m=shoot]'); await tapSel('#r-gun button[data-id=mg]'); await tapSel('#r-part button[data-id=turret]'); await tapSel('#r-aim button[data-id=normal]'); await tapSel('#r-ch button[data-c="3"]');
+console.log('info', await p.evaluate(() => document.getElementById('info').innerText));
+await shot('04b_charge_danger_menu');
+await tapSel('#fire');
+await p.waitForTimeout(500); await shot('04c_charging_in_danger');
+await p.waitForFunction(() => __game.log.some(l => l.ev === 'interrupt'), null, { timeout: 60000 });
+await shot('04d_interrupted');
+const r = await p.evaluate(() => ({ log: __game.log, P: { wait: __game.P.wait, t: __game.P.t } }));
+console.log(JSON.stringify(r.log.filter(l => ['cast', 'shoot', 'hurt', 'interrupt'].includes(l.ev)).slice(0, 8)), JSON.stringify(r.P), errs);
+await b.close();

@@ -1,0 +1,1344 @@
+{
+ "fin": {
+  "mode": "careless",
+  "speed": "20",
+  "seed": "7",
+  "win": false,
+  "gameTime": 206.4799999999896,
+  "wallSec": 292,
+  "stats": {
+   "moves": 54,
+   "shoots": 26,
+   "swaps": 1,
+   "menuStop": {
+    "t0": 1.0000000000000002,
+    "t1": 1.0000000000000002,
+    "pg0": {
+     "turret": 0.2055555555555552,
+     "core": 0.35000000000000003,
+     "legFL": 0.31818181818181857,
+     "legFR": 0.4181818181818186,
+     "legBL": 0.5181818181818172,
+     "legBR": 0.2181818181818179
+    },
+    "pg1": {
+     "turret": 0.2055555555555552,
+     "core": 0.35000000000000003,
+     "legFL": 0.31818181818181857,
+     "legFR": 0.4181818181818186,
+     "legBL": 0.5181818181818172,
+     "legBR": 0.2181818181818179
+    },
+    "teleRem0": [],
+    "teleRem1": [],
+    "wallMs": 2500,
+    "same": true
+   }
+  },
+  "units": [
+   {
+    "hp": 0,
+    "dead": true
+   },
+   {
+    "hp": 0,
+    "dead": true
+   },
+   {
+    "hp": 0,
+    "dead": true
+   }
+  ],
+  "stats3d": {
+   "tris": 88560,
+   "calls": 195,
+   "fps": 12.727272727272727,
+   "geos": 93
+  },
+  "errors": []
+ },
+ "log": [
+  {
+   "t": 1,
+   "ev": "ready"
+  },
+  {
+   "t": 1,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "turret",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 4.39,
+   "ev": "ready"
+  },
+  {
+   "t": 4.39,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "turret",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 7.73,
+   "ev": "ready"
+  },
+  {
+   "t": 7.73,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "turret",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 11.09,
+   "ev": "ready"
+  },
+  {
+   "t": 11.09,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "turret",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 14.04,
+   "ev": "cast",
+   "part": "core",
+   "warn": 3.4
+  },
+  {
+   "t": 14.44,
+   "ev": "ready"
+  },
+  {
+   "t": 14.44,
+   "ev": "move",
+   "d": 4.3,
+   "wait": 1.57,
+   "teleBefore": 1.6
+  },
+  {
+   "t": 16.04,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 16.55,
+   "ev": "ready"
+  },
+  {
+   "t": 16.55,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "turret",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.82,
+   "threat": null
+  },
+  {
+   "t": 17.47,
+   "ev": "cast_end",
+   "part": "core"
+  },
+  {
+   "t": 18.37,
+   "ev": "partdead",
+   "part": "turret"
+  },
+  {
+   "t": 22.09,
+   "ev": "ready"
+  },
+  {
+   "t": 22.09,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legFL",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 25.45,
+   "ev": "ready"
+  },
+  {
+   "t": 25.45,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legFL",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 27.52,
+   "ev": "cast",
+   "part": "legBL",
+   "warn": 2.4
+  },
+  {
+   "t": 28.8,
+   "ev": "ready"
+  },
+  {
+   "t": 28.8,
+   "ev": "move",
+   "d": 4.1,
+   "wait": 1.52,
+   "teleBefore": 1.1199999999999994
+  },
+  {
+   "t": 29.92,
+   "ev": "cast_end",
+   "part": "legBL"
+  },
+  {
+   "t": 30.8,
+   "ev": "ready"
+  },
+  {
+   "t": 30.8,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legFL",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 33.04,
+   "ev": "cast",
+   "part": "legFR",
+   "warn": 2.4
+  },
+  {
+   "t": 34.16,
+   "ev": "ready"
+  },
+  {
+   "t": 34.16,
+   "ev": "move",
+   "d": 4,
+   "wait": 1.51,
+   "teleBefore": 1.2799999999999996
+  },
+  {
+   "t": 35.44,
+   "ev": "cast_end",
+   "part": "legFR"
+  },
+  {
+   "t": 36.16,
+   "ev": "ready"
+  },
+  {
+   "t": 36.16,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "legFL",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.82,
+   "threat": null
+  },
+  {
+   "t": 37.44,
+   "ev": "cast",
+   "part": "core",
+   "warn": 2.8
+  },
+  {
+   "t": 37.99,
+   "ev": "partdead",
+   "part": "legFL"
+  },
+  {
+   "t": 40.27,
+   "ev": "hurt",
+   "n": 36,
+   "src": "薙ぎ払い",
+   "hp": 14,
+   "unit": "A機"
+  },
+  {
+   "t": 40.27,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 40.27,
+   "ev": "cast_end",
+   "part": "core"
+  },
+  {
+   "t": 41.71,
+   "ev": "ready"
+  },
+  {
+   "t": 41.71,
+   "ev": "swap",
+   "from": "A機",
+   "to": "B機"
+  },
+  {
+   "t": 44.04,
+   "ev": "cast",
+   "part": "legBR",
+   "warn": 2.4
+  },
+  {
+   "t": 44.74,
+   "ev": "ready"
+  },
+  {
+   "t": 44.74,
+   "ev": "move",
+   "d": 3.7,
+   "wait": 1.44,
+   "teleBefore": 1.6939999999999424
+  },
+  {
+   "t": 46.48,
+   "ev": "cast_end",
+   "part": "legBR"
+  },
+  {
+   "t": 46.64,
+   "ev": "ready"
+  },
+  {
+   "t": 46.64,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legFR",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 49.98,
+   "ev": "ready"
+  },
+  {
+   "t": 49.98,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legFR",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 53.3,
+   "ev": "ready"
+  },
+  {
+   "t": 53.3,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legFR",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 56.66,
+   "ev": "ready"
+  },
+  {
+   "t": 56.66,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "legFR",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.82,
+   "threat": null
+  },
+  {
+   "t": 58.5,
+   "ev": "partdead",
+   "part": "legFR"
+  },
+  {
+   "t": 60.26,
+   "ev": "cast",
+   "part": "core",
+   "warn": 3.4
+  },
+  {
+   "t": 62.22,
+   "ev": "ready"
+  },
+  {
+   "t": 62.22,
+   "ev": "move",
+   "d": 5.8,
+   "wait": 1.86,
+   "teleBefore": 0.040000000000000036
+  },
+  {
+   "t": 62.26,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 36,
+   "unit": "B機"
+  },
+  {
+   "t": 62.26,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 63.66,
+   "ev": "cast_end",
+   "part": "core"
+  },
+  {
+   "t": 64.78,
+   "ev": "ready"
+  },
+  {
+   "t": 64.78,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legBL",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 68.24,
+   "ev": "ready"
+  },
+  {
+   "t": 68.24,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legBL",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 71.58,
+   "ev": "ready"
+  },
+  {
+   "t": 71.58,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legBL",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 74.96,
+   "ev": "ready"
+  },
+  {
+   "t": 74.96,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "legBL",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.82,
+   "threat": null
+  },
+  {
+   "t": 76.78,
+   "ev": "partdead",
+   "part": "legBL"
+  },
+  {
+   "t": 80.5,
+   "ev": "ready"
+  },
+  {
+   "t": 80.5,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legBR",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 83.65,
+   "ev": "cast",
+   "part": "core",
+   "warn": 2.8
+  },
+  {
+   "t": 83.89,
+   "ev": "ready"
+  },
+  {
+   "t": 83.89,
+   "ev": "move",
+   "d": 6,
+   "wait": 1.9,
+   "teleBefore": 2.5599999999999996
+  },
+  {
+   "t": 86.48,
+   "ev": "ready"
+  },
+  {
+   "t": 86.48,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 86.48,
+   "ev": "cast_end",
+   "part": "core"
+  },
+  {
+   "t": 86.48,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legBR",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 89.89,
+   "ev": "ready"
+  },
+  {
+   "t": 89.89,
+   "ev": "shoot",
+   "gun": "mg",
+   "part": "legBR",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.78,
+   "threat": null
+  },
+  {
+   "t": 93.29,
+   "ev": "ready"
+  },
+  {
+   "t": 93.29,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "legBR",
+   "aim": "normal",
+   "charge": 1.5,
+   "acc": 0.82,
+   "threat": null
+  },
+  {
+   "t": 95.13,
+   "ev": "partdead",
+   "part": "legBR"
+  },
+  {
+   "t": 98.85,
+   "ev": "ready"
+  },
+  {
+   "t": 98.85,
+   "ev": "move",
+   "d": 2.5,
+   "wait": 1.21,
+   "teleBefore": null
+  },
+  {
+   "t": 100.41,
+   "ev": "ready"
+  },
+  {
+   "t": 100.41,
+   "ev": "move",
+   "d": 2.8,
+   "wait": 1.27,
+   "teleBefore": null
+  },
+  {
+   "t": 102.02,
+   "ev": "ready"
+  },
+  {
+   "t": 102.02,
+   "ev": "move",
+   "d": 2.9,
+   "wait": 1.28,
+   "teleBefore": null
+  },
+  {
+   "t": 103.7,
+   "ev": "ready"
+  },
+  {
+   "t": 103.7,
+   "ev": "move",
+   "d": 2.8,
+   "wait": 1.27,
+   "teleBefore": null
+  },
+  {
+   "t": 105.3,
+   "ev": "ready"
+  },
+  {
+   "t": 105.3,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "core",
+   "aim": "normal",
+   "charge": 3,
+   "acc": 0.95,
+   "threat": null
+  },
+  {
+   "t": 106.46,
+   "ev": "cast",
+   "part": "core",
+   "warn": 3.4
+  },
+  {
+   "t": 108.46,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 22,
+   "unit": "B機"
+  },
+  {
+   "t": 108.46,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 108.82,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 8,
+   "unit": "B機"
+  },
+  {
+   "t": 109.18,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 0,
+   "unit": "B機"
+  },
+  {
+   "t": 109.18,
+   "ev": "destroyed",
+   "unit": "B機"
+  },
+  {
+   "t": 109.18,
+   "ev": "autoswap",
+   "to": "C機"
+  },
+  {
+   "t": 109.86,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 36,
+   "unit": "C機"
+  },
+  {
+   "t": 109.86,
+   "ev": "cast_end",
+   "part": "core"
+  },
+  {
+   "t": 113.21,
+   "ev": "ready"
+  },
+  {
+   "t": 113.21,
+   "ev": "move",
+   "d": 2.9,
+   "wait": 1.28,
+   "teleBefore": null
+  },
+  {
+   "t": 114.88,
+   "ev": "ready"
+  },
+  {
+   "t": 114.88,
+   "ev": "move",
+   "d": 2.8,
+   "wait": 1.27,
+   "teleBefore": null
+  },
+  {
+   "t": 116.48,
+   "ev": "ready"
+  },
+  {
+   "t": 116.48,
+   "ev": "move",
+   "d": 2.9,
+   "wait": 1.28,
+   "teleBefore": null
+  },
+  {
+   "t": 118.16,
+   "ev": "ready"
+  },
+  {
+   "t": 118.16,
+   "ev": "move",
+   "d": 2.8,
+   "wait": 1.27,
+   "teleBefore": null
+  },
+  {
+   "t": 119.77,
+   "ev": "ready"
+  },
+  {
+   "t": 119.77,
+   "ev": "move",
+   "d": 2.9,
+   "wait": 1.28,
+   "teleBefore": null
+  },
+  {
+   "t": 121.45,
+   "ev": "ready"
+  },
+  {
+   "t": 121.45,
+   "ev": "move",
+   "d": 2.8,
+   "wait": 1.27,
+   "teleBefore": null
+  },
+  {
+   "t": 123.05,
+   "ev": "ready"
+  },
+  {
+   "t": 123.05,
+   "ev": "move",
+   "d": 2.9,
+   "wait": 1.28,
+   "teleBefore": null
+  },
+  {
+   "t": 124.7,
+   "ev": "ready"
+  },
+  {
+   "t": 124.7,
+   "ev": "move",
+   "d": 2.8,
+   "wait": 1.27,
+   "teleBefore": null
+  },
+  {
+   "t": 126.3,
+   "ev": "ready"
+  },
+  {
+   "t": 126.3,
+   "ev": "move",
+   "d": 3.2,
+   "wait": 1.34,
+   "teleBefore": null
+  },
+  {
+   "t": 128.04,
+   "ev": "ready"
+  },
+  {
+   "t": 128.04,
+   "ev": "move",
+   "d": 1.9,
+   "wait": 1.09,
+   "teleBefore": null
+  },
+  {
+   "t": 129.4,
+   "ev": "ready"
+  },
+  {
+   "t": 129.4,
+   "ev": "move",
+   "d": 3.1,
+   "wait": 1.32,
+   "teleBefore": null
+  },
+  {
+   "t": 129.84,
+   "ev": "cast",
+   "part": "core",
+   "warn": 2.8
+  },
+  {
+   "t": 131.12,
+   "ev": "ready"
+  },
+  {
+   "t": 131.12,
+   "ev": "move",
+   "d": 6.1,
+   "wait": 1.92,
+   "teleBefore": 1.5199999999999994
+  },
+  {
+   "t": 132.64,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 132.64,
+   "ev": "cast_end",
+   "part": "core"
+  },
+  {
+   "t": 133.74,
+   "ev": "ready"
+  },
+  {
+   "t": 133.74,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "core",
+   "aim": "normal",
+   "charge": 0,
+   "acc": 0.7,
+   "threat": null
+  },
+  {
+   "t": 137.78,
+   "ev": "ready"
+  },
+  {
+   "t": 137.78,
+   "ev": "move",
+   "d": 3.4,
+   "wait": 1.39,
+   "teleBefore": null
+  },
+  {
+   "t": 139.58,
+   "ev": "ready"
+  },
+  {
+   "t": 139.58,
+   "ev": "move",
+   "d": 3.8,
+   "wait": 1.47,
+   "teleBefore": null
+  },
+  {
+   "t": 141.53,
+   "ev": "ready"
+  },
+  {
+   "t": 141.53,
+   "ev": "move",
+   "d": 4,
+   "wait": 1.49,
+   "teleBefore": null
+  },
+  {
+   "t": 143.46,
+   "ev": "ready"
+  },
+  {
+   "t": 143.46,
+   "ev": "move",
+   "d": 3.2,
+   "wait": 1.35,
+   "teleBefore": null
+  },
+  {
+   "t": 145.18,
+   "ev": "ready"
+  },
+  {
+   "t": 145.18,
+   "ev": "move",
+   "d": 2.5,
+   "wait": 1.2,
+   "teleBefore": null
+  },
+  {
+   "t": 146.67,
+   "ev": "ready"
+  },
+  {
+   "t": 146.67,
+   "ev": "move",
+   "d": 3.2,
+   "wait": 1.35,
+   "teleBefore": null
+  },
+  {
+   "t": 148.42,
+   "ev": "ready"
+  },
+  {
+   "t": 148.42,
+   "ev": "move",
+   "d": 2.5,
+   "wait": 1.2,
+   "teleBefore": null
+  },
+  {
+   "t": 149.94,
+   "ev": "ready"
+  },
+  {
+   "t": 149.94,
+   "ev": "move",
+   "d": 3,
+   "wait": 1.31,
+   "teleBefore": null
+  },
+  {
+   "t": 151.63,
+   "ev": "ready"
+  },
+  {
+   "t": 151.63,
+   "ev": "move",
+   "d": 2.5,
+   "wait": 1.2,
+   "teleBefore": null
+  },
+  {
+   "t": 153.15,
+   "ev": "ready"
+  },
+  {
+   "t": 153.15,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "core",
+   "aim": "normal",
+   "charge": 3,
+   "acc": 0.95,
+   "threat": null
+  },
+  {
+   "t": 154.03,
+   "ev": "cast",
+   "part": "core",
+   "warn": 3.4
+  },
+  {
+   "t": 156.05,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 22,
+   "unit": "C機"
+  },
+  {
+   "t": 156.05,
+   "ev": "interrupt",
+   "gun": "sr",
+   "charged": 2.85
+  },
+  {
+   "t": 156.05,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 156.39,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 8,
+   "unit": "C機"
+  },
+  {
+   "t": 157.11,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 0,
+   "unit": "C機"
+  },
+  {
+   "t": 157.11,
+   "ev": "destroyed",
+   "unit": "C機"
+  },
+  {
+   "t": 157.11,
+   "ev": "autoswap",
+   "to": "A機"
+  },
+  {
+   "t": 157.43,
+   "ev": "cast_end",
+   "part": "core"
+  },
+  {
+   "t": 161.11,
+   "ev": "ready"
+  },
+  {
+   "t": 161.11,
+   "ev": "move",
+   "d": 2.5,
+   "wait": 1.2,
+   "teleBefore": null
+  },
+  {
+   "t": 162.61,
+   "ev": "ready"
+  },
+  {
+   "t": 162.61,
+   "ev": "move",
+   "d": 2.2,
+   "wait": 1.15,
+   "teleBefore": null
+  },
+  {
+   "t": 164.05,
+   "ev": "ready"
+  },
+  {
+   "t": 164.05,
+   "ev": "move",
+   "d": 2.2,
+   "wait": 1.15,
+   "teleBefore": null
+  },
+  {
+   "t": 165.49,
+   "ev": "ready"
+  },
+  {
+   "t": 165.49,
+   "ev": "move",
+   "d": 3.8,
+   "wait": 1.47,
+   "teleBefore": null
+  },
+  {
+   "t": 167.41,
+   "ev": "ready"
+  },
+  {
+   "t": 167.41,
+   "ev": "move",
+   "d": 2.1,
+   "wait": 1.13,
+   "teleBefore": null
+  },
+  {
+   "t": 168.78,
+   "ev": "ready"
+  },
+  {
+   "t": 168.78,
+   "ev": "move",
+   "d": 2,
+   "wait": 1.09,
+   "teleBefore": null
+  },
+  {
+   "t": 170.14,
+   "ev": "ready"
+  },
+  {
+   "t": 170.14,
+   "ev": "move",
+   "d": 3.8,
+   "wait": 1.46,
+   "teleBefore": null
+  },
+  {
+   "t": 172.04,
+   "ev": "ready"
+  },
+  {
+   "t": 172.04,
+   "ev": "move",
+   "d": 1.9,
+   "wait": 1.09,
+   "teleBefore": null
+  },
+  {
+   "t": 173.38,
+   "ev": "ready"
+  },
+  {
+   "t": 173.38,
+   "ev": "move",
+   "d": 1.9,
+   "wait": 1.09,
+   "teleBefore": null
+  },
+  {
+   "t": 174.74,
+   "ev": "ready"
+  },
+  {
+   "t": 174.74,
+   "ev": "move",
+   "d": 2.1,
+   "wait": 1.11,
+   "teleBefore": null
+  },
+  {
+   "t": 176.11,
+   "ev": "ready"
+  },
+  {
+   "t": 176.11,
+   "ev": "move",
+   "d": 3.6,
+   "wait": 1.43,
+   "teleBefore": null
+  },
+  {
+   "t": 177.43,
+   "ev": "cast",
+   "part": "core",
+   "warn": 2.8
+  },
+  {
+   "t": 178,
+   "ev": "ready"
+  },
+  {
+   "t": 178,
+   "ev": "move",
+   "d": 3.6,
+   "wait": 1.42,
+   "teleBefore": 2.2259999999997677
+  },
+  {
+   "t": 179.86,
+   "ev": "ready"
+  },
+  {
+   "t": 179.86,
+   "ev": "move",
+   "d": 2.4,
+   "wait": 1.17,
+   "teleBefore": null
+  },
+  {
+   "t": 180.26,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 180.26,
+   "ev": "cast_end",
+   "part": "core"
+  },
+  {
+   "t": 181.31,
+   "ev": "ready"
+  },
+  {
+   "t": 181.31,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "core",
+   "aim": "normal",
+   "charge": 0,
+   "acc": 0.7,
+   "threat": null
+  },
+  {
+   "t": 185.34,
+   "ev": "ready"
+  },
+  {
+   "t": 185.34,
+   "ev": "move",
+   "d": 2.3,
+   "wait": 1.15,
+   "teleBefore": null
+  },
+  {
+   "t": 186.78,
+   "ev": "ready"
+  },
+  {
+   "t": 186.78,
+   "ev": "move",
+   "d": 3.9,
+   "wait": 1.48,
+   "teleBefore": null
+  },
+  {
+   "t": 188.72,
+   "ev": "ready"
+  },
+  {
+   "t": 188.72,
+   "ev": "move",
+   "d": 2.1,
+   "wait": 1.12,
+   "teleBefore": null
+  },
+  {
+   "t": 190.1,
+   "ev": "ready"
+  },
+  {
+   "t": 190.1,
+   "ev": "move",
+   "d": 2.3,
+   "wait": 1.16,
+   "teleBefore": null
+  },
+  {
+   "t": 191.54,
+   "ev": "ready"
+  },
+  {
+   "t": 191.54,
+   "ev": "move",
+   "d": 3.8,
+   "wait": 1.46,
+   "teleBefore": null
+  },
+  {
+   "t": 193.47,
+   "ev": "ready"
+  },
+  {
+   "t": 193.47,
+   "ev": "move",
+   "d": 2,
+   "wait": 1.09,
+   "teleBefore": null
+  },
+  {
+   "t": 194.8,
+   "ev": "ready"
+  },
+  {
+   "t": 194.8,
+   "ev": "move",
+   "d": 2.3,
+   "wait": 1.15,
+   "teleBefore": null
+  },
+  {
+   "t": 196.24,
+   "ev": "ready"
+  },
+  {
+   "t": 196.24,
+   "ev": "move",
+   "d": 3.4,
+   "wait": 1.38,
+   "teleBefore": null
+  },
+  {
+   "t": 198.04,
+   "ev": "ready"
+  },
+  {
+   "t": 198.04,
+   "ev": "move",
+   "d": 2,
+   "wait": 1.09,
+   "teleBefore": null
+  },
+  {
+   "t": 199.37,
+   "ev": "ready"
+  },
+  {
+   "t": 199.37,
+   "ev": "move",
+   "d": 2.3,
+   "wait": 1.15,
+   "teleBefore": null
+  },
+  {
+   "t": 200.81,
+   "ev": "ready"
+  },
+  {
+   "t": 200.81,
+   "ev": "shoot",
+   "gun": "sr",
+   "part": "core",
+   "aim": "normal",
+   "charge": 3,
+   "acc": 0.95,
+   "threat": null
+  },
+  {
+   "t": 201.61,
+   "ev": "cast",
+   "part": "core",
+   "warn": 3.4
+  },
+  {
+   "t": 203.65,
+   "ev": "hurt",
+   "n": 14,
+   "src": "ミサイル",
+   "hp": 0,
+   "unit": "A機"
+  },
+  {
+   "t": 203.65,
+   "ev": "interrupt",
+   "gun": "sr",
+   "charged": 2.8
+  },
+  {
+   "t": 203.65,
+   "ev": "destroyed",
+   "unit": "A機"
+  },
+  {
+   "t": 203.65,
+   "ev": "LOSE"
+  },
+  {
+   "t": 203.65,
+   "ev": "shutter_open"
+  },
+  {
+   "t": 205.04,
+   "ev": "cast_end",
+   "part": "core"
+  }
+ ]
+}
