@@ -1,0 +1,3 @@
+Source: https://github.com/patch-gg/pixelfx commit 5294518ce7c72e48b6100a744596e0acf57f2826 (MIT)
+Copied: src/core (all), src/fx/{explosions,impacts,projectiles} subset. tools/ not used. No network access, no npm install.
+See LICENSE and NOTICE.md (font in gallery/fonts is NOT included here).
