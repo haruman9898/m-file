@@ -1,0 +1,12 @@
+import { createRequire } from 'module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+await p.goto('http://127.0.0.1:8765/index.html'); await p.waitForFunction('window.__ready'); await p.evaluate('window.__fixedDt=1/30');
+await p.evaluate(`window.__ev=[];['pointerdown','pointermove','pointerup'].forEach(t=>document.getElementById('stage').addEventListener(t,e=>window.__ev.push(t+':'+e.target.id+e.target.tagName)))`);
+const cdp = await p.context().newCDPSession(p);
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 150, y: 600 }] });
+for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 150 + 30 * i, y: 600 }] });
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+await p.waitForTimeout(1500); console.log(await p.evaluate('window.__ev.join(" ")'), await p.evaluate('window.__game.P.pos.x'));
+await p.mouse.move(150, 600); await p.mouse.down(); await p.mouse.move(250, 600, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(1500); console.log(await p.evaluate('window.__game.P.pos.x'));
+await b.close();
