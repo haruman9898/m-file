@@ -27,16 +27,15 @@ const PARTS = [
 // 銃: wait=撃った後の次ゲージまでの秒数(速い/遅い), shots=手数, rate=連射/秒, dmg=1発, aM=装甲倍率, leak=装甲越しにHPへ, eM=露出時HP倍率
 // acc=[通常,継ぎ目,掃射] の基礎命中, regress=命中1発あたり部位ゲージを戻す量
 const GUNS = {
-  mg: { label: '機関銃', model: 'mg', wait: 1.0, shots: 10, rate: 14, dmg: 3, aM: 2.0, leak: 0, eM: 1.0, acc: [0.62, 0.28, 0.40], regress: 0.014, note: '速い・手数多・装甲削り' },
-  ar: { label: 'アサルト', model: 'mg', wait: 1.7, shots: 5, rate: 7, dmg: 9, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], regress: 0.04, note: '中間' },
-  sr: { label: 'スナイパー', model: 'sr', wait: 3.4, shots: 1, rate: 1, dmg: 70, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], regress: 0.30, note: '遅い・1発・継ぎ目に強い' },
+  ar: { label: 'アサルト', model: 'mg', wait: 1.7, shots: 5, rate: 7, dmg: 9, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], regress: 0.04, note: '' },
+  sr: { label: 'スナイパー', model: 'sr', wait: 3.4, shots: 1, rate: 1, dmg: 70, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], regress: 0.30, note: '' },
 };
 const AIMS = {
-  normal: { label: '通常', note: '命中高め' },
-  seam: { label: '継ぎ目狙い', note: '命中低・装甲外し大', armorMul: 2.5, hpMul: 0.5 },
-  sweep: { label: '掃射', note: '命中低・複数部位', split: 0.65 },
+  normal: { label: '通常', note: '' },
+  seam: { label: '継ぎ目狙い', note: '', armorMul: 2.5, hpMul: 0.5 },
+  sweep: { label: '掃射', note: '', split: 0.65 },
 };
-const CHARGES = [0, 1.5, 3.0];
+const CHARGES = [0];
 // 巨人の攻撃(予兆つき)
 const KINDS = {
   shell: { name: '榴弾', warn: 2.4 }, stomp: { name: '踏みつけ', warn: 2.4 },
@@ -47,7 +46,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   const G = { hp: {}, max: {}, armor: {}, armorMax: {}, dead: {}, pg: {}, casting: {}, pos: garmStart.clone(), yaw: 0, shutterT: 0, open: 0, over: false, win: false, coreNext: 'volley', tgtPos: V3() };
   PARTS.forEach(p => { G.hp[p.id] = p.hp; G.max[p.id] = p.hp; G.armor[p.id] = p.armor; G.armorMax[p.id] = p.armor; G.dead[p.id] = false; G.pg[p.id] = p.g0; G.casting[p.id] = 0; });
   const units = [{ name: 'A機', hp: TUNE.unitHp }, { name: 'B機', hp: TUNE.unitHp }, { name: 'C機', hp: TUNE.unitHp }];
-  const P = { pos: playerStart.clone(), yaw: Math.PI, lean: 0, cur: 0, t: 0, wait: TUNE.startWait, ready: false, exec: null, sel: { gun: 'mg', part: 'legFL', aim: 'normal', charge: 0 }, mode: 'none', ghost: null, moves: 0, shots: 0, swaps: 0, ints: 0 };
+  const P = { pos: playerStart.clone(), yaw: Math.PI, lean: 0, cur: 0, t: 0, wait: TUNE.startWait, ready: false, exec: null, sel: { gun: 'ar', part: 'legFL', aim: 'normal', charge: 0 }, mode: 'none', ghost: null, moves: 0, shots: 0, swaps: 0, ints: 0 };
   const unit = () => units[P.cur];
   const log = []; const L = (ev, o = {}) => { log.push({ t: +time.toFixed(2), ev, ...o }); };
   const groundY = (x, z) => terrainH(x, z);
@@ -414,24 +413,41 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   #ui.stopped #stopfx{opacity:1}
   #endbox{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(10,6,8,.55);pointer-events:auto}
   #end{font-size:30px;text-shadow:0 2px 6px #000}#endbox button{padding:10px 24px;font-size:16px}
+  /* --- クリア仕様 --- */
+  #ui{text-shadow:0 0 3px #000,0 1px 2px #000,0 0 8px rgba(0,0,0,.7)}
+  #ui button{background:rgba(8,6,12,.12) !important;border:1px solid rgba(255,255,255,.55) !important;border-radius:6px;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 8px #000}
+  #ui button.sel{background:rgba(255,210,74,.16) !important;border-color:#ffd24a !important;box-shadow:none}
+  #sheet{background:none !important;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .row button{min-height:36px;font-size:14px}
+  #s-root button{min-height:52px !important;font-size:16px !important}
+  #r-part button{min-height:44px !important;font-size:12px !important}
+  #r-go button{min-height:44px !important;font-size:16px !important}
+  #fire{background:rgba(255,150,30,.28) !important;border-color:#ffd070 !important}
+  #mgo{background:rgba(60,150,255,.26) !important}
+  .tb{height:3px;border:0;background:rgba(0,0,0,.5);border-radius:2px;box-shadow:0 0 2px #000}
+  .pc{height:30px;background:rgba(10,8,14,.15);border:1px solid rgba(255,255,255,.4);border-radius:6px}
+  .pc .gb{height:3px;border:0}
+  .pc.cast{background:rgba(160,30,10,.3)}.pc.ex{border-color:#ffb02a}
+  #nx{height:30px}#nx .big,#nx .chip{background:rgba(10,8,14,.15);border-color:rgba(255,255,255,.4)}#nx .big{border-color:#ff7a4a}
+  #pips{gap:6px}#pips u{background:none;border:0;padding:0;opacity:.45}#pips u svg{fill:#fff;filter:drop-shadow(0 0 2px #000)}#pips u.cur{opacity:1}#pips u.cur svg{fill:#8fd0ff}#pips u.hurt svg{fill:#ffa060}#pips u.dead{opacity:.18}
+  #pgb{height:10px;align-self:center;background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.4)}#pg{height:14px}
+  #core{font-size:10px}
   </style>
   <div id="stopfx"></div><div id="hurt"></div>
   <div id="top">
-    <div class="hprow"><span>自機</span><div id="pips"></div><div class="bar" id="pbar"><i></i></div><span>ガルム</span><div class="bar" id="gbar"><i></i></div></div>
+    <div class="hprow"><div id="pips"></div></div>
     <div id="pc"></div>
     <div id="nx"></div>
     <div id="core"></div>
   </div>
   <div id="banner"></div><div id="chg"></div><div id="ret"></div>
-  <div id="pg"><div id="stopb">時間停止中 — 行動を選んでください(制限時間なし)</div><div id="pgb"><i></i><span>ゲージ</span></div></div>
+  <div id="pg"><div id="stopb"></div><div id="pgb"><i></i><span></span></div></div>
   <div id="sheet">
-    <div class="sec" id="s-root"><div class="row"><button data-m="move">移動<small>ドラッグで指定</small></button><button data-m="shoot">射撃<small>銃・部位・狙い・溜め</small></button><button data-m="swap">乗り換え<small>予備機へ</small></button></div></div>
+    <div class="sec" id="s-root"><div class="row"><button data-m="move">移動</button><button data-m="shoot">射撃</button><button data-m="swap">乗り換え</button></div></div>
     <div class="sec" id="s-shoot">
-      <div class="lab">銃</div><div class="row" id="r-gun"></div>
-      <div class="lab">部位(上=装甲 / 下=攻撃ゲージ)</div><div class="row" id="r-part"></div>
-      <div class="lab">狙い方</div><div class="row" id="r-aim"></div>
-      <div class="lab">溜め(長いほど命中が上がる・その間も時間は進む)</div><div class="row" id="r-ch"></div>
-      <div id="info"></div>
+      <div class="row" id="r-gun"></div>
+      <div class="row" id="r-part"></div>
+      <div class="row" id="r-aim"></div>
       <div class="row" id="r-go"><button id="sback">戻る</button><button id="fire">発射</button></div>
     </div>
     <div class="sec" id="s-move"><div id="mvinfo"></div><div class="row" id="r-go2" style="grid-template-columns:1fr 2.2fr"><button id="mback" style="min-height:50px">戻る</button><button id="mgo" style="min-height:50px;font-size:17px;background:rgba(30,110,200,.92)">移動を決定</button></div></div>
@@ -440,11 +456,10 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   <div id="endbox"><div id="end"></div><button id="again">もう一度</button></div>`;
   stage.querySelector('#hud').appendChild(ui);
   const pcEl = $('pc'), nxEl = $('nx');
-  PARTS.forEach(p => { const d = document.createElement('div'); d.className = 'pc'; d.dataset.id = p.id; d.innerHTML = `<div class="nm">${p.label}</div><span class="st"></span><span class="gb"><i></i></span><span class="ab"><i></i></span><span class="hb"><i></i></span>`; pcEl.appendChild(d); });
-  Object.entries(GUNS).forEach(([id, g]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${g.label}<small>${g.note}</small>`; b.onclick = () => { P.sel.gun = id; updateHud(); }; $('r-gun').appendChild(b); });
+  PARTS.forEach(p => { const d = document.createElement('div'); d.className = 'pc'; d.dataset.id = p.id; d.innerHTML = `<div class="nm">${p.label}</div><span class="gb"><i></i></span>`; pcEl.appendChild(d); });
+  Object.entries(GUNS).forEach(([id, g]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${g.label}`; b.onclick = () => { P.sel.gun = id; updateHud(); }; $('r-gun').appendChild(b); });
   PARTS.forEach(p => { const b = document.createElement('button'); b.dataset.id = p.id; b.innerHTML = `${p.label}<small></small>`; b.onclick = () => { if (!G.dead[p.id]) { P.sel.part = p.id; updateHud(); } }; $('r-part').appendChild(b); });
-  Object.entries(AIMS).forEach(([id, a]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${a.label}<small>${a.note}</small>`; b.onclick = () => { P.sel.aim = id; updateHud(); }; $('r-aim').appendChild(b); });
-  CHARGES.forEach((c, i) => { const b = document.createElement('button'); b.dataset.c = c; b.innerHTML = `${['溜めなし', '溜め 短', '溜め 長'][i]}<small></small>`; b.onclick = () => { P.sel.charge = c; updateHud(); }; $('r-ch').appendChild(b); });
+  Object.entries(AIMS).forEach(([id, a]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${a.label}`; b.onclick = () => { P.sel.aim = id; updateHud(); }; $('r-aim').appendChild(b); });
   document.querySelectorAll('#s-root button').forEach(b => b.onclick = () => openMenu(b.dataset.m));
   $('sback').onclick = () => openMenu('root'); $('mback').onclick = () => { P.ghost = null; openMenu('root'); }; $('wback').onclick = () => openMenu('root');
   $('fire').onclick = () => { if (P.ready && P.mode === 'shoot') commitShoot(); }; $('mgo').onclick = () => { if (P.ready && P.mode === 'move') commitMove(); };
@@ -454,56 +469,48 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   function layoutSheet() { const sh = $('sheet'); const h = P.mode === 'none' ? 0 : sh.offsetHeight; $('pg').style.bottom = (Math.max(h, 0) + 6) + 'px'; if (P.mode === 'none') $('pg').style.bottom = 'max(10px,env(safe-area-inset-bottom))'; }
   function buildSwap() {
     const el = $('r-swap'); el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(2,1fr)';
-    units.forEach((u, i) => { if (i === P.cur) return; const b = document.createElement('button'); b.style.minHeight = '64px'; b.style.fontSize = '15px'; b.disabled = !!u.dead; b.dataset.i = i; b.innerHTML = u.dead ? `${u.name}<small>大破(使用不可)</small>` : `${u.name}${tb(u.hp / TUNE.unitHp, 'green')}<small>乗り換え後の待ち${tb(TUNE.swapWait / 4, 'hot')}</small>`; if (u.dead) b.className = 'off'; b.onclick = () => { if (P.ready) commitSwap(i); }; el.appendChild(b); });
+    units.forEach((u, i) => { if (i === P.cur) return; const b = document.createElement('button'); b.style.minHeight = '64px'; b.style.fontSize = '15px'; b.disabled = !!u.dead; b.dataset.i = i; b.innerHTML = u.dead ? `${ROBO}` : `${ROBO}`; if (u.dead) b.className = 'off'; b.onclick = () => { if (P.ready) commitSwap(i); }; el.appendChild(b); });
   }
+  const ROBO = '<svg viewBox="0 0 20 24" width="16" height="19"><rect x="6" y="1" width="8" height="6" rx="1.5"/><rect x="3" y="8" width="14" height="8" rx="1.5"/><rect x="0" y="8" width="3" height="8" rx="1"/><rect x="17" y="8" width="3" height="8" rx="1"/><rect x="5" y="17" width="4" height="6" rx="1"/><rect x="11" y="17" width="4" height="6" rx="1"/></svg>';
   const tb = (f, c = '') => `<span class="tb ${c}"><i style="width:${(100 * clamp(f, 0, 1)).toFixed(0)}%"></i></span>`;
-  let bannerT = 0; function banner(txt, cls, sec) { const b = $('banner'); b.textContent = txt; b.className = 'on ' + cls; bannerT = sec; }
+  let bannerT = 0; function banner(txt, cls, sec) { return; const b = $('banner'); b.textContent = txt; b.className = 'on ' + cls; bannerT = sec; }
   const cache = {}; const setHtml = (el, h) => { const k = el.id || el.dataset.id; if (cache[k] !== h) { cache[k] = h; el.innerHTML = h; } };
   function waitFor(s) { return s.gun ? GUNS[s.gun].wait : 0; }
   function updateHud() {
     const u = unit();
-    setHtml($('pips'), units.map((x, i) => `<u class="${i === P.cur ? 'cur' : ''} ${x.dead ? 'dead' : ''}">${x.name[0]}${tb(x.dead ? 0 : x.hp / TUNE.unitHp, 'green mini')}</u>`).join(''));
-    $('pbar').firstChild.style.width = (100 * u.hp / TUNE.unitHp) + '%';
-    const tot = PARTS.reduce((a, p) => a + G.hp[p.id], 0), mx = PARTS.reduce((a, p) => a + G.max[p.id], 0); $('gbar').firstChild.style.width = (100 * tot / mx) + '%';
+    setHtml($('pips'), units.map((x, i) => `<u class="${i === P.cur ? 'cur' : ''} ${x.dead ? 'dead' : ''} ${!x.dead && x.hp < TUNE.unitHp * 0.5 ? 'hurt' : ''}">${ROBO}</u>`).join(''));
+    
     pcEl.querySelectorAll('.pc').forEach(c => {
       const id = c.dataset.id, d = G.dead[id]; c.classList.toggle('dead', d); c.classList.toggle('cast', !!G.casting[id]); c.classList.toggle('sel', P.mode === 'shoot' && P.sel.part === id);
-      const gb = c.querySelector('.gb i'), ab = c.querySelector('.ab i'), hb = c.querySelector('.hb i'), st = c.querySelector('.st');
+      const gb = c.querySelector('.gb i');
       const castFrac = G.casting[id] ? 1 - (etaOf(id) / Math.max(G.casting[id], 0.01)) : 0;
-      gb.style.width = (d ? 0 : G.casting[id] ? 100 * clamp(castFrac, 0, 1) : 100 * G.pg[id]) + '%'; ab.style.width = (G.armorMax[id] ? 100 * G.armor[id] / G.armorMax[id] : 0) + '%'; hb.style.width = (100 * G.hp[id] / G.max[id]) + '%';
-      const ex = !d && isExposed(id); st.className = 'st' + (ex ? ' ex' : ''); st.textContent = d ? '' : id === 'core' ? (ex ? '露出' : '閉') : (ex ? '露出' : '装甲');
+      gb.style.width = (d ? 0 : G.casting[id] ? 100 * clamp(castFrac, 0, 1) : 100 * G.pg[id]) + '%';
+      c.classList.toggle('ex', !d && isExposed(id));
       if (gaugeBack[id] > 0) { c.classList.remove('back'); void c.offsetWidth; c.classList.add('back'); gaugeBack[id] = 0; }
     });
     // 次の攻撃
     const tl = timeline(); const first = tl[0];
     const thr = threatEta();
-    setHtml(nxEl, (first ? `<div class="big${first.eta < 1.2 ? ' soon' : ''}"><small style="white-space:nowrap">次の攻撃: ${first.label} ${first.name}${first.cast ? ' ●予兆' : ''}</small>${tb(1 - first.eta / 20, 'hot')}</div>` : '') +
-      tl.slice(1, 3).map(q => `<div class="chip">${q.label} ${q.name}${tb(1 - q.eta / 20, 'hot')}</div>`).join(''));
+    setHtml(nxEl, (first ? `<div class="big${first.eta < 1.2 ? ' soon' : ''}"><small>${first.label}</small>${tb(1 - first.eta / 20, 'hot')}</div>` : '') +
+      tl.slice(1, 3).map(q => `<div class="chip">${q.label}${tb(1 - q.eta / 20, 'hot')}</div>`).join(''));
     const ci = $('core'); const co = coreOpenIn();
-    if (G.dead.core) ci.innerHTML = ''; else if (G.open > 0.75) { ci.className = 'open'; ci.innerHTML = `コア露出中! 弱点${tb(G.shutterT / TUNE.shutterOpenFor, 'gold')}`; } else { ci.className = ''; ci.innerHTML = `コア: シャッター閉 → 開口${tb(1 - co / 30)}` + (thr !== null ? `　着弾${tb(1 - thr / 3, 'hot')}` : ''); }
+    if (G.dead.core) ci.innerHTML = ''; else if (G.open > 0.75) { ci.className = 'open'; ci.innerHTML = `コア 弱点${tb(G.shutterT / TUNE.shutterOpenFor, 'gold')}`; } else { ci.className = ''; ci.innerHTML = `コア開口${tb(1 - co / 30)}`; }
     // 自機ゲージ
     const pgb = $('pgb'); const frac = P.exec ? 0 : clamp(P.t / P.wait, 0, 1); pgb.firstChild.style.width = (100 * frac) + '%'; pgb.classList.toggle('full', P.ready);
-    pgb.lastChild.textContent = P.exec ? (P.exec.type === 'move' ? '移動中…' : P.exec.phase === 'charge' ? '溜め中…' : '射撃中…') : P.ready ? '満タン!' : 'ゲージ';
-    $('stopb').style.display = P.ready && !G.over ? 'block' : 'none';
+    pgb.lastChild.textContent = '';
+    
     // 溜め表示
-    const ch = $('chg'); if (P.exec && P.exec.type === 'shoot' && P.exec.phase === 'charge') { const e = P.exec; ch.style.display = 'block'; const risk = thr !== null && thr < e.charge - e.t + 0.05; ch.className = risk ? 'warn' : ''; ch.innerHTML = `溜め中${risk ? ' — 中断される!' : ''}<div class="kv">溜め${tb(e.t / e.charge)}</div><div class="kv">命中${tb(e.acc, 'gold')}</div>` + (thr !== null ? `<div class="kv">着弾${tb(1 - thr / 3, 'hot')}</div>` : `<div class="kv">次の攻撃${tb(first ? 1 - first.eta / 20 : 0, 'hot')}</div>`); } else ch.style.display = 'none';
     ui.classList.toggle('stopped', P.ready && !G.over);
     // 射撃パネル
     if (P.mode === 'shoot') {
       const s = P.sel;
       $('r-gun').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === s.gun));
       $('r-aim').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === s.aim));
-      $('r-part').querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === s.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.querySelector('small').innerHTML = G.dead[id] ? '破壊' : (id === 'core' ? (G.open > 0.75 ? '露出!' : '閉') : (G.armor[id] > 0 ? '装甲' : '露出')) + tb(G.armorMax[id] ? G.armor[id] / G.armorMax[id] : 0) + tb(G.casting[id] ? 1 : G.pg[id], 'hot'); });
-      $('r-ch').querySelectorAll('button').forEach(b => { const c = +b.dataset.c; b.classList.toggle('sel', c === s.charge); b.querySelector('small').innerHTML = '命中' + tb(accFor({ ...s, charge: c }), 'gold'); });
-      const g = GUNS[s.gun], acc = accFor(s); const expo = isExposed(s.part);
-      const w = g.wait, rel = s.charge; const dmgAvg = calcHit(s.part, s.gun, g.dmg * g.shots * (s.aim === 'sweep' ? AIMS.sweep.split : 1) * acc, s.aim);
-      const tgtP = PARTS.find(p => p.id === s.part);
-      let risk = ''; if (s.charge > 0) { if (thr !== null && thr < s.charge) risk = `<span class="w">危険: 溜め完了前に着弾 → 中断</span>`; else if (first && first.eta < s.charge) risk = `<span class="w">危険: 溜め中に ${first.label}の攻撃が来る</span>`; else risk = `<span class="g">溜め中は安全</span>`; }
-      const coreNote = s.part === 'core' && !expo ? `<span class="w">コアは閉。ほぼ無効</span>` : '';
-      setHtml($('info'), `<b>${g.label} → ${tgtP.label}</b><div class="kvg"><div class="kv">命中${tb(acc, 'gold')}</div><div class="kv">撃後の待ち${tb(w / 4, 'hot')}</div><div class="kv">装甲削り${tb(dmgAvg.aDmg / 150)}</div><div class="kv">HP削り${tb(dmgAvg.hDmg / 100, 'hot')}</div><div class="kv">ゲージ戻し${tb(Math.min(1, g.regress * g.shots))}</div></div>${risk} ${coreNote}`);
+      $('r-part').querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === s.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.querySelector('small').innerHTML = (G.dead[id] ? '' : '') + tb(G.armorMax[id] ? G.armor[id] / G.armorMax[id] : 0) + tb(G.hp[id] / G.max[id], 'hot'); });
     }
     if (P.mode === 'move') {
       const th = P.ghost ? threatEta(P.ghost) : null; const d = P.ghost ? dist2(P.ghost, P.pos) : 0;
-      setHtml($('mvinfo'), P.ghost ? `移動後の待ち${tb(moveCost(d) / 3.5, 'hot')}(長いほど次が遅い)<br>${th !== null ? '<span class="w">目標は予兆範囲の内側! 被弾する</span>' : '<span class="g">目標は予兆範囲の外</span>'}` : '地面をドラッグして移動先を指定。離すと位置が確定、決定で実行。<br>赤い範囲=固定済みの予兆。外へ出られるか判断する。');
+      setHtml($('mvinfo'), P.ghost ? `<div class="kv">待ち${tb(moveCost(d) / 3.5, th !== null ? 'hot' : 'green')}</div>` : 'ドラッグで移動先を指定');
       $('mgo').disabled = !P.ghost; $('mgo').style.opacity = P.ghost ? 1 : 0.4;
     }
   }
@@ -517,6 +524,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, player, st
   }
   let popT = 0;
   function flushPops() {
+    for (const k in popAcc) delete popAcc[k]; return;
     const r0 = stage.getBoundingClientRect();
     for (const id in popAcc) {
       const a = popAcc[id]; delete popAcc[id];
