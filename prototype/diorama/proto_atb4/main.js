@@ -58,19 +58,20 @@ const prints = [];
   }
 }
 const ground = buildGround(); scene.add(ground);
-const propStats = buildProps(scene, { keepOut: [{ x: GARM_POS.x, z: GARM_POS.z, r: 6.5 }, ...STARTS.map(s => ({ x: s.x, z: s.z, r: 1.6 }))], footprints: prints });
+{ const apron = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xb48862 })); apron.position.y = -0.6; apron.receiveShadow = false; scene.add(apron); }  // 横画面で地面の端が見えないよう外側に敷く
+const propStats = buildProps(scene, { keepOut: [{ x: GARM_POS.x, z: GARM_POS.z, r: 11 }, ...STARTS.map(s => ({ x: s.x, z: s.z, r: 1.6 }))], footprints: prints });
 
 const garm = createGarm(); garm.group.position.copy(GARM_POS).setY(terrainH(GARM_POS.x, GARM_POS.z)); garm.group.rotation.y = 0.12; garm.group.scale.setScalar(1.6); scene.add(garm.group);
 if (Q.has('static')) garm.turret.rotation.y = 0.9;
 
 const tilt = new TiltShift(renderer);
 function resize() {
-  const W = Math.floor(Math.min(innerWidth, innerHeight * 9 / 16)), H = innerHeight;
+  const W = Math.floor(Math.min(innerWidth, innerHeight * (innerWidth > innerHeight ? 20 / 9 : 9 / 16))), H = innerHeight;
   stage.style.width = W + 'px';
   const dpr = Math.min(window.devicePixelRatio || 1, +(Q.get('dprcap') || 1.5));
   renderer.setPixelRatio(dpr); renderer.setSize(W, H);
   tilt.setSize(Math.floor(W * dpr), Math.floor(H * dpr));
-  cam.aspect = W / H; cam.updateProjectionMatrix();
+  cam.fov = (+(Q.get('fov') || 24)) * (innerWidth > innerHeight ? 0.9 : 1); cam.aspect = W / H; cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
 if (Q.has('notilt')) tilt.enabled = false;

@@ -7,7 +7,7 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const Q = new URLSearchParams(location.search);
 const TUNE = {
-  unitHp: 60, moveBase: 0.7, movePerU: 0.2, moveMax: 12, moveSpeed: 9,
+  unitHp: 60, moveBase: 0.7, movePerU: 0.2, moveMax: 18, giantR: 11, rearMul: 1.5, rearDot: -0.35, moveSpeed: 9,
   startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.08, regressMul: 1.0,
   waitWait: 0.8, focusK: 0.22,
   turretPeriod: 8.5, gatPeriod: 7.5, missilePeriod: 10.5, giantSpeed: 2.0,
@@ -184,11 +184,11 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   function fireBullet(u, tp, part, gun, aim, hit) {
     const b = bullets.find(b => !b.on); if (!b) return;
     const from = muzzleW(u); b.to.copy(tp).add(hit ? V3(R() * 0.8, R() * 0.8, R() * 0.8) : V3(R() * 5 + (rnd() < 0.5 ? -2 : 2), 0, R() * 3));
-    b.on = true; b.owner = u; b.part = part; b.gun = gun; b.aim = aim; b.hit = hit; b.dmg = GUNS[gun].dmg * u.dm * 1; b.m.visible = true; b.m.position.copy(from); b.m.lookAt(b.to); spark(from, 0xffd070);
+    b.on = true; b.owner = u; b.part = part; b.gun = gun; b.aim = aim; b.hit = hit; b.dmg = GUNS[gun].dmg * u.dm * rearBonus(u); b.m.visible = true; b.m.position.copy(from); b.m.lookAt(b.to); spark(from, 0xffd070);
   }
   function fireSR(u, tp, part, aim, hit) {
     const from = muzzleW(u); const to = hit ? tp : tp.clone().add(V3(R() * 5 + 2, 0, R() * 3)); seg(beam, from, to); beam.visible = true; beamT = 0.14; spark(to, 0xffffff); spark(to, 0xffa040); shake = Math.max(shake, 0.18);
-    if (hit) damagePart(part, GUNS.sr.dmg * u.dm * 1, 'sr', aim); else pop(part).miss++;
+    if (hit) damagePart(part, GUNS.sr.dmg * u.dm * rearBonus(u), 'sr', aim); else pop(part).miss++;
   }
 
   // ---------- ガルムの攻撃(ゲージ満タンで予兆固定→発動) ----------
@@ -279,32 +279,50 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   function clampTarget(u, p) {
     const o = u.pos; let dx = p.x - o.x, dz = p.z - o.z; const d = Math.hypot(dx, dz);
     if (d > TUNE.moveMax) { dx *= TUNE.moveMax / d; dz *= TUNE.moveMax / d; }
-    const gp = gpos(); const out = V3(clamp(o.x + dx, -11, 11), 0, clamp(o.z + dz, -15, 17));
-    const gd = dist2(out, gp); if (gd < 6.5) { const k = 6.5 / Math.max(gd, 1e-3); out.x = gp.x + (out.x - gp.x) * k; out.z = gp.z + (out.z - gp.z) * k; }
+    const gp = gpos(); const out = V3(clamp(o.x + dx, -24, 24), 0, clamp(o.z + dz, -36, 22));
+    const gd = dist2(out, gp); if (gd < TUNE.giantR) { const k = TUNE.giantR / Math.max(gd, 1e-3); out.x = gp.x + (out.x - gp.x) * k; out.z = gp.z + (out.z - gp.z) * k; }
     out.y = groundY(out.x, out.z); return out;
   }
+  // 経路: 巨人の円を横切るなら外周を回る中継点を1つ挟む
+  function pathOf(a, b) {
+    const g = gpos(), R0 = TUNE.giantR, dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1e-6;
+    const t = clamp(((g.x - a.x) * dx + (g.z - a.z) * dz) / L2, 0, 1), cx = a.x + dx * t, cz = a.z + dz * t;
+    let nx = cx - g.x, nz = cz - g.z, nd = Math.hypot(nx, nz);
+    if (nd >= R0 - 0.3) return [a.clone(), b.clone()];
+    if (nd < 0.3) { nx = -dz; nz = dx; nd = Math.hypot(nx, nz) || 1; }
+    const w = V3(g.x + nx / nd * (R0 + 2.5), 0, g.z + nz / nd * (R0 + 2.5)); w.y = groundY(w.x, w.z);
+    return [a.clone(), w, b.clone()];
+  }
+  const pathLen = pts => { let l = 0; for (let i = 1; i < pts.length; i++) l += dist2(pts[i - 1], pts[i]); return l; };
   function released(u) { u.ready = false; P.cur = -1; closeMenu(); advanceQueue(); }
   function commitMove() {
-    const u = unit(); if (!u || !P.ghost) return; const to = P.ghost.clone(); const d = dist2(to, u.pos); if (d < 0.8) return;
-    const cost = moveCost(u, d); u.exec = { type: 'move', from: u.pos.clone(), to, t: 0, dur: d / TUNE.moveSpeed, wait: cost }; u.moves++; L('move', { unit: u.name, d: +d.toFixed(1), wait: +cost.toFixed(2), teleBefore: threatEta(u.pos) });
+    const u = unit(); if (!u || !P.ghost) return; const to = P.ghost.clone(); if (dist2(to, u.pos) < 0.8) return; const pts = pathOf(u.pos, to), d = pathLen(pts);
+    const cost = moveCost(u, d); u.exec = { type: 'move', from: u.pos.clone(), to, pts, t: 0, dur: d / TUNE.moveSpeed, wait: cost }; u.moves++; L('move', { unit: u.name, d: +d.toFixed(1), wait: +cost.toFixed(2), teleBefore: threatEta(u.pos) });
     released(u);
   }
   function commitShoot(part) {
     const u = unit(); if (!u) return; const s = u.sel; if (part) s.part = part; if (G.dead[s.part]) { autoSel(u); return; }
     const g = GUNS[s.gun]; u.weapon = g.model; u.player.setWeapon(g.model);
-    u.exec = { type: 'shoot', gun: s.gun, part: s.part, aim: 'normal', acc: accFor(s), t: 0, shots: 0, wait: g.wait * u.wm };
-    u.shots++; L('shoot', { unit: u.name, gun: s.gun, part: s.part, acc: +accFor(s).toFixed(2), threat: threatEta(u.pos) }); released(u);
+    u.exec = { type: 'shoot', gun: s.gun, part: s.part, aim: 'normal', acc: accFor(s, u), t: 0, shots: 0, wait: g.wait * u.wm };
+    u.shots++; L('shoot', { unit: u.name, gun: s.gun, part: s.part, acc: +accFor(s, u).toFixed(2), rear: rearBonus(u) > 1, threat: threatEta(u.pos) }); released(u);
   }
   function commitWait() {
     const u = unit(); if (!u) return; u.exec = null; u.t = 0; u.wait = TUNE.waitWait * u.wm; u.waits++; L('wait', { unit: u.name, wait: +u.wait.toFixed(2) }); released(u);
   }
-  function accFor(s) { return clamp(GUNS[s.gun].acc[0], 0.05, 0.97); }
+  // 距離補正: 近いほど当たる/遠いほど外れる。スナイパーは変化量が小さい
+  const ACCD = { ar: { k0: 1.5, k1: 0.03, lo: 0.5, hi: 1.25 }, sr: { k0: 1.1, k1: 0.006, lo: 0.9, hi: 1.1 } };
+  function distMul(u, part, gun) { const c = ACCD[gun], w = garm.partWorld(part, V3()); const d = Math.hypot(w.x - u.pos.x, w.z - u.pos.z); return clamp(c.k0 - c.k1 * d, c.lo, c.hi); }
+  function accFor(s, u) { return clamp(GUNS[s.gun].acc[0] * (u ? distMul(u, s.part, s.gun) : 1), 0.05, 0.97); }
+  // 背面判定: 巨人の正面(+z を yaw 回転)の逆側にいるとき威力ボーナス
+  function rearBonus(u) { const gp = gpos(), dx = u.pos.x - gp.x, dz = u.pos.z - gp.z, d = Math.hypot(dx, dz) || 1; return (Math.sin(G.yaw) * dx + Math.cos(G.yaw) * dz) / d < TUNE.rearDot ? TUNE.rearMul : 1; }
   function sweepTargets(part) { return [part, ...PARTS.find(p => p.id === part).adj.filter(a => !G.dead[a])].slice(0, 3); }
   function updateExec(u, dt) {
     const e = u.exec; if (!e) return;
     if (e.type === 'move') {
-      e.t += dt; const k = Math.min(1, e.t / e.dur); u.pos.lerpVectors(e.from, e.to, k * k * (3 - 2 * k)); u.lean = Math.min(u.lean + dt * 8, 1);
-      u.yaw = lerp(u.yaw, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z), Math.min(1, dt * 10));
+      e.t += dt; const k = Math.min(1, e.t / e.dur); const kk = k * k * (3 - 2 * k); u.lean = Math.min(u.lean + dt * 8, 1);
+      { const pts = e.pts, tot = pathLen(pts); let s = kk * tot, i = 1; while (i < pts.length - 1 && s > dist2(pts[i - 1], pts[i])) { s -= dist2(pts[i - 1], pts[i]); i++; }
+        const a = pts[i - 1], b = pts[i], sl = dist2(a, b) || 1e-6, f = clamp(s / sl, 0, 1); u.pos.set(lerp(a.x, b.x, f), lerp(a.y, b.y, f), lerp(a.z, b.z, f));
+        u.yaw = lerp(u.yaw, Math.atan2(b.x - a.x, b.z - a.z), Math.min(1, dt * 10)); }
       if (k >= 1) { u.exec = null; u.t = 0; u.wait = e.wait; }
       return;
     }
@@ -345,6 +363,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   const ghostRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 28).rotateX(-Math.PI / 2), ghostMat); ghostRing.visible = false; ghostRing.renderOrder = 6; scene.add(ghostRing);
   const ghostDisc = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.25, depthWrite: false })); ghostDisc.visible = false; ghostDisc.renderOrder = 6; scene.add(ghostDisc);
   const pathLine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 1), new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.8 })); pathLine.visible = false; pathLine.renderOrder = 6; scene.add(pathLine);
+  const pathLine2 = new THREE.Mesh(pathLine.geometry, pathLine.material.clone()); pathLine2.visible = false; pathLine2.renderOrder = 6; scene.add(pathLine2);
   const rangeRing = new THREE.Mesh(new THREE.RingGeometry(TUNE.moveMax - 0.1, TUNE.moveMax, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.25, depthWrite: false })); rangeRing.visible = false; rangeRing.renderOrder = 6; scene.add(rangeRing);
   const curRing = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false })); curRing.visible = false; curRing.renderOrder = 7; scene.add(curRing);
   units.forEach(u => { u.markRing = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.05, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3418, transparent: true, opacity: 0.95, depthWrite: false })); u.markRing.visible = false; u.markRing.renderOrder = 7; scene.add(u.markRing); });
@@ -354,13 +373,14 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     if (u) { curRing.visible = true; curRing.position.set(u.pos.x, groundY(u.pos.x, u.pos.z) + 0.2, u.pos.z); curRing.material.color.setHex(u.color); } else curRing.visible = false;
     const on = P.mode === 'move' && !!u && !G.over;
     rangeRing.visible = on; if (on) rangeRing.position.set(u.pos.x, groundY(u.pos.x, u.pos.z) + 0.15, u.pos.z);
-    const gv = on && !!P.ghost; ghostRing.visible = ghostDisc.visible = pathLine.visible = gv;
+    const gv = on && !!P.ghost; ghostRing.visible = ghostDisc.visible = pathLine.visible = gv; if (!gv) pathLine2.visible = false;
     units.forEach(x => { const m = isMarked(x); x.markRing.visible = m; if (m) { x.markRing.position.set(x.pos.x, groundY(x.pos.x, x.pos.z) + 0.25, x.pos.z); x.markRing.material.opacity = 0.55 + 0.4 * Math.sin(time * 14); } });
     if (!gv) return; const g = P.ghost, y = groundY(g.x, g.z) + 0.2;
     const danger = teles.some(t => !t.done && inTele(t, g, 0)); const col = danger ? 0xff5030 : 0x66ccff;
     ghostMat.color.setHex(col); ghostDisc.material.color.setHex(col); pathLine.material.color.setHex(danger ? 0xff9070 : 0x9fe0ff);
     ghostRing.position.set(g.x, y, g.z); ghostDisc.position.set(g.x, y, g.z);
-    const a = u.pos, d = dist2(a, g); pathLine.position.set((a.x + g.x) / 2, y, (a.z + g.z) / 2); pathLine.scale.set(1, 1, Math.max(d, 0.01)); pathLine.rotation.y = Math.atan2(g.x - a.x, g.z - a.z);
+    const pts = pathOf(u.pos, g); const seg2 = (m, a, b) => { m.position.set((a.x + b.x) / 2, y, (a.z + b.z) / 2); m.scale.set(1, 1, Math.max(dist2(a, b), 0.01)); m.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); };
+    seg2(pathLine, pts[0], pts[1]); pathLine2.visible = pts.length > 2; pathLine2.material.color.copy(pathLine.material.color); if (pts.length > 2) seg2(pathLine2, pts[1], pts[2]);
   }
 
   // ---------- HUD ----------
@@ -476,7 +496,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     ui.classList.toggle('stopped', P.cur >= 0 && !G.over);
     if (cu && P.mode === 'gun') $('r-gun').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === cu.sel.gun));
     if (cu && P.mode === 'part') ringEl.querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === cu.sel.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.classList.toggle('ex', !G.dead[id] && isExposed(id));
-      const p = PARTS.find(q => q.id === id), tot = p.hp + p.armor; p.pbA.style.width = (100 * G.armor[id] / tot).toFixed(1) + '%'; p.pbH.style.width = (100 * G.hp[id] / tot).toFixed(1) + '%'; });
+      const p = PARTS.find(q => q.id === id), tot = p.hp + p.armor; p.pbA.style.width = '0%'; p.pbH.style.width = (100 * (G.armor[id] + G.hp[id]) / tot).toFixed(1) + '%'; });
     if (cu && P.mode === 'move') {
       const th = P.ghost ? threatEta(P.ghost) : null; const d = P.ghost ? dist2(P.ghost, cu.pos) : 0;
       setHtml($('mvinfo'), P.ghost ? `<div class="kv">${tb(moveCost(cu, d) / 3.5, th !== null ? 'hot' : 'green')}</div>` : '');
@@ -593,5 +613,5 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     updateReticle(); updateGhost(); updateHud(); placeMenu();
   }
   const unitScreen = (i) => screenOf(units[i].pos);
-  return { update, G, P, PARTS, WEAPONS, GUNS, killPart, refreshLook, dmgStage, ambCount: () => ambN, TUNE, KINDS, units, log, teles, bullets, timeline, etaOf, threatEta, accFor, calcHit, openMenu, closeMenu, commitMove, commitShoot, commitWait, screenOf, unitScreen, groundAt, moveCost, get halted() { return halted; }, get haltedFor() { return haltedFor; } };
+  return { update, G, P, PARTS, WEAPONS, GUNS, killPart, refreshLook, dmgStage, ambCount: () => ambN, TUNE, KINDS, units, log, teles, bullets, timeline, etaOf, threatEta, accFor, rearBonus, pathOf, calcHit, openMenu, closeMenu, commitMove, commitShoot, commitWait, screenOf, unitScreen, groundAt, moveCost, get halted() { return halted; }, get haltedFor() { return haltedFor; } };
 }
