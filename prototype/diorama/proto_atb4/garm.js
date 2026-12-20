@@ -52,9 +52,9 @@ export function createGarm() {
   const glowBack = mk(new THREE.PlaneGeometry(innerW - 0.2, 3.4), new THREE.MeshBasicMaterial({ color: 0xd8480a }), 0, BASE + 3.1, -0.2); glowBack.castShadow = false;
   const coreMat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uHit: { value: 0 }, uDark: { value: 1 } },
     vertexShader: 'varying vec3 n; varying vec3 v; void main(){ n=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); v=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'varying vec3 n; varying vec3 v; uniform float uT; uniform float uHit; uniform float uDark; void main(){ float f=clamp(dot(normalize(n),normalize(v)),0.,1.); vec3 c=mix(vec3(0.78,0.10,0.02),vec3(0.98,0.34,0.05),pow(f,1.6)); c=mix(c,vec3(1.0,0.55,0.18),pow(f,8.0)*0.55); c*=1.0+0.10*sin(uT*2.2); c=mix(c,vec3(1.0,0.75,0.45),uHit*0.5); c*=uDark; gl_FragColor=vec4(c,1.); }' });
+    fragmentShader: 'varying vec3 n; varying vec3 v; uniform float uT; uniform float uHit; uniform float uDark; void main(){ float f=clamp(dot(normalize(n),normalize(v)),0.,1.); vec3 c=mix(vec3(0.55,0.06,0.01),vec3(0.80,0.25,0.03),pow(f,1.6)); c=mix(c,vec3(0.95,0.45,0.12),pow(f,8.0)*0.35); c*=1.0+0.10*sin(uT*2.2); c=mix(c,vec3(1.0,0.75,0.45),uHit*0.5); c*=uDark; gl_FragColor=vec4(c,1.); }' });
   const core = mk(new THREE.IcosahedronGeometry(1.95, 2), coreMat, 0, BASE + 1.6, 0.9); core.castShadow = false; core.name = 'core';
-  const halo = mk(new THREE.IcosahedronGeometry(2.25, 1), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.16, depthWrite: false }), 0, BASE + 1.6, 0.9); halo.castShadow = false;
+  const halo = mk(new THREE.IcosahedronGeometry(2.25, 1), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.07, depthWrite: false }), 0, BASE + 1.6, 0.9); halo.castShadow = false;
   const slatMat = M(0x3b3f41, 'core'), slatEdge = new THREE.MeshBasicMaterial({ color: 0xff7a22 });
   const slats = [];
   for (let i = 0; i < 5; i++) {
@@ -63,7 +63,7 @@ export function createGarm() {
     const e = mk(new THREE.BoxGeometry(w - 0.15, 0.08, 0.06), slatEdge, 0, y - 0.28, zc + 0.35); e.rotation.x = -0.95; e.castShadow = false;
     slats.push(s);
   }
-  const coreLight = new THREE.PointLight(0xff7a2a, 6, 6, 2); coreLight.position.set(0, BASE + 1.2, DEPTH / 2 + 1.2); body.add(coreLight);
+  const coreLight = new THREE.PointLight(0xff7a2a, 3.5, 6, 2); coreLight.position.set(0, BASE + 1.2, DEPTH / 2 + 1.2); body.add(coreLight);
 
   // ---- 大型砲塔 ----
   const TOP = BASE + CY + RY;
@@ -105,7 +105,7 @@ export function createGarm() {
   mk(new THREE.BoxGeometry(0.5, 0.18, 0.9), mC, 0, 0.58, -0.4, mslPod);
 
   // ---- 4脚 (胴の下、2ボーンIK) ----
-  const L1 = 2.0, L2 = 2.0;
+  const L1 = 2.5, L2 = 2.5;
   const legs = [];
   const hipPos = [V(-3.7, BASE + 1.0, 1.4), V(3.7, BASE + 1.0, 1.4), V(-3.7, BASE + 1.0, -1.4), V(3.7, BASE + 1.0, -1.4)];
   const names = ['legFL', 'legFR', 'legBL', 'legBR'];
@@ -113,12 +113,12 @@ export function createGarm() {
     const side = h.x < 0 ? -1 : 1, nm = names[i];
     const a = M(0x434a4e, nm), b = M(0x555d60, nm), c = M(0x2d3236, nm);
     const g = new THREE.Group(); body.add(g);
-    mk(new THREE.CylinderGeometry(0.75, 0.75, 1.0, 6), b, h.x, h.y, h.z).rotation.z = Math.PI / 2;
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1, 1.3), a); upper.castShadow = true; g.add(upper);
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1, 1.0), b); lower.castShadow = true; g.add(lower);
-    const knee = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.0, 6), c); knee.rotation.z = Math.PI / 2; knee.castShadow = true; g.add(knee);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.5, 1.7), c); foot.castShadow = true; g.add(foot);
-    legs.push({ name: nm, hip: h, side, g, upper, lower, knee, foot, rest: V(h.x + side * 1.7, 0, h.z + (h.z > 0 ? 1.0 : -0.8)), foot_t: V(0, 0, 0), kneeW: V(), hp: 100, dead: false });
+    mk(new THREE.CylinderGeometry(1.1, 1.1, 1.3, 6), b, h.x, h.y, h.z).rotation.z = Math.PI / 2;
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1, 2.0), a); upper.castShadow = true; g.add(upper);
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1, 1.6), b); lower.castShadow = true; g.add(lower);
+    const knee = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.7, 6), c); knee.rotation.z = Math.PI / 2; knee.castShadow = true; g.add(knee);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 2.7), c); foot.castShadow = true; g.add(foot);
+    legs.push({ name: nm, hip: h, side, g, upper, lower, knee, foot, rest: V(h.x + side * 3.0, 0, h.z + (h.z > 0 ? 1.6 : -1.4)), foot_t: V(0, 0, 0), kneeW: V(), hp: 100, dead: false });
     legs[i].foot_t.copy(legs[i].rest);
   });
   const _y = V(0, 1, 0);
@@ -154,7 +154,7 @@ export function createGarm() {
     update(t, dt) {
       const rt = performance.now() / 1000;   // 点滅は実時間(停止中も点滅する)
       coreMat.uniforms.uT.value = t;
-      coreLight.intensity = 6 * (1 + Math.sin(t * 2.2) * 0.06); halo.scale.setScalar(1 + Math.sin(t * 2.2) * 0.04);
+      coreLight.intensity = 3.5 * (1 + Math.sin(t * 2.2) * 0.06); halo.scale.setScalar(1 + Math.sin(t * 2.2) * 0.04);
       gatBarrels.rotation.z += garm.gatSpin * dt;
       for (const k in flash) {
         flash[k] = Math.max(0, flash[k] - dt * 5);

@@ -77,7 +77,7 @@ if (Q.has('notilt')) tilt.enabled = false;
 
 let players = []; let game = null; let last = performance.now();
 const UCOL = [{ marker: 0x4aa8ff, tint: [0.92, 1.0, 1.12] }, { marker: 0x66e07a, tint: [0.95, 1.1, 0.92] }, { marker: 0xff6ad0, tint: [1.1, 0.92, 1.05] }];
-Promise.all(UCOL.map(c => loadPlayer(2.8, c))).then(ps => {
+Promise.all(UCOL.map(c => loadPlayer(4.2, c))).then(ps => {
   players = ps; ps.forEach((p, i) => { p.root.position.copy(STARTS[i]).setY(terrainH(STARTS[i].x, STARTS[i].z)); p.root.rotation.y = Math.PI + 0.3; scene.add(p.root); });
   if (!Q.has('static')) { game = createGame({ scene, cam, camTarget, camYaw: CAM_YAW, garm, players, stage, garmStart: GARM_POS, starts: STARTS }); window.__game = game; }
   window.__ready = true;
