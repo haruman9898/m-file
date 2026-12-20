@@ -10,8 +10,8 @@ const TUNE = {
   unitHp: 60, moveBase: 0.7, movePerU: 0.2, moveMax: 12, moveSpeed: 9,
   startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.08, regressMul: 1.0,
   waitWait: 0.8, focusK: 0.22,
-  turretPeriod: 11.0, gatPeriod: 9.5, missilePeriod: 13.5, giantSpeed: 2.0,
-  dmgShell: 48, dmgGatTick: 4.5, gatTicks: 8, gatDur: 1.6, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 12.0,
+  turretPeriod: 8.5, gatPeriod: 7.5, missilePeriod: 10.5, giantSpeed: 2.0,
+  dmgShell: 48, dmgGatTick: 4.5, gatTicks: 8, gatDur: 1.6, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 10.0,
   openAfterMissile: 4.2, openAfterGat: 3.2, fbCycle: 8, fbOpen: 4, wMul: 1.15,
 };
 for (const [k, v] of Q) if (k.startsWith('t_') && k.slice(2) in TUNE) TUNE[k.slice(2)] = +v;
