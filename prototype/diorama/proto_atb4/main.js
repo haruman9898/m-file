@@ -60,7 +60,7 @@ const prints = [];
 const ground = buildGround(); scene.add(ground);
 const propStats = buildProps(scene, { keepOut: [{ x: GARM_POS.x, z: GARM_POS.z, r: 6.5 }, ...STARTS.map(s => ({ x: s.x, z: s.z, r: 1.6 }))], footprints: prints });
 
-const garm = createGarm(); garm.group.position.copy(GARM_POS).setY(terrainH(GARM_POS.x, GARM_POS.z)); garm.group.rotation.y = 0.12; garm.group.scale.setScalar(0.8); scene.add(garm.group);
+const garm = createGarm(); garm.group.position.copy(GARM_POS).setY(terrainH(GARM_POS.x, GARM_POS.z)); garm.group.rotation.y = 0.12; garm.group.scale.setScalar(1.6); scene.add(garm.group);
 if (Q.has('static')) garm.turret.rotation.y = 0.9;
 
 const tilt = new TiltShift(renderer);
