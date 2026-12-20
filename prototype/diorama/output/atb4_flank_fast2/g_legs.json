@@ -1,0 +1,2345 @@
+{
+ "fin": {
+  "legsDead": 3,
+  "dead": {
+   "turret": false,
+   "gatling": false,
+   "missile": false,
+   "core": false,
+   "legFL": true,
+   "legFR": true,
+   "legBL": true,
+   "legBR": false
+  },
+  "mode": "legs",
+  "speed": "16",
+  "seed": "1",
+  "win": false,
+  "gameTime": 83.2768000000018,
+  "wallSec": 1703.7,
+  "stats": {
+   "moves": 12,
+   "shoots": 576,
+   "waits": 0,
+   "menuStop": {
+    "t0": 1.5200000000000007,
+    "t1": 1.5200000000000007,
+    "gauges0": [
+     1.5,
+     1.52,
+     1.52
+    ],
+    "gauges1": [
+     1.5,
+     1.52,
+     1.52
+    ],
+    "teleRem0": [],
+    "teleRem1": [],
+    "pg0": "{\"turret\":0.3788235294117645,\"gatling\":0.6026666666666665,\"missile\":0.3947619047619051,\"core\":0,\"legFL\":0,\"legFR\":0,\"legBL\":0,\"legBR\":0}",
+    "pg1": "{\"turret\":0.3788235294117645,\"gatling\":0.6026666666666665,\"missile\":0.3947619047619051,\"core\":0,\"legFL\":0,\"legFR\":0,\"legBL\":0,\"legBR\":0}",
+    "wallMs": 2500,
+    "same": true
+   },
+   "decisions": 588,
+   "byUnit": [
+    8,
+    8,
+    572
+   ],
+   "ring": {
+    "n": 8,
+    "overlaps": 0,
+    "offscreen": 0,
+    "rects": [
+     [
+      "turret",
+      149,
+      55,
+      223,
+      90
+     ],
+     [
+      "gatling",
+      236,
+      183,
+      310,
+      218
+     ],
+     [
+      "missile",
+      60,
+      68,
+      134,
+      103
+     ],
+     [
+      "core",
+      93,
+      261,
+      167,
+      296
+     ],
+     [
+      "legFL",
+      20,
+      214,
+      94,
+      249
+     ],
+     [
+      "legFR",
+      183,
+      249,
+      257,
+      284
+     ],
+     [
+      "legBL",
+      6,
+      133,
+      80,
+      168
+     ],
+     [
+      "legBR",
+      222,
+      103,
+      296,
+      138
+     ]
+    ]
+   }
+  },
+  "units": [
+   [
+    "A",
+    0,
+    true
+   ],
+   [
+    "B",
+    0,
+    true
+   ],
+   [
+    "C",
+    28.5,
+    false
+   ]
+  ],
+  "stats3d": {
+   "tris": 117852,
+   "calls": 269,
+   "fps": 12.727272727272727,
+   "geos": 130
+  },
+  "maxQueue": 1,
+  "errors": []
+ },
+ "log": [
+  {
+   "t": 1.52,
+   "ev": "ready",
+   "unit": "A",
+   "q": 1
+  },
+  {
+   "t": 1.52,
+   "ev": "menu",
+   "unit": "A",
+   "queued": 0
+  },
+  {
+   "t": 1.52,
+   "ev": "shoot",
+   "unit": "A",
+   "gun": "ar",
+   "part": "legFL",
+   "acc": 0.75,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 2.6,
+   "ev": "ready",
+   "unit": "B",
+   "q": 1
+  },
+  {
+   "t": 2.6,
+   "ev": "menu",
+   "unit": "B",
+   "queued": 0
+  },
+  {
+   "t": 2.6,
+   "ev": "shoot",
+   "unit": "B",
+   "gun": "ar",
+   "part": "legFL",
+   "acc": 0.88,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 3.72,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 3.72,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 3.72,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legFL",
+   "acc": 0.75,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 3.88,
+   "ev": "ready",
+   "unit": "A",
+   "q": 1
+  },
+  {
+   "t": 3.88,
+   "ev": "menu",
+   "unit": "A",
+   "queued": 0
+  },
+  {
+   "t": 3.88,
+   "ev": "shoot",
+   "unit": "A",
+   "gun": "ar",
+   "part": "legFL",
+   "acc": 0.82,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 4.52,
+   "ev": "target",
+   "part": "gatling",
+   "unit": "C"
+  },
+  {
+   "t": 4.52,
+   "ev": "cast",
+   "part": "gatling",
+   "warn": 2.4,
+   "rateMul": 1
+  },
+  {
+   "t": 5.19,
+   "ev": "ready",
+   "unit": "B",
+   "q": 1
+  },
+  {
+   "t": 5.19,
+   "ev": "menu",
+   "unit": "B",
+   "queued": 0
+  },
+  {
+   "t": 5.19,
+   "ev": "shoot",
+   "unit": "B",
+   "gun": "ar",
+   "part": "legFL",
+   "acc": 0.93,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 5.95,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 5.95,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 5.95,
+   "ev": "move",
+   "unit": "C",
+   "d": 2.4,
+   "wait": 1.06,
+   "teleBefore": 0.9743999999999646
+  },
+  {
+   "t": 6.19,
+   "ev": "ready",
+   "unit": "A",
+   "q": 1
+  },
+  {
+   "t": 6.19,
+   "ev": "menu",
+   "unit": "A",
+   "queued": 0
+  },
+  {
+   "t": 6.19,
+   "ev": "shoot",
+   "unit": "A",
+   "gun": "sr",
+   "part": "legFL",
+   "acc": 0.72,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 6.51,
+   "ev": "partdead",
+   "part": "legFL"
+  },
+  {
+   "t": 6.51,
+   "ev": "legs",
+   "dead": 1,
+   "rateMul": 0.85
+  },
+  {
+   "t": 6.87,
+   "ev": "target",
+   "part": "turret",
+   "unit": "A"
+  },
+  {
+   "t": 6.87,
+   "ev": "cast",
+   "part": "turret",
+   "warn": 2.4,
+   "rateMul": 0.85
+  },
+  {
+   "t": 6.95,
+   "ev": "barrage_start",
+   "ticks": 8
+  },
+  {
+   "t": 6.95,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 7.11,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 7.31,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 7.31,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 7.31,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 7.31,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legFR",
+   "acc": 0.92,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 7.51,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 7.71,
+   "ev": "ready",
+   "unit": "B",
+   "q": 1
+  },
+  {
+   "t": 7.71,
+   "ev": "menu",
+   "unit": "B",
+   "queued": 0
+  },
+  {
+   "t": 7.71,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 7.71,
+   "ev": "shoot",
+   "unit": "B",
+   "gun": "ar",
+   "part": "legFR",
+   "acc": 0.75,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 7.91,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 8.11,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 8.15,
+   "ev": "target",
+   "part": "missile",
+   "unit": "B"
+  },
+  {
+   "t": 8.15,
+   "ev": "shutter_open",
+   "dur": 4.2
+  },
+  {
+   "t": 8.15,
+   "ev": "cast",
+   "part": "missile",
+   "warn": 3.4,
+   "rateMul": 0.85
+  },
+  {
+   "t": 8.31,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 8.51,
+   "ev": "shutter_open",
+   "dur": 3.2
+  },
+  {
+   "t": 8.51,
+   "ev": "barrage_end",
+   "ticks": 8
+  },
+  {
+   "t": 8.51,
+   "ev": "cast_end",
+   "part": "gatling"
+  },
+  {
+   "t": 9.27,
+   "ev": "impact",
+   "src": "榴弾",
+   "tag": "shell",
+   "inside": [
+    "A"
+   ]
+  },
+  {
+   "t": 9.27,
+   "ev": "hurt",
+   "n": 48,
+   "src": "榴弾",
+   "hp": 12,
+   "unit": "A"
+  },
+  {
+   "t": 9.27,
+   "ev": "cast_end",
+   "part": "turret"
+  },
+  {
+   "t": 9.39,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 9.39,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 9.39,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.72,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 9.79,
+   "ev": "ready",
+   "unit": "A",
+   "q": 1
+  },
+  {
+   "t": 9.79,
+   "ev": "menu",
+   "unit": "A",
+   "queued": 0
+  },
+  {
+   "t": 9.79,
+   "ev": "shoot",
+   "unit": "A",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 10.15,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": [
+    "B"
+   ]
+  },
+  {
+   "t": 10.15,
+   "ev": "hurt",
+   "n": 21,
+   "src": "ミサイル",
+   "hp": 39,
+   "unit": "B"
+  },
+  {
+   "t": 10.35,
+   "ev": "ready",
+   "unit": "B",
+   "q": 1
+  },
+  {
+   "t": 10.35,
+   "ev": "menu",
+   "unit": "B",
+   "queued": 0
+  },
+  {
+   "t": 10.35,
+   "ev": "move",
+   "unit": "B",
+   "d": 2.1,
+   "wait": 1.35,
+   "teleBefore": 0.1499999999999999
+  },
+  {
+   "t": 10.51,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": [
+    "B"
+   ]
+  },
+  {
+   "t": 10.51,
+   "ev": "hurt",
+   "n": 21,
+   "src": "ミサイル",
+   "hp": 18,
+   "unit": "B"
+  },
+  {
+   "t": 10.87,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 11.23,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 11.55,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 11.55,
+   "ev": "cast_end",
+   "part": "missile"
+  },
+  {
+   "t": 11.95,
+   "ev": "ready",
+   "unit": "B",
+   "q": 1
+  },
+  {
+   "t": 11.95,
+   "ev": "menu",
+   "unit": "B",
+   "queued": 0
+  },
+  {
+   "t": 11.95,
+   "ev": "shoot",
+   "unit": "B",
+   "gun": "ar",
+   "part": "legFR",
+   "acc": 0.76,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 12.71,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 12.71,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 12.71,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legFR",
+   "acc": 0.92,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 13.39,
+   "ev": "ready",
+   "unit": "A",
+   "q": 1
+  },
+  {
+   "t": 13.39,
+   "ev": "menu",
+   "unit": "A",
+   "queued": 0
+  },
+  {
+   "t": 13.39,
+   "ev": "shoot",
+   "unit": "A",
+   "gun": "ar",
+   "part": "legFR",
+   "acc": 0.82,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 14.51,
+   "ev": "ready",
+   "unit": "B",
+   "q": 1
+  },
+  {
+   "t": 14.51,
+   "ev": "menu",
+   "unit": "B",
+   "queued": 0
+  },
+  {
+   "t": 14.51,
+   "ev": "shoot",
+   "unit": "B",
+   "gun": "sr",
+   "part": "legFR",
+   "acc": 0.7,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 14.75,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 14.75,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 14.75,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "legFR",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 15.67,
+   "ev": "ready",
+   "unit": "A",
+   "q": 1
+  },
+  {
+   "t": 15.67,
+   "ev": "menu",
+   "unit": "A",
+   "queued": 0
+  },
+  {
+   "t": 15.67,
+   "ev": "shoot",
+   "unit": "A",
+   "gun": "sr",
+   "part": "legFR",
+   "acc": 0.71,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 17.31,
+   "ev": "target",
+   "part": "gatling",
+   "unit": "C"
+  },
+  {
+   "t": 17.31,
+   "ev": "cast",
+   "part": "gatling",
+   "warn": 2.4,
+   "rateMul": 0.85
+  },
+  {
+   "t": 18.07,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 18.07,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 18.07,
+   "ev": "move",
+   "unit": "C",
+   "d": 3.1,
+   "wait": 1.19,
+   "teleBefore": 1.6399999999999997
+  },
+  {
+   "t": 18.71,
+   "ev": "ready",
+   "unit": "B",
+   "q": 1
+  },
+  {
+   "t": 18.71,
+   "ev": "menu",
+   "unit": "B",
+   "queued": 0
+  },
+  {
+   "t": 18.71,
+   "ev": "shoot",
+   "unit": "B",
+   "gun": "sr",
+   "part": "legFR",
+   "acc": 0.7,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 19.03,
+   "ev": "partdead",
+   "part": "legFR"
+  },
+  {
+   "t": 19.03,
+   "ev": "legs",
+   "dead": 2,
+   "rateMul": 0.72
+  },
+  {
+   "t": 19.27,
+   "ev": "ready",
+   "unit": "A",
+   "q": 1
+  },
+  {
+   "t": 19.27,
+   "ev": "menu",
+   "unit": "A",
+   "queued": 0
+  },
+  {
+   "t": 19.27,
+   "ev": "shoot",
+   "unit": "A",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.75,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 19.31,
+   "ev": "target",
+   "part": "turret",
+   "unit": "A"
+  },
+  {
+   "t": 19.31,
+   "ev": "cast",
+   "part": "turret",
+   "warn": 2.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 19.63,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 19.63,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 19.63,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.7,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 19.71,
+   "ev": "barrage_start",
+   "ticks": 8
+  },
+  {
+   "t": 19.71,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 19.87,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 20.07,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 20.27,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 20.47,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 20.67,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 20.87,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 21.07,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 21.27,
+   "ev": "shutter_open",
+   "dur": 3.2
+  },
+  {
+   "t": 21.27,
+   "ev": "barrage_end",
+   "ticks": 8
+  },
+  {
+   "t": 21.27,
+   "ev": "cast_end",
+   "part": "gatling"
+  },
+  {
+   "t": 21.59,
+   "ev": "ready",
+   "unit": "A",
+   "q": 1
+  },
+  {
+   "t": 21.59,
+   "ev": "menu",
+   "unit": "A",
+   "queued": 0
+  },
+  {
+   "t": 21.59,
+   "ev": "move",
+   "unit": "A",
+   "d": 4.3,
+   "wait": 1.57,
+   "teleBefore": 0.11999999999999966
+  },
+  {
+   "t": 21.71,
+   "ev": "impact",
+   "src": "榴弾",
+   "tag": "shell",
+   "inside": [
+    "A"
+   ]
+  },
+  {
+   "t": 21.71,
+   "ev": "hurt",
+   "n": 48,
+   "src": "榴弾",
+   "hp": 0,
+   "unit": "A"
+  },
+  {
+   "t": 21.71,
+   "ev": "destroyed",
+   "unit": "A"
+  },
+  {
+   "t": 21.71,
+   "ev": "cast_end",
+   "part": "turret"
+  },
+  {
+   "t": 21.87,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 21.87,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 21.87,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 22.91,
+   "ev": "ready",
+   "unit": "B",
+   "q": 1
+  },
+  {
+   "t": 22.91,
+   "ev": "menu",
+   "unit": "B",
+   "queued": 0
+  },
+  {
+   "t": 22.91,
+   "ev": "shoot",
+   "unit": "B",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 24.75,
+   "ev": "target",
+   "part": "missile",
+   "unit": "B"
+  },
+  {
+   "t": 24.75,
+   "ev": "shutter_open",
+   "dur": 4.2
+  },
+  {
+   "t": 24.75,
+   "ev": "cast",
+   "part": "missile",
+   "warn": 3.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 25.19,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 25.19,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 25.19,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 26.76,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": [
+    "B"
+   ]
+  },
+  {
+   "t": 26.76,
+   "ev": "hurt",
+   "n": 21,
+   "src": "ミサイル",
+   "hp": 0,
+   "unit": "B"
+  },
+  {
+   "t": 26.76,
+   "ev": "destroyed",
+   "unit": "B"
+  },
+  {
+   "t": 27.12,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 27.48,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 27.8,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 28.16,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 28.16,
+   "ev": "cast_end",
+   "part": "missile"
+  },
+  {
+   "t": 28.52,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 28.52,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 28.52,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.72,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 30.69,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 30.69,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 30.69,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.74,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 31.65,
+   "ev": "target",
+   "part": "gatling",
+   "unit": "C"
+  },
+  {
+   "t": 31.65,
+   "ev": "cast",
+   "part": "gatling",
+   "warn": 2.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 32.91,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 32.91,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 32.91,
+   "ev": "move",
+   "unit": "C",
+   "d": 2.9,
+   "wait": 1.15,
+   "teleBefore": 1.1471999999999534
+  },
+  {
+   "t": 33.51,
+   "ev": "target",
+   "part": "turret",
+   "unit": "C"
+  },
+  {
+   "t": 33.51,
+   "ev": "cast",
+   "part": "turret",
+   "warn": 2.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 34.07,
+   "ev": "barrage_start",
+   "ticks": 8
+  },
+  {
+   "t": 34.07,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 34.23,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 34.44,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 34.44,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 34.44,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 34.44,
+   "ev": "move",
+   "unit": "C",
+   "d": 4.1,
+   "wait": 1.37,
+   "teleBefore": 1.4656000000000935
+  },
+  {
+   "t": 34.64,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 34.84,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 35.04,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 35.24,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 35.44,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 35.64,
+   "ev": "shutter_open",
+   "dur": 3.2
+  },
+  {
+   "t": 35.64,
+   "ev": "barrage_end",
+   "ticks": 8
+  },
+  {
+   "t": 35.64,
+   "ev": "cast_end",
+   "part": "gatling"
+  },
+  {
+   "t": 35.93,
+   "ev": "impact",
+   "src": "榴弾",
+   "tag": "shell",
+   "inside": []
+  },
+  {
+   "t": 35.93,
+   "ev": "cast_end",
+   "part": "turret"
+  },
+  {
+   "t": 36.29,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 36.29,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 36.29,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.72,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 39.61,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 39.61,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 39.61,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.74,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 41.81,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 41.81,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 41.81,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.74,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 42.73,
+   "ev": "target",
+   "part": "missile",
+   "unit": "C"
+  },
+  {
+   "t": 42.73,
+   "ev": "shutter_open",
+   "dur": 4.2
+  },
+  {
+   "t": 42.73,
+   "ev": "cast",
+   "part": "missile",
+   "warn": 3.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 44.01,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 44.01,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 44.01,
+   "ev": "move",
+   "unit": "C",
+   "d": 4,
+   "wait": 1.36,
+   "teleBefore": 0.7200000000000002
+  },
+  {
+   "t": 44.73,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 45.09,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 45.45,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 45.81,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 45.85,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 45.85,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 45.85,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 46.05,
+   "ev": "target",
+   "part": "gatling",
+   "unit": "C"
+  },
+  {
+   "t": 46.05,
+   "ev": "cast",
+   "part": "gatling",
+   "warn": 2.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 46.13,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 46.13,
+   "ev": "cast_end",
+   "part": "missile"
+  },
+  {
+   "t": 47.73,
+   "ev": "target",
+   "part": "turret",
+   "unit": "C"
+  },
+  {
+   "t": 47.73,
+   "ev": "cast",
+   "part": "turret",
+   "warn": 2.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 48.45,
+   "ev": "barrage_start",
+   "ticks": 8
+  },
+  {
+   "t": 48.45,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": [
+    "C"
+   ]
+  },
+  {
+   "t": 48.45,
+   "ev": "hurt",
+   "n": 4.5,
+   "src": "ガトリング",
+   "hp": 55.5,
+   "unit": "C"
+  },
+  {
+   "t": 48.61,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": [
+    "C"
+   ]
+  },
+  {
+   "t": 48.61,
+   "ev": "hurt",
+   "n": 4.5,
+   "src": "ガトリング",
+   "hp": 51,
+   "unit": "C"
+  },
+  {
+   "t": 48.81,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": [
+    "C"
+   ]
+  },
+  {
+   "t": 48.81,
+   "ev": "hurt",
+   "n": 4.5,
+   "src": "ガトリング",
+   "hp": 46.5,
+   "unit": "C"
+  },
+  {
+   "t": 49.01,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": [
+    "C"
+   ]
+  },
+  {
+   "t": 49.01,
+   "ev": "hurt",
+   "n": 4.5,
+   "src": "ガトリング",
+   "hp": 42,
+   "unit": "C"
+  },
+  {
+   "t": 49.17,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 49.17,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 49.17,
+   "ev": "move",
+   "unit": "C",
+   "d": 4.9,
+   "wait": 1.52,
+   "teleBefore": 0.9600000000000002
+  },
+  {
+   "t": 49.25,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": [
+    "C"
+   ]
+  },
+  {
+   "t": 49.25,
+   "ev": "hurt",
+   "n": 4.5,
+   "src": "ガトリング",
+   "hp": 37.5,
+   "unit": "C"
+  },
+  {
+   "t": 49.45,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": [
+    "C"
+   ]
+  },
+  {
+   "t": 49.45,
+   "ev": "hurt",
+   "n": 4.5,
+   "src": "ガトリング",
+   "hp": 33,
+   "unit": "C"
+  },
+  {
+   "t": 49.65,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 49.85,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 50.01,
+   "ev": "shutter_open",
+   "dur": 3.2
+  },
+  {
+   "t": 50.01,
+   "ev": "barrage_end",
+   "ticks": 8
+  },
+  {
+   "t": 50.01,
+   "ev": "cast_end",
+   "part": "gatling"
+  },
+  {
+   "t": 50.13,
+   "ev": "impact",
+   "src": "榴弾",
+   "tag": "shell",
+   "inside": []
+  },
+  {
+   "t": 50.13,
+   "ev": "cast_end",
+   "part": "turret"
+  },
+  {
+   "t": 51.25,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 51.25,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 51.25,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 54.59,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 54.59,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 54.59,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.74,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 56.79,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 56.79,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 56.79,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.74,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 58.99,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 58.99,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 58.99,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBL",
+   "acc": 0.74,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 60.43,
+   "ev": "target",
+   "part": "gatling",
+   "unit": "C"
+  },
+  {
+   "t": 60.43,
+   "ev": "cast",
+   "part": "gatling",
+   "warn": 2.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 60.71,
+   "ev": "target",
+   "part": "missile",
+   "unit": "C"
+  },
+  {
+   "t": 60.71,
+   "ev": "shutter_open",
+   "dur": 4.2
+  },
+  {
+   "t": 60.71,
+   "ev": "cast",
+   "part": "missile",
+   "warn": 3.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 61.19,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 61.19,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 61.19,
+   "ev": "move",
+   "unit": "C",
+   "d": 4.4,
+   "wait": 1.42,
+   "teleBefore": 1.52
+  },
+  {
+   "t": 61.91,
+   "ev": "target",
+   "part": "turret",
+   "unit": "C"
+  },
+  {
+   "t": 61.91,
+   "ev": "cast",
+   "part": "turret",
+   "warn": 2.4,
+   "rateMul": 0.72
+  },
+  {
+   "t": 62.71,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 62.83,
+   "ev": "barrage_start",
+   "ticks": 8
+  },
+  {
+   "t": 62.83,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 62.99,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 63.07,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 63.15,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 63.15,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 63.15,
+   "ev": "move",
+   "unit": "C",
+   "d": 4.7,
+   "wait": 1.48,
+   "teleBefore": 1.1600000000000001
+  },
+  {
+   "t": 63.19,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 63.39,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 63.43,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 63.59,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 63.79,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 63.79,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 63.99,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 64.11,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 64.11,
+   "ev": "cast_end",
+   "part": "missile"
+  },
+  {
+   "t": 64.19,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 64.31,
+   "ev": "impact",
+   "src": "榴弾",
+   "tag": "shell",
+   "inside": []
+  },
+  {
+   "t": 64.31,
+   "ev": "cast_end",
+   "part": "turret"
+  },
+  {
+   "t": 64.39,
+   "ev": "shutter_open",
+   "dur": 3.2
+  },
+  {
+   "t": 64.39,
+   "ev": "barrage_end",
+   "ticks": 8
+  },
+  {
+   "t": 64.39,
+   "ev": "cast_end",
+   "part": "gatling"
+  },
+  {
+   "t": 65.2,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 65.2,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 65.2,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "core",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 68.53,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 68.53,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 68.53,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "legBL",
+   "acc": 0.71,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 71.85,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 71.85,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 71.85,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "sr",
+   "part": "legBL",
+   "acc": 0.71,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 72.17,
+   "ev": "partdead",
+   "part": "legBL"
+  },
+  {
+   "t": 72.17,
+   "ev": "legs",
+   "dead": 3,
+   "rateMul": 0.61
+  },
+  {
+   "t": 75.19,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 75.19,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 75.19,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBR",
+   "acc": 0.71,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 75.27,
+   "ev": "target",
+   "part": "gatling",
+   "unit": "C"
+  },
+  {
+   "t": 75.27,
+   "ev": "cast",
+   "part": "gatling",
+   "warn": 2.4,
+   "rateMul": 0.61
+  },
+  {
+   "t": 76.79,
+   "ev": "target",
+   "part": "turret",
+   "unit": "C"
+  },
+  {
+   "t": 76.79,
+   "ev": "cast",
+   "part": "turret",
+   "warn": 2.4,
+   "rateMul": 0.61
+  },
+  {
+   "t": 77.39,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 77.39,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 77.39,
+   "ev": "move",
+   "unit": "C",
+   "d": 4.4,
+   "wait": 1.41,
+   "teleBefore": 0.2799999999999998
+  },
+  {
+   "t": 77.67,
+   "ev": "barrage_start",
+   "ticks": 8
+  },
+  {
+   "t": 77.67,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": [
+    "C"
+   ]
+  },
+  {
+   "t": 77.67,
+   "ev": "hurt",
+   "n": 4.5,
+   "src": "ガトリング",
+   "hp": 28.5,
+   "unit": "C"
+  },
+  {
+   "t": 77.83,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 78.03,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 78.23,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 78.43,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 78.63,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 78.83,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 79.06,
+   "ev": "impact",
+   "src": "ガトリング",
+   "tag": "gat",
+   "inside": []
+  },
+  {
+   "t": 79.22,
+   "ev": "impact",
+   "src": "榴弾",
+   "tag": "shell",
+   "inside": []
+  },
+  {
+   "t": 79.22,
+   "ev": "cast_end",
+   "part": "turret"
+  },
+  {
+   "t": 79.26,
+   "ev": "shutter_open",
+   "dur": 3.2
+  },
+  {
+   "t": 79.26,
+   "ev": "barrage_end",
+   "ticks": 8
+  },
+  {
+   "t": 79.26,
+   "ev": "cast_end",
+   "part": "gatling"
+  },
+  {
+   "t": 79.34,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 79.34,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 79.34,
+   "ev": "shoot",
+   "unit": "C",
+   "gun": "ar",
+   "part": "legBR",
+   "acc": 0.73,
+   "rear": false,
+   "threat": null
+  },
+  {
+   "t": 79.82,
+   "ev": "target",
+   "part": "missile",
+   "unit": "C"
+  },
+  {
+   "t": 79.82,
+   "ev": "shutter_open",
+   "dur": 4.2
+  },
+  {
+   "t": 79.82,
+   "ev": "cast",
+   "part": "missile",
+   "warn": 3.4,
+   "rateMul": 0.61
+  },
+  {
+   "t": 81.52,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 81.52,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  },
+  {
+   "t": 81.52,
+   "ev": "move",
+   "unit": "C",
+   "d": 3.7,
+   "wait": 1.29,
+   "teleBefore": 0.30719999999972036
+  },
+  {
+   "t": 81.84,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 82.2,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 82.56,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 82.88,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 83.24,
+   "ev": "impact",
+   "src": "ミサイル",
+   "tag": "missile",
+   "inside": []
+  },
+  {
+   "t": 83.24,
+   "ev": "cast_end",
+   "part": "missile"
+  },
+  {
+   "t": 83.28,
+   "ev": "ready",
+   "unit": "C",
+   "q": 1
+  },
+  {
+   "t": 83.28,
+   "ev": "menu",
+   "unit": "C",
+   "queued": 0
+  }
+ ]
+}
