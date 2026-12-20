@@ -8,7 +8,7 @@ const [,, MODE='legs', SPEED='4', SEED='1', TAG='run', QX=''] = process.argv;
 const OUT = process.env.OUT || 'output/atb4'; const PORT = process.env.PORT || 8784;
 fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
+const p = await b.newPage({ viewport: { width: +(process.env.VW||390), height: +(process.env.VH||844) }, deviceScaleFactor: 1, hasTouch: true });
 const errs = []; p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push('PE ' + e.message));
 await p.goto(`http://127.0.0.1:${PORT}/index.html?speed=${SPEED}&seed=${SEED}&${QX}`); await p.waitForFunction('window.__ready', null, { timeout: 90000 });
 const cdp = await p.context().newCDPSession(p);
