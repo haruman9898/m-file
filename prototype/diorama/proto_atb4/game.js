@@ -7,11 +7,11 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const Q = new URLSearchParams(location.search);
 const TUNE = {
-  unitHp: 50, moveBase: 0.7, movePerU: 0.2, moveMax: 12, moveSpeed: 9,
+  unitHp: 60, moveBase: 0.7, movePerU: 0.2, moveMax: 12, moveSpeed: 9,
   startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.08, regressMul: 1.0,
   waitWait: 0.8, focusK: 0.22,
-  turretPeriod: 14.0, gatPeriod: 12.0, missilePeriod: 17.0, giantSpeed: 2.0,
-  dmgShell: 32, dmgGatTick: 3, gatTicks: 8, gatDur: 1.6, dmgMissile: 14, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 13.0,
+  turretPeriod: 11.0, gatPeriod: 9.5, missilePeriod: 13.5, giantSpeed: 2.0,
+  dmgShell: 48, dmgGatTick: 4.5, gatTicks: 8, gatDur: 1.6, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 10.0,
   openAfterMissile: 4.2, openAfterGat: 3.2, fbCycle: 8, fbOpen: 4, wMul: 1.15,
 };
 for (const [k, v] of Q) if (k.startsWith('t_') && k.slice(2) in TUNE) TUNE[k.slice(2)] = +v;
@@ -39,8 +39,8 @@ const LEG_MUL = [1, 0.85, 0.72, 0.61, 0.5];
 // 銃: wait=撃った後の次ゲージまでの秒数(速い/遅い), shots=手数, rate=連射/秒, dmg=1発, aM=装甲倍率, leak=装甲越しにHPへ, eM=露出時HP倍率
 // acc=[通常,継ぎ目,掃射] の基礎命中, regress=命中1発あたり部位ゲージを戻す量
 const GUNS = {
-  ar: { label: 'アサルト', model: 'mg', wait: 1.7, shots: 5, rate: 7, dmg: 9, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], regress: 0.04, note: '' },
-  sr: { label: 'スナイパー', model: 'sr', wait: 3.4, shots: 1, rate: 1, dmg: 70, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], regress: 0.30, note: '' },
+  ar: { label: 'アサルト', model: 'mg', wait: 1.2, shots: 5, rate: 7, dmg: 13, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], regress: 0.04, note: '' },
+  sr: { label: 'スナイパー', model: 'sr', wait: 2.4, shots: 1, rate: 1, dmg: 100, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], regress: 0.30, note: '' },
 };
 const AIMS = { normal: { label: '通常' } };   // 狙い方の選択は廃止(常に通常)
 
