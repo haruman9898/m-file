@@ -1,0 +1,266 @@
+{
+ "A_legs": [
+  {
+   "legsDead": 0,
+   "rateMul": 1,
+   "gaugeRatio_vs_base": {
+    "turret": 1,
+    "gatling": 1,
+    "missile": 1
+   },
+   "giantSpeed": 2,
+   "speedRatio": 1,
+   "sampledGameSec": 4
+  },
+  {
+   "legsDead": 1,
+   "rateMul": 0.85,
+   "gaugeRatio_vs_base": {
+    "turret": 0.85,
+    "gatling": 0.85,
+    "missile": 0.85
+   },
+   "giantSpeed": 1.7,
+   "speedRatio": 0.85,
+   "sampledGameSec": 4.6
+  },
+  {
+   "legsDead": 2,
+   "rateMul": 0.72,
+   "gaugeRatio_vs_base": {
+    "turret": 0.72,
+    "gatling": 0.72,
+    "missile": 0.72
+   },
+   "giantSpeed": 1.44,
+   "speedRatio": 0.72,
+   "sampledGameSec": 3.6
+  },
+  {
+   "legsDead": 3,
+   "rateMul": 0.61,
+   "gaugeRatio_vs_base": {
+    "turret": 0.61,
+    "gatling": 0.61,
+    "missile": 0.61
+   },
+   "giantSpeed": 1.22,
+   "speedRatio": 0.61,
+   "sampledGameSec": 4.2
+  },
+  {
+   "legsDead": 4,
+   "rateMul": 0.5,
+   "gaugeRatio_vs_base": {
+    "turret": 0.5,
+    "gatling": 0.5,
+    "missile": 0.5
+   },
+   "giantSpeed": 1,
+   "speedRatio": 0.5,
+   "sampledGameSec": 4
+  }
+ ],
+ "B_cancel_turret": {
+  "before": {
+   "teles": [
+    {
+     "done": false,
+     "fire": 0
+    }
+   ],
+   "casting": 2.4,
+   "rowDisp": "flex"
+  },
+  "after": {
+   "teles": 0,
+   "casting": 0,
+   "rowDisp": "none",
+   "newLog": [
+    "partdead:turret",
+    "cancel:turret"
+   ],
+   "pg": 0
+  },
+  "post": {
+   "t": 5.599600000000002,
+   "pg": 0,
+   "casting": 0,
+   "impactsFromIt": 0
+  }
+ },
+ "B_cancel_gatling": {
+  "before": {
+   "teles": [
+    {
+     "done": true,
+     "fire": 1.4
+    }
+   ],
+   "casting": 2.4,
+   "rowDisp": "flex"
+  },
+  "after": {
+   "teles": 0,
+   "casting": 0,
+   "rowDisp": "none",
+   "newLog": [
+    "impact:ガトリング",
+    "hurt:ガトリング",
+    "partdead:gatling",
+    "cancel:gatling"
+   ],
+   "pg": 0
+  },
+  "post": {
+   "t": 6.399400000000004,
+   "pg": 0,
+   "casting": 0,
+   "impactsFromIt": 1
+  }
+ },
+ "B_cancel_missile": {
+  "before": {
+   "teles": [
+    {
+     "done": false,
+     "fire": 0
+    },
+    {
+     "done": false,
+     "fire": 0
+    },
+    {
+     "done": false,
+     "fire": 0
+    },
+    {
+     "done": false,
+     "fire": 0
+    },
+    {
+     "done": false,
+     "fire": 0
+    }
+   ],
+   "casting": 3.4,
+   "rowDisp": "flex"
+  },
+  "after": {
+   "teles": 0,
+   "casting": 0,
+   "rowDisp": "none",
+   "newLog": [
+    "partdead:missile",
+    "cancel:missile"
+   ],
+   "pg": 0
+  },
+  "post": {
+   "t": 5.599200000000005,
+   "pg": 0,
+   "casting": 0,
+   "impactsFromIt": 0
+  }
+ },
+ "C_all_weapons_dead": {
+  "hp0": [
+   50,
+   50,
+   50
+  ],
+  "t": 23.0459999999997,
+  "casts": 0,
+  "impacts": 0,
+  "hp": [
+   50,
+   50,
+   50
+  ],
+  "open": 8.488858418688991e-10,
+  "shutterT": 0,
+  "rows": [
+   "none",
+   "none",
+   "none"
+  ],
+  "tl": 0
+ },
+ "D_closed": {
+  "open": 0,
+  "tagSR": "armored",
+  "hDmgSR": 5.6
+ },
+ "D_after_missile_launch": {
+  "open": 1,
+  "tagSR": "exposed",
+  "hDmgSR": 175,
+  "log": [
+   {
+    "t": 0.44,
+    "dur": 4.2
+   }
+  ]
+ },
+ "D_closed_again": {
+  "open": 0.02,
+  "tagSR": "armored",
+  "hDmgSR": 5.6
+ },
+ "D_during_gat_barrage": {
+  "open": 0,
+  "tagSR": "armored",
+  "hDmgSR": 5.6
+ },
+ "D_after_gat_barrage": {
+  "open": 1,
+  "tagSR": "exposed",
+  "hDmgSR": 175
+ },
+ "E_gatling": {
+  "barrage": [
+   {
+    "t": 7.88,
+    "ev": "barrage_start",
+    "ticks": 8
+   },
+   {
+    "t": 9.44,
+    "ev": "barrage_end",
+    "ticks": 8
+   }
+  ],
+  "impacts": 8,
+  "times": [
+   7.88,
+   8.04,
+   8.24,
+   8.44,
+   8.64,
+   8.84,
+   9.04,
+   9.24
+  ],
+  "inside": [
+   "C",
+   "C",
+   "C",
+   "C",
+   "C",
+   "C",
+   "C",
+   "C"
+  ],
+  "hp": [
+   50,
+   22,
+   26
+  ]
+ },
+ "F_fx": {
+  "maxAmbient": 20,
+  "maxVisibleFxMeshes": 58,
+  "cap": 20
+ },
+ "errors": []
+}
