@@ -98,7 +98,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     flat|=cab
     darkT=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms])<0.5   # tinted-dark primitives (thruster bores) -> flat dark patch
     flat|=darkT
-    gm=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms]); greyT=(gm>0.6)&(gm<0.8)   # grey barrel metal -> flat patch
+    gm=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms]); greyT=(gm>0.6)&(gm<0.8)&False   # v9 flat grey barrels scored lower (e -1): disabled
     flat|=greyT
     blurflat=flat&(best>0.02)&~capdown&~darkT&~greyT
     print('blur-sampled grazing tris',int(blurflat.sum()))
