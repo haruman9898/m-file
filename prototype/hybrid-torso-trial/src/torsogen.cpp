@@ -166,8 +166,12 @@ int main(int argc,char**argv){
   }
   // --- red cables (thin, one per side beside the abdomen + one on the back)
   for(int s=-1;s<=1;s+=2){
-    cable(cred,{{s*0.228f,0.47f,0.225f},{s*0.188f,0.34f,0.272f},{s*0.150f,0.20f,0.295f}},0.0085f,{},8);
+    cable(cred,{{s*0.228f,0.47f,0.225f},{s*0.188f,0.34f,0.272f},{s*0.150f,0.20f,0.295f}},0.0105f,{},8);
     cable(cred,{{s*0.095f,0.30f,-0.130f},{s*0.140f,0.18f,-0.100f},{s*0.120f,0.06f,-0.090f}},0.008f,{},8);
+  }
+  for(int s=-1;s<=1;s+=2){   // red lines along the neck->chest pipes and beside the spine (as in the reference)
+    cable(cred,{{s*0.105f,0.835f,0.065f},{s*0.205f,0.735f,0.125f},{s*0.300f,0.645f,0.140f}},0.0100f,{},8);
+    cable(cred,{{s*0.140f,0.440f,-0.205f},{s*0.150f,0.320f,-0.150f},{s*0.145f,0.200f,-0.100f}},0.0100f,{},8);
   }
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();
   for(Mesh* m: {&armor,&mech,&cblk,&cred}){

@@ -56,14 +56,14 @@ def boxblur(a,r,it=3):
             n=a.shape[ax]; sl=lambda lo,hi:[slice(lo,hi) if i==ax else slice(None) for i in range(a.ndim)]
             a=(c[tuple(sl(2*r+1,2*r+1+n))]-c[tuple(sl(0,n))])/(2*r+1)
     return a
-def deshade(img,valid,strength=0.85,target=190.,r=28):
+def deshade(img,valid,strength=0.95,target=212.,r=28):
     L=img.mean(2); m=valid.astype(np.float64)
     bl=boxblur(L*m,r)/np.maximum(boxblur(m,r),1e-3)
     w=np.clip((bl-95)/30,0,1); w=w*w*(3-2*w)
     ratio=np.clip(target/np.maximum(bl,1),0.8,1.5); g=1+strength*w*(ratio-1)
     return np.clip(img*g[...,None],0,255).astype(np.float32)
 BLUR_R=4.0
-def main(DESHADE=True,SMOOTH=4,P_BLEND=4.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb='output/torso.glb'):
+def main(DESHADE=True,SMOOTH=4,P_BLEND=10.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb='output/torso.glb'):
     cams.reload()
     ms=read_mesh('work/mesh.bin'); names=['front','right','back','left']
     nv=[len(m['pos']) for m in ms]; voff=np.cumsum([0]+nv); nt=[len(m['idx']) for m in ms]; toff=np.cumsum([0]+nt)
@@ -117,7 +117,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=4.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
             c,r,dp=project(Pp,u); ci=np.clip(c.astype(int),0,2687); ri=np.clip(r.astype(int),0,1511)
             vis=dp>=Z[u][ri,ci]-0.012
             w=np.maximum(0,Nn@Dv[u])**P_BLEND*vis*validf[ri,ci]
-            if u==v: w=w*1.5
+            if u==v: w=w*3.0
             col=bil(src2,c,r); acc+=col*w[:,None]; ws+=w
         ok=ws>1e-6; newc=np.where(ok[:,None],acc/np.maximum(ws,1e-9)[:,None],src2[ys,xs])
         tm=TM[gi]; k2=(tm==2)[:,None]; k3=(tm==3)[:,None]   # cables: charcoal material colour + thin painted dirt
