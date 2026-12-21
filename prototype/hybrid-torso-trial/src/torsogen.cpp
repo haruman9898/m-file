@@ -58,7 +58,7 @@ static void loft(Mesh&m,float y0,float y1,float step,float kx,float kz,float n,i
   for(int e=0;e<2;e++){ auto&r=ring[e?ring.size()-1:0]; V3 c{0,0,0}; for(int i:r) c=c+m.pos[i]; c=c*(1.f/S); int ci=m.addV(c); for(int i=0;i<S;i++){ int j=(i+1)%S; if(e==0) m.tri(ci,r[j],r[i]); else m.tri(ci,r[i],r[j]); } }
 }
 // ellipsoid with radii r, rotated about Z (roll) then X (pitch)
-static void ellipsoid(Mesh&m,V3 c,V3 r,float rollDeg,float pitchDeg,int NU,int NV,float e=1.f){
+static void ellipsoid(Mesh&m,V3 c,V3 r,float rollDeg,float pitchDeg,int NU,int NV,float e=1.f,bool flat=false){
   float cr=cos(rollDeg*PI/180),sr=sin(rollDeg*PI/180),cp=cos(pitchDeg*PI/180),sp=sin(pitchDeg*PI/180);
   vector<vector<int>> g; int top=-1,bot=-1;
   auto place=[&](V3 p){ V3 q{p.x*cr-p.y*sr,p.x*sr+p.y*cr,p.z}; V3 w{q.x,q.y*cp-q.z*sp,q.y*sp+q.z*cp}; return c+w; };
@@ -71,6 +71,9 @@ static void ellipsoid(Mesh&m,V3 c,V3 r,float rollDeg,float pitchDeg,int NU,int N
   // orientation by signed volume
   double vol=0; for(size_t i=i0;i<m.idx.size();i+=3){ V3 a=m.pos[m.idx[i]],b=m.pos[m.idx[i+1]],d=m.pos[m.idx[i+2]]; vol+=dot(a,cross(b,d)); }
   if(vol<0) for(size_t i=i0;i<m.idx.size();i+=3) swap(m.idx[i+1],m.idx[i+2]);
+  if(flat){   // un-weld this primitive so every triangle gets its own (flat) normal: faceted armour look
+    vector<uint32_t> ni; for(size_t i=i0;i<m.idx.size();i+=3){ for(int k=0;k<3;k++){ int o=m.idx[i+k]; ni.push_back(m.addV(m.pos[o],m.col[o])); } }
+    m.idx.resize(i0); for(auto q:ni) m.idx.push_back(q); }
 }
 static vector<V3> catmull(const vector<V3>&c,int per){
   vector<V3> o; int n=c.size();
@@ -90,6 +93,21 @@ static void cable(Mesh&m,vector<V3> ctrl,float r,vector<float> collars,int S,flo
   for(float s:ss){ while(j+2<L.size() && L[j+1]<s) j++; float f=(s-L[j])/max(1e-6f,L[j+1]-L[j]); f=clampf(f,0,1); P.push_back(d[j]*(1-f)+d[j+1]*f); R.push_back(radiusAt(s)); }
   addTube(m,P,R,S);
 }
+
+// hollow thruster: barrel (r) + wider rim ring + open mouth with a recessed floor. axis = unit direction, mouth at c+axis*len
+static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.016f,float depth=0.04f){
+  V3 T=norm(ax); V3 u0=fabs(T.y)<0.9f? V3{0,1,0}:V3{1,0,0}; V3 u=norm(u0-T*dot(u0,T)); V3 v=cross(T,u);
+  auto ring=[&](float d,float rad){ vector<int> o; for(int k=0;k<S;k++){ float a=2*PI*k/S; o.push_back(m.addV(c+T*d+(u*cos(a)+v*sin(a))*rad)); } return o; };
+  float rimR=r*1.14f, rin=r*0.78f, dRim=len-rimW, dFloor=len-depth;
+  auto wall=[&](vector<int>&a,vector<int>&b,bool outward){ for(int k=0;k<S;k++){ int k2=(k+1)%S; if(outward) m.quad(a[k],a[k2],b[k2],b[k]); else m.quad(a[k],b[k],b[k2],a[k2]); } };
+  auto annulus=[&](vector<int>&in,vector<int>&out){ for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(in[k],out[k],out[k2],in[k2]); } };
+  auto b0=ring(0,r), b1=ring(dRim,r); wall(b0,b1,true);                     // barrel
+  auto s0=ring(dRim,r), s1=ring(dRim,rimR); annulus(s0,s1);                 // step out to the rim
+  auto r0=ring(dRim,rimR), r1=ring(len,rimR); wall(r0,r1,true);             // rim outer wall
+  auto f0=ring(len,rin), f1=ring(len,rimR); annulus(f0,f1);                 // front face of the rim
+  auto i0=ring(len,rin), i1=ring(dFloor,rin); wall(i0,i1,false);            // inner wall
+  int cf=m.addV(c+T*dFloor); auto fl=ring(dFloor,rin); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cf,fl[k],fl[k2]); }   // recessed floor
+}
 static void dumpMesh(const string&path,vector<Mesh*>&ms,vector<MatDef>&mats){
   FILE*f=fopen(path.c_str(),"wb"); int n=ms.size(); fwrite(&n,4,1,f);
   for(int i=0;i<n;i++){ Mesh&m=*ms[i]; char nm[32]={0}; snprintf(nm,32,"%s",m.name.c_str()); fwrite(nm,32,1,f); int nv=m.pos.size(),nt=m.idx.size()/3; fwrite(&nv,4,1,f);fwrite(&nt,4,1,f);
@@ -106,8 +124,8 @@ int main(int argc,char**argv){
   // --- armour plates: separate chamfered slabs standing proud of the core (chest pecs, abdomen segments, back plates, flank strips)
   const float L=0.020f,C=0.028f;
   plate(armor,0.50f,0.80f, 3.f, 74.f,L,C,3.f); plate(armor,0.50f,0.80f,-74.f,-3.f,L,C,3.f);      // pectorals
-  plate(armor,0.385f,0.492f,-40.f,40.f,L,C); plate(armor,0.272f,0.372f,-35.f,35.f,L,C);            // abdomen segments
-  plate(armor,0.150f,0.258f,-31.f,31.f,L,C); plate(armor,0.020f,0.138f,-27.f,27.f,L,C);
+  plate(armor,0.385f,0.492f,-40.f,40.f,0.016f,0.020f,4.5f); plate(armor,0.272f,0.372f,-35.f,35.f,0.016f,0.020f,4.5f);            // abdomen segments
+  plate(armor,0.150f,0.258f,-31.f,31.f,0.016f,0.020f,4.5f); plate(armor,0.020f,0.138f,-27.f,27.f,0.016f,0.020f,4.5f);
   plate(armor,0.45f,0.80f,163.f,197.f,L,C);                                                       // back centre plate
   plate(armor,0.50f,0.78f,112.f,158.f,L,C); plate(armor,0.50f,0.78f,202.f,248.f,L,C);             // shoulder-blade plates
   plate(armor,0.020f,0.125f,136.f,224.f,L,C);                                                    // pelvic chevron (back)
@@ -115,18 +133,17 @@ int main(int argc,char**argv){
   // --- shoulders: boxy domed pauldrons (superellipsoids), tilted outward
   for(int s=-1;s<=1;s+=2){
     const char*sd= s>0?"R":"L"; auto K=[&](const char*k){ return string(k)+sd; };
-    ellipsoid(armor,{s*P(K("pcx").c_str(),0.365f),P(K("pcy").c_str(),0.685f),P(K("pcz").c_str(),-0.01f)},{P(K("prx").c_str(),0.128f),P(K("pry").c_str(),0.170f),P(K("prz").c_str(),0.150f)},-s*14.f,0.f,40,26,0.72f);
-    ellipsoid(armor,{s*P(K("bcx").c_str(),0.185f),P(K("bcy").c_str(),0.800f),P(K("bcz").c_str(),-0.235f)},{P(K("brx").c_str(),0.150f),P(K("bry").c_str(),0.120f),P(K("brz").c_str(),0.105f)},-s*8.f,0.f,32,20,0.75f);
-    ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{0.120f,0.110f,0.070f},-s*6.f,0.f,28,16,0.8f);
-    ellipsoid(armor,{s*0.165f,0.875f,-0.07f},{0.115f,0.060f,0.130f},-s*22.f,0.f,28,14,0.8f);
+    ellipsoid(armor,{s*P(K("pcx").c_str(),0.365f),P(K("pcy").c_str(),0.685f),P(K("pcz").c_str(),-0.01f)},{P(K("prx").c_str(),0.128f),P(K("pry").c_str(),0.170f),P(K("prz").c_str(),0.150f)},-s*14.f,0.f,14,9,0.52f,true);
+    ellipsoid(armor,{s*P(K("bcx").c_str(),0.185f),P(K("bcy").c_str(),0.800f),P(K("bcz").c_str(),-0.235f)},{P(K("brx").c_str(),0.150f),P(K("bry").c_str(),0.120f),P(K("brz").c_str(),0.105f)},-s*8.f,0.f,12,8,0.55f,true);
+    ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{0.120f,0.110f,0.070f},-s*6.f,0.f,10,7,0.55f,true);
+    ellipsoid(armor,{s*0.165f,0.875f,-0.07f},{0.115f,0.060f,0.130f},-s*22.f,0.f,10,6,0.6f,true);
   }
   // --- mechanism: neck holder (black collar), thrusters, spine nodes, hip block
   addCyl(mech,{0,0.86f,-0.05f},{0,0.95f,-0.05f},0.115f,0.090f,32);
   for(int s=-1;s<=1;s+=2){
-    addCyl(mech,{s*0.185f,0.800f,-0.255f},{s*0.185f,0.805f,-0.385f},0.070f,0.068f,24);   // upper-back thruster (grey)
-    addCyl(mech,{s*0.375f,0.532f,-0.285f},{s*0.375f,0.532f,-0.005f},0.048f,0.048f,24);    // lower side thruster (black ring seen from the front)
-    addCyl(mech,{s*0.170f,0.490f,-0.225f},{s*0.170f,0.405f,-0.315f},0.047f,0.047f,20);   // lower back cylinders (grey, pointing back-down)
-    addCyl(mech,{s*0.170f,0.415f,-0.305f},{s*0.170f,0.398f,-0.322f},0.056f,0.056f,20);   // their mouth rings
+    thruster(mech,{s*0.185f,0.800f,-0.250f},{0,0.01f,-1},0.066f,0.140f);                    // upper-back thruster (grey)
+    thruster(mech,{s*0.375f,0.532f,-0.285f},{0,0,1},0.050f,0.280f,24,0.014f,0.03f);       // lower side thruster (mouth visible below the pauldron)
+    thruster(mech,{s*0.170f,0.492f,-0.222f},{0,-0.085f,-0.090f},0.047f,0.130f,24,0.013f,0.03f);   // lower back thruster (grey, back-down)
   }
   for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz},{hw,0.022f,0.030f}); }   // vertebra plates (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
