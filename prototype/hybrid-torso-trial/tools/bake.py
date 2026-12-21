@@ -96,7 +96,9 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=4.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     flat|=capdown
     cab=(TM>=2)&(best>-1)&~capdown     # v5: pipes/cables take the blurred painting (smooth, no stretched streaks)
     flat|=cab
-    blurflat=flat&(best>0.02)&~capdown
+    darkT=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms])<0.5   # tinted-dark primitives (thruster bores) -> flat dark patch
+    flat|=darkT
+    blurflat=flat&(best>0.02)&~capdown&~darkT
     print('blur-sampled grazing tris',int(blurflat.sum()))
     print('triangles',T,'flat',int(flat.sum()),'per view',[int(((sel==i)&~flat).sum()) for i in range(4)])
     X0,X1,Y0,Y1=150,2600,215,715; Wt=X1-X0; Hc=Y1-Y0; STRIP=96; Ht=2*Hc+STRIP
@@ -154,7 +156,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=4.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
         vs/=np.maximum(vc,1)[:,None]; FC[fm]=vs[F[fm]].mean(1)
     for k,t in enumerate(fi):
         col=FC[t]
-        if capdown[t]: col=np.array([34.,34,37])
+        if capdown[t] or darkT[t]: col=np.array([34.,34,37])
         px=(k%per)*3; py=2*Hc+(k//per)*3
         assert py+3<=Ht,'strip too small'
         atlas[py:py+3,px:px+3]=col

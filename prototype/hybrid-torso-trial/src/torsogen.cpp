@@ -29,8 +29,8 @@ static float ZBf(float y){ return lerpTab(TY,TZB,NT,y)+bandOff("dzb",y); }
 static float smooth01(float t){ t=clampf(t,0,1); return t*t*(3-2*t); }
 // Armour plate: a patch of the trunk loft (theta from the front, deg, +x side positive) between y0..y1, stood off the core by `lift`,
 // edges rolled in (chamfer width `ch`) and closed to the core with a skirt so the plate reads as a slab with thickness.
-static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch,float n=3.0f,float tilt=0.f){
-  int NY=10,NA=max(6,(int)((t1-t0)/6)); vector<vector<int>> g(NY+1,vector<int>(NA+1)); vector<vector<int>> sk;
+static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch,float n=3.0f,float tilt=0.f,int NAo=0,int NYo=0){
+  int NY=NYo>0?NYo:10,NA=NAo>0?NAo:max(6,(int)((t1-t0)/6)); vector<vector<int>> g(NY+1,vector<int>(NA+1)); vector<vector<int>> sk;
   auto base=[&](float y,float thDeg){ float hw=HWf(y), zf=ZFf(y), zb=ZBf(y); float zc=(zf+zb)/2, rz=(zf-zb)/2; float th=thDeg*PI/180;
     return V3{hw*sgnpow(sin(th),2.f/n),y,zc+rz*sgnpow(cos(th),2.f/n)}; };
   auto pt=[&](float y,float thDeg,float off){ V3 b=base(y,thDeg); V3 dth=base(y,thDeg+0.5f)-base(y,thDeg-0.5f), dy=base(y+0.004f,thDeg)-base(y-0.004f,thDeg); V3 nrm=norm(cross(dth,dy));
@@ -49,6 +49,7 @@ static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch
   // orientation: majority of the patch quads must face away from the trunk axis
   double sc=0; for(size_t k=i0;k<m.idx.size();k+=3){ V3 a=m.pos[m.idx[k]],b=m.pos[m.idx[k+1]],c=m.pos[m.idx[k+2]]; V3 n=cross(b-a,c-a); V3 cen=(a+b+c)*(1.f/3); sc+=dot(n,V3{cen.x,0,cen.z-0.0f}); }
   if(sc<0) for(size_t k=i0;k<m.idx.size();k+=3) swap(m.idx[k+1],m.idx[k+2]);
+  if(NAo>0){ vector<uint32_t> ni; for(size_t k=i0;k<m.idx.size();k+=3) for(int q=0;q<3;q++){ int o=m.idx[k+q]; ni.push_back(m.addV(m.pos[o],m.col[o])); } m.idx.resize(i0); for(auto q:ni) m.idx.push_back(q); }   // facets: flat normals
 }
 static void loft(Mesh&m,float y0,float y1,float step,float kx,float kz,float n,int S){
   vector<vector<int>> ring; vector<float> ys; for(float y=y0;y<y1+1e-4f;y+=step) ys.push_back(min(y,y1));
@@ -97,7 +98,8 @@ static void cable(Mesh&m,vector<V3> ctrl,float r,vector<float> collars,int S,flo
 // hollow thruster: barrel (r) + wider rim ring + open mouth with a recessed floor. axis = unit direction, mouth at c+axis*len
 static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.016f,float depth=0.04f){
   V3 T=norm(ax); V3 u0=fabs(T.y)<0.9f? V3{0,1,0}:V3{1,0,0}; V3 u=norm(u0-T*dot(u0,T)); V3 v=cross(T,u);
-  auto ring=[&](float d,float rad){ vector<int> o; for(int k=0;k<S;k++){ float a=2*PI*k/S; o.push_back(m.addV(c+T*d+(u*cos(a)+v*sin(a))*rad)); } return o; };
+  auto ring=[&](float d,float rad,V3 tint={1,1,1}){ vector<int> o; for(int k=0;k<S;k++){ float a=2*PI*k/S; o.push_back(m.addV(c+T*d+(u*cos(a)+v*sin(a))*rad,tint)); } return o; };
+  const V3 DK{0.2f,0.2f,0.2f};
   float rimR=r*1.14f, rin=r*0.78f, dRim=len-rimW, dFloor=len-depth;
   auto wall=[&](vector<int>&a,vector<int>&b,bool outward){ for(int k=0;k<S;k++){ int k2=(k+1)%S; if(outward) m.quad(a[k],a[k2],b[k2],b[k]); else m.quad(a[k],b[k],b[k2],a[k2]); } };
   auto annulus=[&](vector<int>&in,vector<int>&out){ for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(in[k],out[k],out[k2],in[k2]); } };
@@ -105,8 +107,9 @@ static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.0
   auto s0=ring(dRim,r), s1=ring(dRim,rimR); annulus(s0,s1);                 // step out to the rim
   auto r0=ring(dRim,rimR), r1=ring(len,rimR); wall(r0,r1,true);             // rim outer wall
   auto f0=ring(len,rin), f1=ring(len,rimR); annulus(f0,f1);                 // front face of the rim
-  auto i0=ring(len,rin), i1=ring(dFloor,rin); wall(i0,i1,false);            // inner wall
-  int cf=m.addV(c+T*dFloor); auto fl=ring(dFloor,rin); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cf,fl[k],fl[k2]); }   // recessed floor
+  auto i0=ring(len,rin,DK), i1=ring(dFloor,rin,DK); wall(i0,i1,false);      // inner wall (dark)
+  int cf=m.addV(c+T*dFloor,DK); auto fl=ring(dFloor,rin,DK); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cf,fl[k],fl[k2]); }   // recessed floor (dark)
+  int cb=m.addV(c); auto bk=ring(0,r); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cb,bk[k2],bk[k]); }   // closed back end (an open back end showed as thin slivers)
 }
 static void dumpMesh(const string&path,vector<Mesh*>&ms,vector<MatDef>&mats){
   FILE*f=fopen(path.c_str(),"wb"); int n=ms.size(); fwrite(&n,4,1,f);
@@ -123,11 +126,11 @@ int main(int argc,char**argv){
   loft(mech,0.0f,0.975f,0.01f,0.94f,0.95f,3.0f,56);
   // --- armour plates: separate chamfered slabs standing proud of the core (chest pecs, abdomen segments, back plates, flank strips)
   const float L=0.020f,C=0.028f;
-  plate(armor,0.50f,0.80f, 3.f, 74.f,L,C,3.f); plate(armor,0.50f,0.80f,-74.f,-3.f,L,C,3.f);      // pectorals
-  plate(armor,0.385f,0.492f,-40.f,40.f,0.016f,0.020f,4.5f); plate(armor,0.272f,0.372f,-35.f,35.f,0.016f,0.020f,4.5f);            // abdomen segments
-  plate(armor,0.150f,0.258f,-31.f,31.f,0.016f,0.020f,4.5f); plate(armor,0.020f,0.138f,-27.f,27.f,0.016f,0.020f,4.5f);
-  plate(armor,0.45f,0.80f,163.f,197.f,L,C);                                                       // back centre plate
-  plate(armor,0.50f,0.78f,112.f,158.f,L,C); plate(armor,0.50f,0.78f,202.f,248.f,L,C);             // shoulder-blade plates
+  plate(armor,0.50f,0.80f, 3.f, 74.f,L,C,3.f,0.f,5,5); plate(armor,0.50f,0.80f,-74.f,-3.f,L,C,3.f,0.f,5,5);      // pectorals
+  plate(armor,0.385f,0.492f,-40.f,40.f,0.016f,0.020f,4.5f,0.f,6,3); plate(armor,0.272f,0.372f,-35.f,35.f,0.016f,0.020f,4.5f,0.f,6,3);            // abdomen segments
+  plate(armor,0.150f,0.258f,-31.f,31.f,0.016f,0.020f,4.5f,0.f,6,3); plate(armor,0.020f,0.138f,-27.f,27.f,0.016f,0.020f,4.5f,0.f,6,3);
+  plate(armor,0.45f,0.80f,163.f,197.f,L,C,3.f,0.f,3,5);                                                       // back centre plate
+  plate(armor,0.50f,0.78f,112.f,158.f,L,C,3.f,0.f,4,5); plate(armor,0.50f,0.78f,202.f,248.f,L,C,3.f,0.f,4,5);             // shoulder-blade plates
   plate(armor,0.020f,0.125f,136.f,224.f,L,C);                                                    // pelvic chevron (back)
   plate(armor,0.26f,0.42f,64.f,102.f,0.014f,0.02f); plate(armor,0.26f,0.42f,-102.f,-64.f,0.014f,0.02f);   // flank strips
   // --- shoulders: boxy domed pauldrons (superellipsoids), tilted outward
@@ -143,7 +146,7 @@ int main(int argc,char**argv){
   for(int s=-1;s<=1;s+=2){
     thruster(mech,{s*0.185f,0.800f,-0.250f},{0,0.01f,-1},0.066f,0.140f);                    // upper-back thruster (grey)
     thruster(mech,{s*0.375f,0.532f,-0.285f},{0,0,1},0.050f,0.280f,24,0.014f,0.03f);       // lower side thruster (mouth visible below the pauldron)
-    thruster(mech,{s*0.170f,0.492f,-0.222f},{0,-0.085f,-0.090f},0.047f,0.130f,24,0.013f,0.03f);   // lower back thruster (grey, back-down)
+    thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.058f,0.150f,28,0.016f,0.035f);   // lower back thruster (grey, back-down)
   }
   for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz},{hw,0.022f,0.030f}); }   // vertebra plates (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
