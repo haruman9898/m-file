@@ -1,0 +1,5 @@
+headgen
+rast
+*.ids
+*.rgba
+__pycache__/
