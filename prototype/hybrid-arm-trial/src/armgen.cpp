@@ -94,14 +94,18 @@ static void dumpMesh(const string&path,vector<Mesh*>&ms,vector<MatDef>&mats){
 
 
 // finger: chain of capsules from p0 along dir (unit), segment lengths L[], radius r0->r1, curl (deg per joint, toward +z)
+static const V3 DARKA{0.2f,0.2f,0.2f};
 static const V3 FT{0.52f,0.52f,0.52f}, FJ{0.58f,0.58f,0.58f};   // finger tint -> flat dark grey in the bake
 static void finger(Mesh&m,V3 p0,V3 dir,vector<float> L,float r0,float r1,float curlDeg){
   V3 p=p0; V3 d=dir; int n=L.size(); ETINT=FT;
   for(int k=0;k<n;k++){ float ra=r0+(r1-r0)*k/n, rb=r0+(r1-r0)*(k+1)/n; float c=cos(curlDeg*PI/180), s=sin(curlDeg*PI/180);
-    // rotate d about the x axis toward +z
-    V3 d2{d.x,d.y*c+ -d.z*s*0.f - 0.f, d.z}; d2={d.x,d.y*c-fabs(d.y)*0.f,d.z}; d2={d.x,d.y*c,d.z+(-d.y)*s}; d2=norm(d2); d=d2;
-    V3 q=p+d*L[k]; addCyl(m,p,q,ra*1.02f,rb*1.02f,12,FT); ETINT=FJ; { V3 a=p+d*(L[k]*0.06f),b=q-d*(L[k]*0.06f); addCyl(m,q-d*0.012f,q+d*0.004f,rb*1.20f,rb*1.20f,12,FJ); addCyl(m,p-d*0.002f,p+d*0.010f,ra*1.20f,ra*1.20f,12,FJ); } ETINT=FT; p=q; }
-  ETINT=FT; ellipsoid(m,p,{r1*1.05f,r1*1.05f,r1*1.05f},0,0,12,8); }
+    d=norm(V3{d.x,d.y*c,d.z+(-d.y)*s});   // curl toward +z
+    V3 q=p+d*L[k];
+    addCyl(m,p+d*(L[k]*0.07f),q-d*(L[k]*0.07f),ra*0.95f,rb*0.95f,6,FT);                           // box-like (hexagonal) segment
+    addCyl(m,q-d*0.011f,q+d*0.003f,rb*1.28f,rb*1.28f,6,FJ);                                         // joint block at the far end
+    addCyl(m,p-d*0.002f,p+d*0.009f,ra*1.22f,ra*1.22f,6,FJ);                                         // and at the near end
+    p=q; }
+  addCyl(m,p+d*0.003f,p+d*0.014f,r1*0.80f,r1*0.45f,6,FT); }       // flat-ish tapered fingertip
 int main(int argc,char**argv){
   string out= argc>1? argv[1] : "output/arm.glb";
   armor.name="armor"; mech.name="mechanism"; cblk.name="cables_black"; cred.name="cables_red";
@@ -112,6 +116,7 @@ int main(int argc,char**argv){
   // --- shoulder cap (black drum) and its lighter rim
   addCyl(mech,{XC(0.95f),0.89f,ZC(0.95f)},{XC(0.95f),0.985f,ZC(0.95f)},0.060f,0.062f,32);
   addCyl(mech,{XC(0.99f),0.976f,ZC(0.99f)},{XC(0.99f),1.0f,ZC(0.99f)},0.064f,0.064f,32);
+  addCyl(mech,{XC(0.99f),0.998f,ZC(0.99f)},{XC(0.99f),1.006f,ZC(0.99f)},0.050f,0.050f,32);   // stepped top: second ring
   // --- white plates. upper arm: front and back shells with a dark gap at the sides; olecranon plate behind the elbow
   plate(armor,0.715f,0.925f,-74.f,74.f,0.011f,0.026f);  plate(armor,0.715f,0.925f,106.f,254.f,0.011f,0.026f);
   plate(armor,0.640f,0.790f,142.f,218.f,0.016f,0.022f);   // olecranon plate
@@ -119,12 +124,13 @@ int main(int argc,char**argv){
   // forearm: big front shell, two side plates at the back leaving a dark channel
   plate(armor,0.315f,0.650f,-142.f,142.f,0.011f,0.030f,2.8f,40);   // forearm shell wraps round the front and both sides; the back centre stays open
   // --- elbow joint: black drum with the axis along x, end caps with a round face (seen in the side views)
-  { float y=0.690f; V3 c{XC(y),y,ZC(y)}; addCyl(mech,c+V3{-0.060f,0,0},c+V3{0.060f,0,0},0.034f,0.034f,28); for(int s=-1;s<=1;s+=2) addCyl(mech,c+V3{s*0.050f,0,0},c+V3{s*0.068f,0,0},0.044f,0.044f,28); }
+  { size_t v0=mech.pos.size(); armLoft(mech,0.640f,0.745f,0.01f,0.97f,0.97f,2.6f,36); for(size_t i=v0;i<mech.col.size();i++) mech.col[i]=DARKA; }   // elbow housing: closes the gap between the upper-arm and forearm shells (dark flat colour in the bake)
+  { float y=0.690f; V3 c{XC(y),y,ZC(y)}; addCyl(mech,c+V3{-0.078f,0,0},c+V3{0.078f,0,0},0.037f,0.037f,32); for(int s=-1;s<=1;s+=2){ addCyl(mech,c+V3{s*0.060f,0,0},c+V3{s*0.082f,0,0},0.047f,0.047f,32); addCyl(mech,c+V3{s*0.080f,0,0},c+V3{s*0.086f,0,0},0.030f,0.030f,28); } }
   // --- wrist ring
   { float y0=0.275f,y1=0.305f; addCyl(mech,{XC(y0),y0,ZC(y0)},{XC(y1),y1,ZC(y1)},0.058f,0.062f,28); }
   // --- pipes + red cables in the forearm back channel and in the upper arm gap
   for(int k=-1;k<=1;k++) cable(cblk,{{XC(0.62f)+k*0.024f,0.62f,ZC(0.62f)-0.056f},{XC(0.5f)+k*0.024f,0.5f,ZC(0.5f)-0.060f},{XC(0.4f)+k*0.024f,0.4f,ZC(0.4f)-0.058f},{XC(0.31f)+k*0.020f,0.31f,ZC(0.31f)-0.050f}},0.0165f,{0.2f,0.45f,0.7f,0.9f},12,0.018f,1.3f,0.009f);
-  cable(cred,{{XC(0.60f)-0.035f,0.60f,ZC(0.6f)-0.075f},{XC(0.5f)-0.030f,0.5f,ZC(0.5f)-0.082f},{XC(0.4f)-0.036f,0.4f,ZC(0.4f)-0.078f},{XC(0.32f)-0.030f,0.32f,ZC(0.32f)-0.070f}},0.0080f,{},8);
+  cable(cred,{{XC(0.60f)-0.012f,0.60f,ZC(0.6f)-0.046f},{XC(0.5f)-0.010f,0.5f,ZC(0.5f)-0.049f},{XC(0.4f)-0.013f,0.4f,ZC(0.4f)-0.047f},{XC(0.32f)-0.010f,0.32f,ZC(0.32f)-0.041f}},0.0080f,{},8);
   // internal frame rods in the side gaps of the upper arm (dark rods with collars), so the gap shows machinery instead of a flat black band
   for(int sd=-1;sd<=1;sd+=2){ cable(cblk,{{XC(0.92f)+sd*HW(0.92f)*0.70f,0.92f,ZC(0.92f)+0.012f},{XC(0.85f)+sd*HW(0.85f)*0.74f,0.85f,ZC(0.85f)-0.010f},{XC(0.77f)+sd*HW(0.77f)*0.70f,0.77f,ZC(0.77f)+0.006f}},0.013f,{0.3f,0.6f},10,0.02f,1.35f,0.008f); }
   cable(cred,{{XC(0.93f)+0.060f,0.93f,ZC(0.93f)},{XC(0.86f)+0.066f,0.86f,ZC(0.86f)-0.02f},{XC(0.78f)+0.062f,0.78f,ZC(0.78f)},{XC(0.72f)+0.040f,0.72f,ZC(0.72f)}},0.0075f,{},8);
@@ -133,10 +139,12 @@ int main(int argc,char**argv){
   { float hz=0.071f; // palm
     ellipsoid(mech,{0,0.200f,hz},{0.084f,0.088f,0.036f},0,0,28,18,0.8f);
     ellipsoid(mech,{0,0.150f,hz},{0.086f,0.048f,0.032f},0,0,24,12,0.8f);
-    float xs[4]={0.064f,0.022f,-0.022f,-0.064f}, ang[4]={9.f,3.f,-3.f,-9.f}, scl[4]={0.90f,1.0f,0.95f,0.80f};
-    for(int f=0;f<4;f++){ float a=ang[f]*PI/180; V3 d{sin(a),-cos(a),0}; finger(mech,{xs[f],0.150f,hz},d,{0.056f*scl[f],0.043f*scl[f],0.035f*scl[f]},0.0160f,0.0105f,8.f); }
+    float xs[4]={0.062f,0.021f,-0.021f,-0.062f}, ang[4]={14.f,5.f,-5.f,-14.f}, scl[4]={0.92f,1.0f,0.96f,0.80f};
+    for(int f=0;f<4;f++){ float a=ang[f]*PI/180; V3 d{sin(a),-cos(a),0}; finger(mech,{xs[f],0.150f,hz},d,{0.062f*scl[f],0.047f*scl[f],0.038f*scl[f]},0.0165f,0.0105f,7.f); }
     // thumb (+x side)
-    { float a=38.f*PI/180; V3 d{sin(a),-cos(a),0.15f}; finger(mech,{0.078f,0.205f,hz},norm(d),{0.056f,0.048f},0.0170f,0.0125f,8.f); }
+    { ETINT=FT; addCyl(mech,{0.060f,0.255f,hz+0.004f},{0.086f,0.215f,hz+0.010f},0.021f,0.019f,6,FT);   // thumb base (metacarpal) on the wrist side
+      addCyl(mech,{0.084f,0.218f,hz+0.010f},{0.090f,0.208f,hz+0.012f},0.026f,0.026f,6,FJ);
+      float a=40.f*PI/180; V3 d{sin(a),-cos(a),0.18f}; finger(mech,{0.090f,0.208f,hz+0.012f},norm(d),{0.058f,0.050f},0.0170f,0.0120f,8.f); }
   }
   ETINT={1,1,1};
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();
