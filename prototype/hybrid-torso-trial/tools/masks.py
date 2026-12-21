@@ -1,0 +1,15 @@
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+im=np.array(Image.open('input/torso_4view.png').convert('RGB')).astype(np.float32)
+bg=np.median(im[:60].reshape(-1,3),0)
+d=np.abs(im-bg).max(2)
+m=d>22
+m=ndi.binary_opening(m,iterations=2)
+m=ndi.binary_closing(m,iterations=4)
+m=ndi.binary_fill_holes(m)
+lab,n=ndi.label(m); sz=ndi.sum(m,lab,range(1,n+1)); keep=[i+1 for i,s in enumerate(sz) if s>8000]
+m=np.isin(lab,keep)
+Image.fromarray((m*255).astype(np.uint8)).save('work/mask_all.png')
+for i in keep:
+    ys,xs=np.nonzero(lab==i); print('comp',xs.min(),xs.max(),ys.min(),ys.max())
