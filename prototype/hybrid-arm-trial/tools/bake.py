@@ -95,7 +95,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     thr=np.where(TM==0,GRAZE,GRAZE_DARK); flat=best<thr
     capdown=(fn[:,1]<-0.7)&(cen[:,1]<0.006)
     flat|=capdown
-    cab=(TM>=2)&(best>-1)&~capdown     # v5: pipes/cables take the blurred painting (smooth, no stretched streaks)
+    cab=(TM>=2)&(best>-1)&(best<0.5)&~capdown     # v5: pipes/cables take the blurred painting (smooth, no stretched streaks)
     flat|=cab
     fingT=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms]); gm_f=fingT.copy(); fingT=(fingT>0.5)&(fingT<0.6)   # fingers -> flat dark grey (joints lighter)
     flat|=fingT

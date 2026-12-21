@@ -101,22 +101,23 @@ static void finger(Mesh&m,V3 p0,V3 dir,vector<float> L,float r0,float r1,float c
     // rotate d about the x axis toward +z
     V3 d2{d.x,d.y*c+ -d.z*s*0.f - 0.f, d.z}; d2={d.x,d.y*c-fabs(d.y)*0.f,d.z}; d2={d.x,d.y*c,d.z+(-d.y)*s}; d2=norm(d2); d=d2;
     V3 q=p+d*L[k]; addCyl(m,p,q,ra*1.02f,rb*1.02f,12,FT); ETINT=FJ; { V3 a=p+d*(L[k]*0.06f),b=q-d*(L[k]*0.06f); addCyl(m,q-d*0.012f,q+d*0.004f,rb*1.20f,rb*1.20f,12,FJ); addCyl(m,p-d*0.002f,p+d*0.010f,ra*1.20f,ra*1.20f,12,FJ); } ETINT=FT; p=q; }
-}
+  ETINT=FT; ellipsoid(m,p,{r1*1.05f,r1*1.05f,r1*1.05f},0,0,12,8); }
 int main(int argc,char**argv){
   string out= argc>1? argv[1] : "output/arm.glb";
   armor.name="armor"; mech.name="mechanism"; cblk.name="cables_black"; cred.name="cables_red";
   loadProfile("work/profile.txt"); loadParams("work/params.txt");
   const float YW=0.285f;           // wrist / hand split
   // --- dark core of the arm (elbow/frame): silhouette-fitted loft, a little smaller than the silhouette so the plates stand proud
-  armLoft(mech,YW,0.985f,0.01f,0.80f,0.80f,2.6f,40);
+  armLoft(mech,YW,0.985f,0.01f,0.88f,0.88f,2.6f,40);
   // --- shoulder cap (black drum) and its lighter rim
   addCyl(mech,{XC(0.95f),0.89f,ZC(0.95f)},{XC(0.95f),0.985f,ZC(0.95f)},0.060f,0.062f,32);
   addCyl(mech,{XC(0.99f),0.976f,ZC(0.99f)},{XC(0.99f),1.0f,ZC(0.99f)},0.064f,0.064f,32);
   // --- white plates. upper arm: front and back shells with a dark gap at the sides; olecranon plate behind the elbow
-  plate(armor,0.755f,0.925f,-74.f,74.f,0.015f,0.026f);  plate(armor,0.755f,0.925f,106.f,254.f,0.015f,0.026f);
-  plate(armor,0.655f,0.745f,150.f,210.f,0.014f,0.018f);                                  // olecranon / elbow back plate
+  plate(armor,0.715f,0.925f,-74.f,74.f,0.011f,0.026f);  plate(armor,0.715f,0.925f,106.f,254.f,0.011f,0.026f);
+  plate(armor,0.640f,0.790f,142.f,218.f,0.016f,0.022f);   // olecranon plate
+  plate(armor,0.655f,0.730f,-62.f,62.f,0.011f,0.018f);     // small front elbow plate                                  // olecranon / elbow back plate
   // forearm: big front shell, two side plates at the back leaving a dark channel
-  plate(armor,0.315f,0.650f,-142.f,142.f,0.015f,0.030f,2.8f,40);   // forearm shell wraps round the front and both sides; the back centre stays open
+  plate(armor,0.315f,0.650f,-142.f,142.f,0.011f,0.030f,2.8f,40);   // forearm shell wraps round the front and both sides; the back centre stays open
   // --- elbow joint: black drum with the axis along x, end caps with a round face (seen in the side views)
   { float y=0.690f; V3 c{XC(y),y,ZC(y)}; addCyl(mech,c+V3{-0.060f,0,0},c+V3{0.060f,0,0},0.034f,0.034f,28); for(int s=-1;s<=1;s+=2) addCyl(mech,c+V3{s*0.050f,0,0},c+V3{s*0.068f,0,0},0.044f,0.044f,28); }
   // --- wrist ring
@@ -132,10 +133,10 @@ int main(int argc,char**argv){
   { float hz=0.071f; // palm
     ellipsoid(mech,{0,0.200f,hz},{0.084f,0.088f,0.036f},0,0,28,18,0.8f);
     ellipsoid(mech,{0,0.150f,hz},{0.086f,0.048f,0.032f},0,0,24,12,0.8f);
-    float xs[4]={0.062f,0.021f,-0.021f,-0.062f}, ang[4]={7.f,2.f,-3.f,-8.f}, scl[4]={0.86f,1.0f,0.96f,0.78f};
-    for(int f=0;f<4;f++){ float a=ang[f]*PI/180; V3 d{sin(a),-cos(a),0}; finger(mech,{xs[f],0.135f,hz},d,{0.050f*scl[f],0.036f*scl[f],0.030f*scl[f]},0.0155f,0.0120f,9.f); }
+    float xs[4]={0.064f,0.022f,-0.022f,-0.064f}, ang[4]={9.f,3.f,-3.f,-9.f}, scl[4]={0.90f,1.0f,0.95f,0.80f};
+    for(int f=0;f<4;f++){ float a=ang[f]*PI/180; V3 d{sin(a),-cos(a),0}; finger(mech,{xs[f],0.150f,hz},d,{0.056f*scl[f],0.043f*scl[f],0.035f*scl[f]},0.0160f,0.0105f,8.f); }
     // thumb (+x side)
-    { float a=38.f*PI/180; V3 d{sin(a),-cos(a),0.15f}; finger(mech,{0.078f,0.205f,hz},norm(d),{0.050f,0.042f},0.0155f,0.0125f,8.f); }
+    { float a=38.f*PI/180; V3 d{sin(a),-cos(a),0.15f}; finger(mech,{0.078f,0.205f,hz},norm(d),{0.056f,0.048f},0.0170f,0.0125f,8.f); }
   }
   ETINT={1,1,1};
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();
