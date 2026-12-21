@@ -112,7 +112,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.32, GRAZE_DARK=0.40, out_glb
             col=bil(src2,c,r); acc+=col*w[:,None]; ws+=w
         ok=ws>1e-6; newc=np.where(ok[:,None],acc/np.maximum(ws,1e-9)[:,None],src2[ys,xs])
         tm=TM[gi]; k2=(tm==2)[:,None]; k3=(tm==3)[:,None]   # cables: charcoal material colour + thin painted dirt
-        newc=np.where(k2,0.35*newc+0.65*np.array([30.,30,33]),newc); newc=np.where(k3,0.5*newc+0.5*np.array([122.,31,31]),newc)
+        newc=np.where(k2,0.60*newc+0.40*np.array([38.,38,42]),newc); newc=np.where(k3,0.5*newc+0.5*np.array([122.,31,31]),newc)
         atlas[ys-Y0,xs-X0]=newc; nblend+=len(ys)
     print('blended px',nblend)
     # uv

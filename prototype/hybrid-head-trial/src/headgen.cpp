@@ -192,11 +192,14 @@ static float nget(const vector<float>&a,float y){ float f=(y+0.24f)/0.01f; f=cla
 static float neckHW(float y){ float w=nget(NW,y); w=clampf(w,0.14f,0.27f); if(y>0.05f) w=min(w,0.20f-0.2f*(y-0.05f)); return w; }
 static float neckZF(float y){ float zf=nget(NZF,y)-0.012f; if(y>0.0f) zf=min(zf,0.05f-0.1f*y); return zf; }
 static V3 neckPt(float xi,float f,float y){ float zb=nget(NZB,y)+0.04f, zf=neckZF(y)-0.03f; return {xi*neckHW(y)*0.92f,y,zb+f*(zf-zb)}; }
-static void ellipLoft(Mesh&m,float y0,float y1,float step,float k){
+// smoothed rear line of the neck (box filter over +-0.05 of the measured NZB) -> pipes can hug the core back
+static float nzbS(float y){ float a=0; int c=0; for(float d=-0.05f;d<=0.0501f;d+=0.01f){ a+=nget(NZB,y+d); c++; } return a/c; }
+static float coreBack(float y){ return nzbS(y)+0.03f; }                       // rear-most z of the neck core
+static void ellipLoft(Mesh&m,float y0,float y1,float step,float kx,float kz,bool topCap){
   int S=20; vector<vector<int>> ring; vector<float> yy; for(float y=y0;y<y1+1e-4f;y+=step) yy.push_back(y); if(yy.back()<y1-1e-4f) yy.push_back(y1);
-  for(float y:yy){ float zb=nget(NZB,y)+0.03f,zf=neckZF(y)-0.02f; float zc=(zb+zf)/2,rz=(zf-zb)/2*k*1.1f,rx=neckHW(y)*k; vector<int> r; for(int i=0;i<S;i++){ float a=2*PI*i/S; r.push_back(m.addV({rx*cos(a),y,zc-rz*sin(a)})); } ring.push_back(r); }
+  for(float y:yy){ float zb=coreBack(y),zf=neckZF(y)-0.02f; float zc=(zb+zf)/2,rz=(zf-zb)/2*kz; float rx=neckHW(y)*kx; vector<int> r; for(int i=0;i<S;i++){ float a=2*PI*i/S; r.push_back(m.addV({rx*cos(a),y,zc-rz*sin(a)})); } ring.push_back(r); }
   for(size_t i=0;i+1<ring.size();i++) for(int k2=0;k2<S;k2++){ int k3=(k2+1)%S; m.quad(ring[i][k2],ring[i][k3],ring[i+1][k3],ring[i+1][k2]); }
-  for(int e=0;e<2;e++){ auto&r=ring[e?ring.size()-1:0]; V3 c{0,0,0}; for(int i:r) c=c+m.pos[i]; c=c*(1.f/S); int ci=m.addV(c); for(int i=0;i<S;i++){ int j=(i+1)%S; if(e==0) m.tri(ci,r[j],r[i]); else m.tri(ci,r[i],r[j]); } }
+  for(int e=0;e<2;e++){ if(e==1&&!topCap) continue; auto&r=ring[e?ring.size()-1:0]; V3 c{0,0,0}; for(int i:r) c=c+m.pos[i]; c=c*(1.f/S); int ci=m.addV(c); for(int i=0;i<S;i++){ int j=(i+1)%S; if(e==0) m.tri(ci,r[j],r[i]); else m.tri(ci,r[i],r[j]); } }
 }
 
 // flat band swept along a curve in the side (y,z) plane: width along the curve normal, thickness along x
@@ -256,21 +259,41 @@ int main(int argc,char**argv){
       for(auto&p:d) p.x=0; }
   }
   addCyl(mech,{0,0.02f,0.06f},{0,0.27f,0.06f},0.11f,0.10f,24);  // jaw under-frame
-  // neck core (dark fill so the bundle has no see-through gaps)
-  ellipLoft(mech,YB,0.30f,0.02f,1.0f);
-  // segmented spine (centre, back of neck) + T block
-  for(float y0=YB;y0<0.30f;y0+=0.062f){ float zz=nget(NZB,y0)+0.045f; addCyl(mech,{0,y0,zz},{0,y0+0.046f,zz},0.030f,0.030f,12); addCyl(mech,{0,y0+0.046f,zz},{0,y0+0.062f,zz},0.040f,0.040f,12); }
-  addBoxAA(mech,{0,0.33f,nget(NZB,0.33f)+0.05f},{0.075f,0.028f,0.028f});
-  // black pipes: swept tubes along the tabulated centre lines (src/neck_centerlines.h)
-  for(auto&pp:NECK_PIPES) for(int sg=-1;sg<=1;sg+=2){
-    vector<V3> cp; for(int k=0;k<5;k++) cp.push_back({sg*pp.x[k],NECK_Y[k],pp.z[k]}); reverse(cp.begin(),cp.end());
-    cable(cblk,cp,pp.r,{RING_AT[0],RING_AT[1],RING_AT[2]},12,0.02f,1.30f,0.008f);
+  // neck core (dark fill so the bundle has no see-through gaps): narrower than v3 so the pipes stand proud of it
+  ellipLoft(mech,YB,0.30f,0.02f,0.74f,1.00f,false);
+  // helper: point on the rear surface. z = core back + r + dz (dz>=0 pushes the pipe forward, still visible from behind)
+  auto PP=[&](float x,float y,float r,float dz){ return V3{x,y,coreBack(y)+r+dz}; };
+  // segmented spine (centre, back of neck): ring-banded nodes of alternating radius, rear-most part of the neck
+  { float yb=YB; int k=0; while(yb<0.30f){ float segs[2]={0.050f,0.020f}; float rr[2]={0.031f,0.046f}; int w=k%2; float zz=coreBack(yb)+0.026f-0.012f*w;
+      addCyl(mech,{0,yb,zz},{0,yb+segs[w],zz},rr[w],rr[w],14); if(w==1){ addCyl(mech,{0,yb-0.004f,zz},{0,yb+0.004f,zz},0.050f,0.050f,14);} yb+=segs[w]; k++; } }
+  addBoxAA(mech,{0,0.33f,coreBack(0.33f)+0.05f},{0.075f,0.028f,0.028f});
+  // 3 thin fins under the T block (original has 3 slits)
+  for(int i=-1;i<=1;i++) addBoxAA(mech,{i*0.012f,0.285f,coreBack(0.30f)+0.035f},{0.004f,0.020f,0.010f});
+  // inner thick pipes (2): bellows at the top (ribbed), ring bands below; vertical, hugging the back
+  for(int sg=-1;sg<=1;sg+=2){
+    vector<V3> cp={PP(sg*0.088f,-0.20f,0.032f,0.018f),PP(sg*0.080f,-0.08f,0.032f,0.004f),PP(sg*0.070f,0.06f,0.032f,0.000f),PP(sg*0.066f,0.20f,0.032f,0.004f),PP(sg*0.066f,0.31f,0.030f,0.012f)};
+    cable(cblk,cp,0.033f,{0.22f,0.46f,0.66f,0.80f,0.84f,0.88f,0.92f,0.96f},14,0.015f,1.24f,0.0045f);
+  }
+  // outer thin black pipes (2 per side), flaring outward toward the base
+  for(int sg=-1;sg<=1;sg+=2){
+    vector<V3> c1={PP(sg*0.140f,-0.20f,0.020f,0.040f),PP(sg*0.132f,-0.04f,0.020f,0.030f),PP(sg*0.126f,0.12f,0.020f,0.024f),PP(sg*0.122f,0.28f,0.020f,0.022f)};
+    cable(cblk,c1,0.021f,{0.30f,0.62f},10,0.02f,1.35f,0.007f);
+  }
+  // elbow arches: from the T block outward and then down (grey-banded bends in the original), each ends in a far-outer pipe
+  for(int sg=-1;sg<=1;sg+=2){
+    vector<V3> cp={PP(sg*0.200f,-0.16f,0.032f,0.070f),PP(sg*0.200f,-0.02f,0.032f,0.060f),PP(sg*0.184f,0.14f,0.032f,0.050f),PP(sg*0.172f,0.26f,0.032f,0.045f),PP(sg*0.150f,0.335f,0.032f,0.050f),PP(sg*0.112f,0.372f,0.032f,0.060f),PP(sg*0.070f,0.385f,0.032f,0.068f)};
+    cable(cblk,cp,0.032f,{0.15f,0.40f,0.60f,0.74f,0.86f},14,0.02f,1.28f,0.007f);
+  }
+  // lateral base pipes (the big diagonal pipes at the lower corners)
+  for(int sg=-1;sg<=1;sg+=2){
+    vector<V3> cp={PP(sg*0.200f,-0.10f,0.036f,0.100f),PP(sg*0.160f,-0.05f,0.036f,0.095f),PP(sg*0.120f,0.00f,0.036f,0.092f),PP(sg*0.090f,0.04f,0.036f,0.090f)};
+    cable(cblk,cp,0.038f,{0.30f,0.55f},14,0.02f,1.22f,0.008f);
   }
   // rear thick pipes (one per side, run backwards past the armour lip)
   for(int s=-1;s<=1;s+=2)
     cable(cblk,{{s*0.12f,0.20f,-0.15f},{s*0.12f,0.33f,-0.06f},{s*0.12f,0.36f,-0.20f},{s*0.12f,0.385f,-0.30f},{s*0.12f,0.40f,-0.35f}},0.040f,{0.55f,0.80f},12,0.02f,1.25f,0.012f);
-  // red cables: one per side (tabulated)
-  for(int sg=-1;sg<=1;sg+=2){ vector<V3> cp; for(int k=5;k>=0;k--) cp.push_back({sg*RED_X[k],RED_Y[k],RED_Z[k]}); cable(cred,cp,0.011f,{},8,0.02f); }
+  // red cables: one per side, from the bellows down, flaring outward (x 0.105 -> 0.20), visible between the black pipes
+  for(int sg=-1;sg<=1;sg+=2){ vector<V3> cp={PP(sg*0.200f,-0.18f,0.013f,0.050f),PP(sg*0.170f,-0.08f,0.013f,0.034f),PP(sg*0.138f,0.04f,0.013f,0.022f),PP(sg*0.115f,0.16f,0.013f,0.012f),PP(sg*0.106f,0.25f,0.013f,0.006f)}; cable(cred,cp,0.0125f,{},10,0.02f); }
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();
   // drop degenerate triangles
   for(Mesh* m: {&armor,&mech,&cblk,&cred}){
