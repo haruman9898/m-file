@@ -63,6 +63,7 @@ def deshade(img,valid,strength=0.95,target=212.,r=28):
     ratio=np.clip(target/np.maximum(bl,1),0.8,1.5); g=1+strength*w*(ratio-1)
     return np.clip(img*g[...,None],0,255).astype(np.float32)
 BLUR_R=4.0
+ARMOR_ONLY_OWN=True
 def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb='output/torso.glb'):
     cams.reload()
     ms=read_mesh('work/mesh.bin'); names=['front','right','back','left']
@@ -114,12 +115,14 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
         gi=g[ys,xs]; use=(sel[gi]==i)&(~flat[gi]); ys=ys[use]; xs=xs[use]; gi=gi[use]
         b1=B1[v][ys,xs][:,None].astype(np.float64); b2=B2[v][ys,xs][:,None].astype(np.float64); b0=1-b1-b2
         f=F[gi]; Pp=b0*PV[f[:,0]]+b1*PV[f[:,1]]+b2*PV[f[:,2]]; Nn=b0*NV[f[:,0]]+b1*NV[f[:,1]]+b2*NV[f[:,2]]; Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)+1e-12
+        tm0=TM[gi]
         acc=np.zeros((len(gi),3)); ws=np.zeros(len(gi))
         for u in names:
             c,r,dp=project(Pp,u); ci=np.clip(c.astype(int),0,2687); ri=np.clip(r.astype(int),0,1511)
             vis=dp>=Z[u][ri,ci]-0.012
             w=np.maximum(0,Nn@Dv[u])**P_BLEND*vis*validf[ri,ci]
             if u==v: w=w*3.0
+            elif ARMOR_ONLY_OWN: w=w*np.where(tm0==0,0.15,1.0)   # v12: armour takes (almost) only its own view -> no ghosting
             col=bil(src2,c,r); acc+=col*w[:,None]; ws+=w
         ok=ws>1e-6; newc=np.where(ok[:,None],acc/np.maximum(ws,1e-9)[:,None],src2[ys,xs])
         tm=TM[gi]; k2=(tm==2)[:,None]; k3=(tm==3)[:,None]   # cables: charcoal material colour + thin painted dirt

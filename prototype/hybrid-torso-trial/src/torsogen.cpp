@@ -97,7 +97,7 @@ static void cable(Mesh&m,vector<V3> ctrl,float r,vector<float> collars,int S,flo
 }
 
 // hollow thruster: barrel (r) + wider rim ring + open mouth with a recessed floor. axis = unit direction, mouth at c+axis*len
-static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.016f,float depth=0.04f){
+static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.016f,float depth=0.04f,bool bands=true,bool lens=false){
   V3 T=norm(ax); V3 u0=fabs(T.y)<0.9f? V3{0,1,0}:V3{1,0,0}; V3 u=norm(u0-T*dot(u0,T)); V3 v=cross(T,u);
   auto ring=[&](float d,float rad,V3 tint={1,1,1}){ vector<int> o; for(int k=0;k<S;k++){ float a=2*PI*k/S; o.push_back(m.addV(c+T*d+(u*cos(a)+v*sin(a))*rad,tint)); } return o; };
   const V3 DK{0.2f,0.2f,0.2f}, GR{0.7f,0.7f,0.7f}, GD{0.64f,0.64f,0.64f};   // DK = dark bore, GR = grey barrel metal (both baked as flat colours; only the mouth ring takes the painting)
@@ -110,7 +110,8 @@ static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.0
   auto f0=ring(len,rin,GR), f1=ring(len,rimR,GR); annulus(f0,f1);                 // front face of the rim
   auto i0=ring(len,rin,DK), i1=ring(dFloor,rin,DK); wall(i0,i1,false);      // inner wall (dark)
   int cf=m.addV(c+T*dFloor,DK); auto fl=ring(dFloor,rin,DK); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cf,fl[k],fl[k2]); }   // recessed floor (dark)
-  for(float f:{0.30f,0.52f,0.74f}){ float d0=dRim*f; addCyl(m,c+T*d0,c+T*(d0+0.012f),r*1.08f,r*1.08f,S,GD); }   // dark bands around the barrel
+  if(bands) for(float f:{0.30f,0.52f,0.74f}){ float d0=dRim*f; addCyl(m,c+T*d0,c+T*(d0+0.012f),r*1.08f,r*1.08f,S,GD); }   // dark bands around the barrel
+  if(lens){ addCyl(m,c+T*(dFloor+0.002f),c+T*(dFloor+0.012f),rin*0.62f,rin*0.62f,S,GD); addCyl(m,c+T*(dFloor+0.012f),c+T*(dFloor+0.020f),rin*0.34f,rin*0.34f,S,GR); }   // lens-like concentric rings in the bore
   int cb=m.addV(c,GR); auto bk=ring(0,r,GR); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cb,bk[k2],bk[k]); }   // closed back end (an open back end showed as thin slivers)
 }
 static void dumpMesh(const string&path,vector<Mesh*>&ms,vector<MatDef>&mats){
@@ -146,9 +147,9 @@ int main(int argc,char**argv){
   // --- mechanism: neck holder (black collar), thrusters, spine nodes, hip block
   addCyl(mech,{0,0.86f,-0.05f},{0,0.95f,-0.05f},0.115f,0.090f,32);
   for(int s=-1;s<=1;s+=2){
-    thruster(mech,{s*0.185f,0.800f,-0.250f},{0,0.01f,-1},0.066f,0.140f);                    // upper-back thruster (grey)
+    thruster(mech,{s*0.185f,0.800f,-0.250f},{0,0.01f,-1},0.066f,0.140f,28,0.016f,0.05f,false,true);                    // upper-back thruster (grey)
     thruster(mech,{s*0.375f,0.535f,-0.120f},{0,0,1},0.050f,0.135f,24,0.014f,0.03f);   // lower side thruster: short stub under the pauldron, mouth facing front (black ring in the front view)
-    thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.058f,0.150f,28,0.016f,0.035f);   // lower back thruster (grey, back-down)
+    thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.060f,0.115f,28,0.016f,0.03f,false,false);   // lower back thruster (grey, back-down)
   }
   for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz-0.004f},{hw,0.022f,0.040f}); }   // vertebra plates (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
@@ -163,7 +164,7 @@ int main(int argc,char**argv){
   for(int s=-1;s<=1;s+=2){
     for(int ri=0;ri<4;ri++){ float R=0.036f+0.024f*ri, x=s*(0.206f+0.007f*ri), z0=0.100f, y0=0.122f; vector<V3> cp; float a0=-210.f+18.f*ri, a1=60.f+10.f*ri;
       for(int k=0;k<=9;k++){ float a=(a0+(a1-a0)*k/9.f)*PI/180.f; cp.push_back({x,y0+R*sin(a),z0+R*cos(a)}); }
-      cable(cblk,cp,0.0165f,{0.35f,0.7f},10,0.015f,1.22f,0.006f); }
+      cable(cblk,cp,0.0205f,{0.35f,0.7f},10,0.015f,1.2f,0.006f); }
     cable(cred,{{s*0.2f,0.215f,0.050f},{s*0.216f,0.150f,0.020f},{s*0.222f,0.080f,0.060f},{s*0.214f,0.060f,0.140f}},0.0065f,{},8);
   }
   // --- red cables (thin, one per side beside the abdomen + one on the back)
