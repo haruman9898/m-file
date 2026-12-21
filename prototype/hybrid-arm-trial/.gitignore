@@ -1,3 +1,5 @@
 rast
 torsogen
 armgen
+*.ids
+*.rgba
