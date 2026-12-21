@@ -25,12 +25,14 @@ static float smooth01(float t){ t=clampf(t,0,1); return t*t*(3-2*t); }
 static V3 armPt(float y,float thDeg,float kx,float kz,float n){ float th=thDeg*PI/180; return {XC(y)+HW(y)*kx*sgnpow(sin(th),2.f/n),y,ZC(y)+HD(y)*kz*sgnpow(cos(th),2.f/n)}; }
 // closed loft along the arm (rows y0..y1)
 static void armLoft(Mesh&m,float y0,float y1,float step,float kx,float kz,float n,int S){
+  size_t i0=m.idx.size();
   vector<vector<int>> ring; vector<float> ys; for(float y=y0;y<y1+1e-4f;y+=step) ys.push_back(min(y,y1));
   for(float y:ys){ vector<int> r; for(int i=0;i<S;i++) r.push_back(m.addV(armPt(y,360.f*i/S,kx,kz,n))); ring.push_back(r); }
   for(size_t i=0;i+1<ring.size();i++) for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(ring[i][k],ring[i+1][k],ring[i+1][k2],ring[i][k2]); }
   for(int e=0;e<2;e++){ auto&r=ring[e?ring.size()-1:0]; V3 c{0,0,0}; for(int i:r) c=c+m.pos[i]; c=c*(1.f/S); int ci=m.addV(c); for(int i=0;i<S;i++){ int j=(i+1)%S; if(e==0) m.tri(ci,r[i],r[j]); else m.tri(ci,r[j],r[i]); } }
   // orientation: outward (signed volume)
-  double vol=0; for(size_t i=0;i<m.idx.size();i+=3){ V3 a=m.pos[m.idx[i]],b=m.pos[m.idx[i+1]],d=m.pos[m.idx[i+2]]; vol+=dot(a,cross(b,d)); }
+  double vol=0; for(size_t i=i0;i<m.idx.size();i+=3){ V3 a=m.pos[m.idx[i]],b=m.pos[m.idx[i+1]],d=m.pos[m.idx[i+2]]; vol+=dot(a,cross(b,d)); }
+  if(vol<0) for(size_t i=i0;i<m.idx.size();i+=3) swap(m.idx[i+1],m.idx[i+2]);   // the loft was inside-out: culled in the viewer and baked from the opposite view
 }
 // armour plate standing off the core (theta from the front, +x side positive), edges rolled in, skirt to the core
 static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch,float n=2.8f,int NA=0,int NY=9){
@@ -176,7 +178,11 @@ int main(int argc,char**argv){
   { size_t v0=mech.pos.size(); armLoft(mech,0.640f,0.745f,0.01f,0.97f,0.97f,2.6f,36); for(size_t i=v0;i<mech.col.size();i++) mech.col[i]=DARKA; }   // elbow housing: closes the gap between the upper-arm and forearm shells (dark flat colour in the bake)
   { float y=0.690f; V3 c{XC(y),y,ZC(y)}; addCyl(mech,c+V3{-0.078f,0,0},c+V3{0.078f,0,0},0.037f,0.037f,32); for(int s=-1;s<=1;s+=2){ addCyl(mech,c+V3{s*0.060f,0,0},c+V3{s*0.082f,0,0},0.047f,0.047f,32); addCyl(mech,c+V3{s*0.080f,0,0},c+V3{s*0.086f,0,0},0.030f,0.030f,28); } }
   // --- wrist ring
-  { float y0=0.275f,y1=0.305f; addCyl(mech,{XC(y0),y0,ZC(y0)},{XC(y1),y1,ZC(y1)},0.058f,0.062f,28); }
+  // wrist as in the drawing: a strap inside the forearm end, then a ribbed neck down into the palm. Upright discs (axis = y), so no tilted lid shows.
+  { auto mix=[&](float y){ float t=clampf((y-0.280f)/0.040f,0,1); float x=-0.016f+(XC(0.320f)+0.016f)*t, z=0.052f+(ZC(0.320f)-0.052f)*t; return V3{x,y,z}; };
+    auto disc=[&](float y0,float y1,float r){ V3 c=mix((y0+y1)*0.5f); addCyl(mech,{c.x,y0,c.z},{c.x,y1,c.z},r,r,28); };
+    disc(0.303f,0.322f,0.047f);                                                                  // strap
+    for(int k=0;k<4;k++){ float y=0.272f+0.008f*k; disc(y,y+0.0055f,0.037f); disc(y+0.0055f,y+0.0085f,0.030f); } }  // ribbed neck
   // --- pipes + red cables in the forearm back channel and in the upper arm gap
   for(int k=-1;k<=1;k++) cable(cblk,{{XC(0.62f)+k*0.024f,0.62f,ZC(0.62f)-0.056f},{XC(0.5f)+k*0.024f,0.5f,ZC(0.5f)-0.060f},{XC(0.4f)+k*0.024f,0.4f,ZC(0.4f)-0.058f},{XC(0.31f)+k*0.020f,0.31f,ZC(0.31f)-0.050f}},0.0165f,{0.2f,0.45f,0.7f,0.9f},12,0.018f,1.3f,0.009f);
   cable(cred,{{XC(0.60f)-0.012f,0.60f,ZC(0.6f)-0.046f},{XC(0.5f)-0.010f,0.5f,ZC(0.5f)-0.049f},{XC(0.4f)-0.013f,0.4f,ZC(0.4f)-0.047f},{XC(0.32f)-0.010f,0.32f,ZC(0.32f)-0.041f}},0.0080f,{},8);
