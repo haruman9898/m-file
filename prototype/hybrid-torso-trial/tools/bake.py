@@ -62,7 +62,8 @@ def deshade(img,valid,strength=0.85,target=190.,r=28):
     w=np.clip((bl-95)/30,0,1); w=w*w*(3-2*w)
     ratio=np.clip(target/np.maximum(bl,1),0.8,1.5); g=1+strength*w*(ratio-1)
     return np.clip(img*g[...,None],0,255).astype(np.float32)
-def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.30, out_glb='output/torso.glb'):
+BLUR_R=4.0
+def main(DESHADE=True,SMOOTH=4,P_BLEND=4.0, GRAZE=0.26, GRAZE_DARK=0.30, out_glb='output/torso.glb'):
     cams.reload()
     ms=read_mesh('work/mesh.bin'); names=['front','right','back','left']
     nv=[len(m['pos']) for m in ms]; voff=np.cumsum([0]+nv); nt=[len(m['idx']) for m in ms]; toff=np.cumsum([0]+nt)
@@ -93,9 +94,13 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.30, out_glb
     thr=np.where(TM==0,GRAZE,GRAZE_DARK); flat=best<thr
     capdown=(fn[:,1]<-0.7)&(cen[:,1]<0.012)
     flat|=capdown
+    blurflat=flat&(best>0.06)&~capdown
+    print('blur-sampled grazing tris',int(blurflat.sum()))
     print('triangles',T,'flat',int(flat.sum()),'per view',[int(((sel==i)&~flat).sum()) for i in range(4)])
-    X0,X1,Y0,Y1=150,2600,215,715; Wt=X1-X0; Hc=Y1-Y0; STRIP=60; Ht=Hc+STRIP
+    X0,X1,Y0,Y1=150,2600,215,715; Wt=X1-X0; Hc=Y1-Y0; STRIP=60; Ht=2*Hc+STRIP
     atlas=np.zeros((Ht,Wt,3),np.float32); atlas[:Hc]=src2[Y0:Y1,X0:X1]
+    # v3: second copy of the painting, blurred; grazing triangles that are still visible from their best view sample this (smooth, not flat patches)
+    blr=np.array(Image.fromarray(np.clip(src2[Y0:Y1,X0:X1],0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(BLUR_R))).astype(np.float32); atlas[Hc:2*Hc]=blr
     # blend pass
     nblend=0
     for i,v in enumerate(names):
@@ -123,6 +128,11 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.30, out_glb
         if not m.any(): continue
         c,r,_=project(PV,v); 
         uvT[m]=np.stack([(c[F[m]]-X0)/Wt,(r[F[m]]-Y0)/Ht],-1)
+    for i,v in enumerate(names):
+        m=blurflat&(sel==i)
+        if not m.any(): continue
+        c,r,_=project(PV,v); uvT[m]=np.stack([(c[F[m]]-X0)/Wt,(r[F[m]]-Y0+Hc)/Ht],-1)
+    flat=flat&~blurflat
     # flat patches
     fi=np.nonzero(flat)[0]; per=Wt//3
     FC=np.zeros((T,3))
@@ -143,7 +153,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.30, out_glb
     for k,t in enumerate(fi):
         col=FC[t]
         if capdown[t]: col=np.array([34.,34,37])
-        px=(k%per)*3; py=Hc+(k//per)*3
+        px=(k%per)*3; py=2*Hc+(k//per)*3
         assert py+3<=Ht,'strip too small'
         atlas[py:py+3,px:px+3]=col
         uvT[t,:,0]=(px+1.5)/Wt; uvT[t,:,1]=(py+1.5)/Ht

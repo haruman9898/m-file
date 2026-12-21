@@ -23,9 +23,9 @@ static map<string,float> PRM;
 static float P(const char*k,float d){ auto it=PRM.find(k); return it==PRM.end()?d:it->second; }
 static void loadParams(const char*path){ FILE*f=fopen(path,"r"); if(!f) return; char k[64]; float v; while(fscanf(f,"%63s %f",k,&v)==2) PRM[k]=v; fclose(f); }
 static float bandOff(const char*pre,float y){ static const float K[4]={0.05f,0.35f,0.60f,0.85f}; float v[4]; char b[32]; for(int i=0;i<4;i++){ snprintf(b,32,"%s%d",pre,i); v[i]=P(b,0.f);} if(y<=K[0])return v[0]; for(int i=0;i<3;i++) if(y<=K[i+1]){ float t=(y-K[i])/(K[i+1]-K[i]); return v[i]*(1-t)+v[i+1]*t;} return v[3]; }
-static float HWf(float y){ return HWf(y)+bandOff("dhw",y); }
-static float ZFf(float y){ return ZFf(y)+bandOff("dzf",y); }
-static float ZBf(float y){ return ZBf(y)+bandOff("dzb",y); }
+static float HWf(float y){ return lerpTab(TY,THW,NT,y)+bandOff("dhw",y); }
+static float ZFf(float y){ return lerpTab(TY,TZF,NT,y)+bandOff("dzf",y); }
+static float ZBf(float y){ return lerpTab(TY,TZB,NT,y)+bandOff("dzb",y); }
 static float smooth01(float t){ t=clampf(t,0,1); return t*t*(3-2*t); }
 // Armour plate: a patch of the trunk loft (theta from the front, deg, +x side positive) between y0..y1, stood off the core by `lift`,
 // edges rolled in (chamfer width `ch`) and closed to the core with a skirt so the plate reads as a slab with thickness.
