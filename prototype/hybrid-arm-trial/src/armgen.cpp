@@ -106,6 +106,55 @@ static void finger(Mesh&m,V3 p0,V3 dir,vector<float> L,float r0,float r1,float c
     addCyl(m,p-d*0.002f,p+d*0.009f,ra*1.22f,ra*1.22f,6,FJ);                                         // and at the near end
     p=q; }
   addCyl(m,p+d*0.003f,p+d*0.014f,r1*0.80f,r1*0.45f,6,FT); }       // flat-ish tapered fingertip
+
+// ---- hand: joint positions measured on the right-view drawing (2x crop coords X,Y); palm normal = +x, thumb toward +z (front) ----
+static V3 HP(float X,float Y,float x){ float col=980+(X-520)*0.5f, row=1050+Y*0.5f; return {x,(1425-row)/1157.f,(col-1010)/1157.f}; }
+static void fixWinding(Mesh&m,size_t i0){ V3 c{0,0,0}; int n=0; for(size_t i=i0;i<m.idx.size();i++){ c=c+m.pos[m.idx[i]]; n++; } c=c*(1.f/n); double v=0; for(size_t i=i0;i<m.idx.size();i+=3){ V3 a=m.pos[m.idx[i]]-c,b=m.pos[m.idx[i+1]]-c,d=m.pos[m.idx[i+2]]-c; v+=dot(a,cross(b,d)); } if(v<0) for(size_t i=i0;i<m.idx.size();i+=3) swap(m.idx[i+1],m.idx[i+2]); }
+// flat chamfered bar from p to q: width w (in the hand plane), thickness t (along x); flat faces (un-welded)
+static void bar(Mesh&m,V3 p,V3 q,float w0,float t0,float w1,float t1){
+  V3 d=norm(q-p); V3 tx=norm(V3{1,0,0}-d*d.x); V3 wd=norm(cross(d,tx));
+  auto ring=[&](V3 c,float w,float t){ float ch=0.28f*min(w,t); vector<V3> r; float a=t/2,b=w/2;
+    float P[8][2]={{a,-b+ch},{a,b-ch},{a-ch,b},{-a+ch,b},{-a,b-ch},{-a,-b+ch},{-a+ch,-b},{a-ch,-b}}; for(auto&k:P) r.push_back(c+tx*k[0]+wd*k[1]); return r; };
+  auto A=ring(p,w0,t0),B=ring(q,w1,t1); size_t i0=m.idx.size();
+  auto tri=[&](V3 a,V3 b,V3 c){ m.tri(m.addV(a),m.addV(b),m.addV(c)); };
+  for(int k=0;k<8;k++){ int k2=(k+1)%8; tri(A[k],B[k],B[k2]); tri(A[k],B[k2],A[k2]); }
+  for(int k=1;k<7;k++){ tri(A[0],A[k],A[k+1]); tri(B[0],B[k+1],B[k]); }
+  fixWinding(m,i0);
+}
+// hinge: pin across the thickness + a small raised block on the back of the hand (-x)
+static void hinge(Mesh&m,V3 c,float w,float t){ addCyl(m,c+V3{-t*0.62f,0,0},c+V3{t*0.62f,0,0},w*0.30f,w*0.30f,12);
+  bar(m,c+V3{-t*0.62f,0.009f,0},c+V3{-t*0.62f,-0.009f,0},w*0.55f,t*0.32f,w*0.55f,t*0.32f); }
+static void digit(Mesh&m,const vector<V3>&J,float w,float t){ int n=J.size()-1;
+  for(int k=0;k<n;k++){ V3 a=J[k],b=J[k+1]; V3 d=norm(b-a); float L=len(b-a); float wa=w*(1-0.09f*k), wb=w*(1-0.09f*(k+1));
+    if(k<n-1) bar(m,a+d*0.004f,b-d*0.004f,wa,t*(1-0.08f*k),wb,t*(1-0.08f*(k+1)));
+    else { bar(m,a+d*0.004f,a+d*(L*0.68f),wa,t*0.84f,wa*0.92f,t*0.78f); bar(m,a+d*(L*0.68f),b,wa*0.92f,t*0.78f,wa*0.42f,t*0.30f); }   // rounded fingertip
+    hinge(m,a,wa,t); }
+}
+// palm: outline polygon in the hand plane extruded along x with chamfered faces
+static void palmSlab(Mesh&m,const vector<V3>&O,float x0,float t){
+  int n=O.size(); V3 c{0,0,0}; for(auto&q:O) c=c+q; c=c*(1.f/n);
+  auto at=[&](int k,float x,float sc){ V3 q=c+(O[k]-c)*sc; q.x=x; return q; };
+  float xs[4]={x0-t/2,x0-t/4,x0+t/4,x0+t/2}, sc[4]={0.84f,1.0f,1.0f,0.84f};
+  size_t i0=m.idx.size(); auto tri=[&](V3 a,V3 b,V3 d){ m.tri(m.addV(a),m.addV(b),m.addV(d)); };
+  for(int l=0;l<3;l++) for(int k=0;k<n;k++){ int k2=(k+1)%n; tri(at(k,xs[l],sc[l]),at(k,xs[l+1],sc[l+1]),at(k2,xs[l+1],sc[l+1])); tri(at(k,xs[l],sc[l]),at(k2,xs[l+1],sc[l+1]),at(k2,xs[l],sc[l])); }
+  for(int k=1;k<n-1;k++){ tri(at(0,xs[0],sc[0]),at(k,xs[0],sc[0]),at(k+1,xs[0],sc[0])); tri(at(0,xs[3],sc[3]),at(k+1,xs[3],sc[3]),at(k,xs[3],sc[3])); }
+  fixWinding(m,i0);
+}
+static void buildHand(Mesh&m){
+  size_t v0=m.pos.size(); const float x0=-0.014f;
+  palmSlab(m,{HP(690,70,x0),HP(792,66,x0),HP(852,140,x0),HP(882,300,x0),HP(866,352,x0),HP(598,352,x0),HP(586,285,x0),HP(612,110,x0)},x0,0.044f);
+  // four fingers: knuckle, two joints, tip (slight curl toward the palm, +x)
+  float F[4][9]={{622,368,610,490,612,550,618,608, 0.021f},{695,368,693,520,697,608,702,680, 0.024f},{775,368,788,530,797,633,803,720, 0.025f},{850,362,884,505,899,593,912,674, 0.025f}};
+  for(auto&f:F){ vector<V3> J={HP(f[0],f[1],x0),HP(f[2],f[3],x0+0.003f),HP(f[4],f[5],x0+0.008f),HP(f[6],f[7],x0+0.015f)};
+    bar(m,J[0]+V3{0,0.022f,0},J[0]+V3{0,-0.004f,0},f[8]*0.95f,0.040f,f[8]*0.95f,0.032f);   // knuckle block
+    digit(m,J,f[8],f[8]*0.82f); }
+  // thumb: base bone overlapping the palm near the wrist, then two segments
+  vector<V3> T={HP(830,112,x0+0.004f),HP(884,222,x0+0.012f),HP(926,322,x0+0.020f),HP(974,430,x0+0.028f)};
+  bar(m,T[0],T[1],0.040f,0.036f,0.030f,0.028f);
+  digit(m,{T[1],T[2],T[3]},0.028f,0.024f);
+  // turn the whole hand about the vertical axis through the wrist (tuned with params.txt: handYaw, degrees)
+  float a=P("handYaw",35.f)*PI/180; V3 o{x0,0,0.052f}; for(size_t i=v0;i<m.pos.size();i++){ V3 q=m.pos[i]-o; m.pos[i]=o+V3{q.x*cos(a)+q.z*sin(a),q.y,-q.x*sin(a)+q.z*cos(a)}; }
+}
 int main(int argc,char**argv){
   string out= argc>1? argv[1] : "output/arm.glb";
   armor.name="armor"; mech.name="mechanism"; cblk.name="cables_black"; cred.name="cables_red";
@@ -135,17 +184,8 @@ int main(int argc,char**argv){
   for(int sd=-1;sd<=1;sd+=2){ cable(cblk,{{XC(0.92f)+sd*HW(0.92f)*0.70f,0.92f,ZC(0.92f)+0.012f},{XC(0.85f)+sd*HW(0.85f)*0.74f,0.85f,ZC(0.85f)-0.010f},{XC(0.77f)+sd*HW(0.77f)*0.70f,0.77f,ZC(0.77f)+0.006f}},0.013f,{0.3f,0.6f},10,0.02f,1.35f,0.008f); }
   cable(cred,{{XC(0.93f)+0.060f,0.93f,ZC(0.93f)},{XC(0.86f)+0.066f,0.86f,ZC(0.86f)-0.02f},{XC(0.78f)+0.062f,0.78f,ZC(0.78f)},{XC(0.72f)+0.040f,0.72f,ZC(0.72f)}},0.0075f,{},8);
   cable(cred,{{XC(0.60f)+0.060f,0.60f,ZC(0.6f)},{XC(0.5f)+0.064f,0.5f,ZC(0.5f)+0.01f},{XC(0.4f)+0.058f,0.4f,ZC(0.4f)-0.01f},{XC(0.32f)+0.054f,0.32f,ZC(0.32f)}},0.0075f,{},8);
-  // --- hand: palm block + four fingers + thumb (black)
-  { float hz=0.071f; // palm
-    ellipsoid(mech,{0,0.200f,hz},{0.084f,0.088f,0.036f},0,0,28,18,0.8f);
-    ellipsoid(mech,{0,0.150f,hz},{0.086f,0.048f,0.032f},0,0,24,12,0.8f);
-    float xs[4]={0.062f,0.021f,-0.021f,-0.062f}, ang[4]={14.f,5.f,-5.f,-14.f}, scl[4]={0.92f,1.0f,0.96f,0.80f};
-    for(int f=0;f<4;f++){ float a=ang[f]*PI/180; V3 d{sin(a),-cos(a),0}; finger(mech,{xs[f],0.150f,hz},d,{0.062f*scl[f],0.047f*scl[f],0.038f*scl[f]},0.0165f,0.0105f,7.f); }
-    // thumb (+x side)
-    { ETINT=FT; addCyl(mech,{0.060f,0.255f,hz+0.004f},{0.086f,0.215f,hz+0.010f},0.021f,0.019f,6,FT);   // thumb base (metacarpal) on the wrist side
-      addCyl(mech,{0.084f,0.218f,hz+0.010f},{0.090f,0.208f,hz+0.012f},0.026f,0.026f,6,FJ);
-      float a=40.f*PI/180; V3 d{sin(a),-cos(a),0.18f}; finger(mech,{0.090f,0.208f,hz+0.012f},norm(d),{0.058f,0.050f},0.0170f,0.0120f,8.f); }
-  }
+  // --- hand (palm, four fingers, thumb), black metal, textured from the drawings
+  buildHand(mech);
   ETINT={1,1,1};
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();
   for(Mesh* m: {&armor,&mech,&cblk,&cred}){
