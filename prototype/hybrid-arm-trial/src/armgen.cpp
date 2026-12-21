@@ -35,15 +35,16 @@ static void armLoft(Mesh&m,float y0,float y1,float step,float kx,float kz,float 
   if(vol<0) for(size_t i=i0;i<m.idx.size();i+=3) swap(m.idx[i+1],m.idx[i+2]);   // the loft was inside-out: culled in the viewer and baked from the opposite view
 }
 // armour plate standing off the core (theta from the front, +x side positive), edges rolled in, skirt to the core
-static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch,float n=2.8f,int NA=0,int NY=9){
+static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch,float n=2.8f,int NA=0,int NY=9,float drop=0.f){
+  auto TOP=[&](float th){ return y1-drop*(1-cos(th*PI/180))*0.5f; };
   if(NA<=0) NA=max(6,(int)((t1-t0)/7)); vector<vector<int>> g(NY+1,vector<int>(NA+1));
   auto pt=[&](float y,float th,float off){ V3 b=armPt(y,th,1,1,n); V3 dth=armPt(y,th+0.5f,1,1,n)-armPt(y,th-0.5f,1,1,n), dy=armPt(y+0.004f,th,1,1,n)-armPt(y-0.004f,th,1,1,n); V3 nr=norm(cross(dth,dy)); V3 cen{XC(y),y,ZC(y)}; if(dot(nr,b-cen)<0) nr=nr*-1.f; return b+nr*off; };
   size_t i0=m.idx.size();
-  for(int j=0;j<=NY;j++) for(int i=0;i<=NA;i++){ float fy=(float)j/NY, fa=(float)i/NA; float y=y0+(y1-y0)*fy, th=t0+(t1-t0)*fa;
+  for(int j=0;j<=NY;j++) for(int i=0;i<=NA;i++){ float fy=(float)j/NY, fa=(float)i/NA; float th=t0+(t1-t0)*fa, y=y0+(TOP(th)-y0)*fy;
     float ey=min(fy,1-fy)*(y1-y0), ea=min(fa,1-fa)*(t1-t0)*0.0016f; float e=min(ey,ea); float roll=smooth01(e/ch); float off=lift*(0.35f+0.65f*roll);
     g[j][i]=m.addV(pt(y,th,off)); }
   for(int j=0;j<NY;j++) for(int i=0;i<NA;i++) m.quad(g[j][i],g[j+1][i],g[j+1][i+1],g[j][i+1]);
-  auto skirt=[&](int j,int i,int j2,int i2){ float y=y0+(y1-y0)*j/(float)NY, th=t0+(t1-t0)*i/(float)NA, y2=y0+(y1-y0)*j2/(float)NY, th2=t0+(t1-t0)*i2/(float)NA;
+  auto skirt=[&](int j,int i,int j2,int i2){ float th=t0+(t1-t0)*i/(float)NA, th2=t0+(t1-t0)*i2/(float)NA, y=y0+(TOP(th)-y0)*j/(float)NY, y2=y0+(TOP(th2)-y0)*j2/(float)NY;
     int a=g[j][i],b=g[j2][i2]; int c=m.addV(pt(y2,th2,-0.004f)),d=m.addV(pt(y,th,-0.004f)); m.quad(a,b,c,d); };
   for(int i=0;i<NA;i++){ skirt(0,i+1,0,i); skirt(NY,i,NY,i+1); }
   for(int j=0;j<NY;j++){ skirt(j,0,j+1,0); skirt(j+1,NA,j,NA); }
@@ -144,16 +145,17 @@ static void palmSlab(Mesh&m,const vector<V3>&O,float x0,float t){
 }
 static void buildHand(Mesh&m){
   size_t v0=m.pos.size(); const float x0=-0.014f;
-  palmSlab(m,{HP(690,70,x0),HP(792,66,x0),HP(852,140,x0),HP(882,300,x0),HP(866,352,x0),HP(598,352,x0),HP(586,285,x0),HP(612,110,x0)},x0,0.044f);
+  palmSlab(m,{HP(690,70,x0),HP(792,66,x0),HP(852,140,x0),HP(882,300,x0),HP(866,352,x0),HP(598,352,x0),HP(586,285,x0),HP(612,110,x0)},x0,0.064f);
   // four fingers: knuckle, two joints, tip (slight curl toward the palm, +x)
   float F[4][9]={{622,368,610,490,612,550,618,608, 0.021f},{695,368,693,520,697,608,702,680, 0.024f},{775,368,788,530,797,633,803,720, 0.025f},{850,362,884,505,899,593,912,674, 0.025f}};
-  for(auto&f:F){ vector<V3> J={HP(f[0],f[1],x0),HP(f[2],f[3],x0+0.003f),HP(f[4],f[5],x0+0.008f),HP(f[6],f[7],x0+0.015f)};
-    bar(m,J[0]+V3{0,0.022f,0},J[0]+V3{0,-0.004f,0},f[8]*0.95f,0.040f,f[8]*0.95f,0.032f);   // knuckle block
-    digit(m,J,f[8],f[8]*0.82f); }
+  for(auto&f:F){ vector<V3> J={HP(f[0],f[1],x0),HP(f[2],f[3],x0+0.010f),HP(f[4],f[5],x0+0.026f),HP(f[6],f[7],x0+0.047f)};
+    bar(m,J[0]+V3{0,0.022f,0},J[0]+V3{0,-0.004f,0},f[8]*0.95f,0.058f,f[8]*0.95f,0.048f);   // knuckle block
+    digit(m,J,f[8],f[8]*1.12f); }
   // thumb: base bone overlapping the palm near the wrist, then two segments
-  vector<V3> T={HP(830,112,x0+0.004f),HP(884,222,x0+0.012f),HP(926,322,x0+0.020f),HP(974,430,x0+0.028f)};
-  bar(m,T[0],T[1],0.040f,0.036f,0.030f,0.028f);
-  digit(m,{T[1],T[2],T[3]},0.028f,0.024f);
+  vector<V3> T={HP(830,112,x0+0.012f),HP(884,222,x0+0.028f),HP(926,322,x0+0.044f),HP(974,430,x0+0.058f)};
+  bar(m,T[0],T[1],0.042f,0.052f,0.031f,0.038f);
+  ellipsoid(m,(T[0]+T[1])*0.5f+V3{0.008f,0.004f,-0.012f},{0.024f,0.046f,0.028f},0,0,20,14);   // thenar pad
+  digit(m,{T[1],T[2],T[3]},0.028f,0.032f);
   // turn the whole hand about the vertical axis through the wrist (tuned with params.txt: handYaw, degrees)
   float a=P("handYaw",35.f)*PI/180; V3 o{x0,0,0.052f}; for(size_t i=v0;i<m.pos.size();i++){ V3 q=m.pos[i]-o; m.pos[i]=o+V3{q.x*cos(a)+q.z*sin(a),q.y,-q.x*sin(a)+q.z*cos(a)}; }
 }
@@ -171,12 +173,12 @@ int main(int argc,char**argv){
   // --- white plates. upper arm: front and back shells with a dark gap at the sides; olecranon plate behind the elbow
   plate(armor,0.715f,0.925f,-74.f,74.f,0.011f,0.026f);  plate(armor,0.715f,0.925f,106.f,254.f,0.011f,0.026f);
   plate(armor,0.640f,0.790f,142.f,218.f,0.016f,0.022f);   // olecranon plate
-  plate(armor,0.655f,0.730f,-62.f,62.f,0.011f,0.018f);     // small front elbow plate                                  // olecranon / elbow back plate
   // forearm: big front shell, two side plates at the back leaving a dark channel
-  plate(armor,0.315f,0.650f,-142.f,142.f,0.011f,0.030f,2.8f,40);   // forearm shell wraps round the front and both sides; the back centre stays open
+  plate(armor,0.315f,0.668f,-142.f,142.f,0.011f,0.030f,2.8f,40,9,0.050f);   // forearm shell wraps round the front and both sides; the back centre stays open
   // --- elbow joint: black drum with the axis along x, end caps with a round face (seen in the side views)
-  { size_t v0=mech.pos.size(); armLoft(mech,0.640f,0.745f,0.01f,0.97f,0.97f,2.6f,36); for(size_t i=v0;i<mech.col.size();i++) mech.col[i]=DARKA; }   // elbow housing: closes the gap between the upper-arm and forearm shells (dark flat colour in the bake)
-  { float y=0.690f; V3 c{XC(y),y,ZC(y)}; addCyl(mech,c+V3{-0.078f,0,0},c+V3{0.078f,0,0},0.037f,0.037f,32); for(int s=-1;s<=1;s+=2){ addCyl(mech,c+V3{s*0.060f,0,0},c+V3{s*0.082f,0,0},0.047f,0.047f,32); addCyl(mech,c+V3{s*0.080f,0,0},c+V3{s*0.086f,0,0},0.030f,0.030f,28); } }
+  { float y=0.690f; ellipsoid(mech,{XC(y),y,ZC(y)},{0.052f,0.066f,0.058f},0,0,32,22); }   // rounded elbow body (textured from the views, no flat dark box)
+  { float y=0.690f; V3 c{XC(y),y,ZC(y)}; addCyl(mech,c+V3{-0.056f,0,0},c+V3{0.056f,0,0},0.037f,0.037f,32);
+    for(int sd=-1;sd<=1;sd+=2){ addCyl(mech,c+V3{sd*0.050f,0,0},c+V3{sd*0.064f,0,0},0.043f,0.043f,32); addCyl(mech,c+V3{sd*0.064f,0,0},c+V3{sd*0.073f,0,0},0.043f,0.030f,32); addCyl(mech,c+V3{sd*0.072f,0,0},c+V3{sd*0.076f,0,0},0.020f,0.018f,24); } }
   // --- wrist ring
   // wrist as in the drawing: a strap inside the forearm end, then a ribbed neck down into the palm. Upright discs (axis = y), so no tilted lid shows.
   { auto mix=[&](float y){ float t=clampf((y-0.280f)/0.040f,0,1); float x=-0.016f+(XC(0.320f)+0.016f)*t, z=0.052f+(ZC(0.320f)-0.052f)*t; return V3{x,y,z}; };
