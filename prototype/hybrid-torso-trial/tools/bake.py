@@ -98,7 +98,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     flat|=cab
     darkT=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms])<0.5   # tinted-dark primitives (thruster bores) -> flat dark patch
     flat|=darkT
-    gm=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms]); greyT=(gm>0.6)&(gm<0.8)&False   # v9 flat grey barrels scored lower (e -1): disabled
+    gm=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms]); greyT=(gm>0.6)&(gm<0.8); darkG=(gm>0.6)&(gm<0.675)   # v11: banded two-tone grey metal barrels (single grey scored lower)
     flat|=greyT
     blurflat=flat&(best>0.02)&~capdown&~darkT&~greyT
     print('blur-sampled grazing tris',int(blurflat.sum()))
@@ -159,7 +159,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     for k,t in enumerate(fi):
         col=FC[t]
         if capdown[t] or darkT[t]: col=np.array([34.,34,37])
-        if greyT[t]: col=np.array([112.,112,118])
+        if greyT[t]: col=np.array([60.,60,66]) if darkG[t] else np.array([132.,132,138])
         px=(k%per)*3; py=2*Hc+(k//per)*3
         assert py+3<=Ht,'strip too small'
         atlas[py:py+3,px:px+3]=col

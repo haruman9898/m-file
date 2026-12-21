@@ -17,6 +17,7 @@ static const float TZB[NT]={-0.080f,-0.080f,-0.068f,-0.115f,-0.200f,-0.220f,-0.2
 
 static float HWf(float y); static float ZFf(float y); static float ZBf(float y);
 static Mesh armor, mech, cblk, cred;
+static const V3 DARKT{0.2f,0.2f,0.2f};
 #include <map>
 #include <string>
 static map<string,float> PRM;
@@ -99,16 +100,17 @@ static void cable(Mesh&m,vector<V3> ctrl,float r,vector<float> collars,int S,flo
 static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.016f,float depth=0.04f){
   V3 T=norm(ax); V3 u0=fabs(T.y)<0.9f? V3{0,1,0}:V3{1,0,0}; V3 u=norm(u0-T*dot(u0,T)); V3 v=cross(T,u);
   auto ring=[&](float d,float rad,V3 tint={1,1,1}){ vector<int> o; for(int k=0;k<S;k++){ float a=2*PI*k/S; o.push_back(m.addV(c+T*d+(u*cos(a)+v*sin(a))*rad,tint)); } return o; };
-  const V3 DK{0.2f,0.2f,0.2f}, GR{0.7f,0.7f,0.7f};   // DK = dark bore, GR = grey barrel metal (both baked as flat colours; only the mouth ring takes the painting)
+  const V3 DK{0.2f,0.2f,0.2f}, GR{0.7f,0.7f,0.7f}, GD{0.64f,0.64f,0.64f};   // DK = dark bore, GR = grey barrel metal (both baked as flat colours; only the mouth ring takes the painting)
   float rimR=r*1.14f, rin=r*0.78f, dRim=len-rimW, dFloor=len-depth;
   auto wall=[&](vector<int>&a,vector<int>&b,bool outward){ for(int k=0;k<S;k++){ int k2=(k+1)%S; if(outward) m.quad(a[k],a[k2],b[k2],b[k]); else m.quad(a[k],b[k],b[k2],a[k2]); } };
   auto annulus=[&](vector<int>&in,vector<int>&out){ for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(in[k],out[k],out[k2],in[k2]); } };
   auto b0=ring(0,r,GR), b1=ring(dRim,r,GR); wall(b0,b1,true);                     // barrel
-  auto s0=ring(dRim,r,GR), s1=ring(dRim,rimR,GR); annulus(s0,s1);                 // step out to the rim
-  auto r0=ring(dRim,rimR,GR), r1=ring(len,rimR,GR); wall(r0,r1,true);             // rim outer wall
-  auto f0=ring(len,rin), f1=ring(len,rimR); annulus(f0,f1);                 // front face of the rim
+  auto s0=ring(dRim,r,GD), s1=ring(dRim,rimR,GD); annulus(s0,s1);                 // step out to the rim
+  auto r0=ring(dRim,rimR,GD), r1=ring(len,rimR,GD); wall(r0,r1,true);             // rim outer wall
+  auto f0=ring(len,rin,GR), f1=ring(len,rimR,GR); annulus(f0,f1);                 // front face of the rim
   auto i0=ring(len,rin,DK), i1=ring(dFloor,rin,DK); wall(i0,i1,false);      // inner wall (dark)
   int cf=m.addV(c+T*dFloor,DK); auto fl=ring(dFloor,rin,DK); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cf,fl[k],fl[k2]); }   // recessed floor (dark)
+  for(float f:{0.30f,0.52f,0.74f}){ float d0=dRim*f; addCyl(m,c+T*d0,c+T*(d0+0.012f),r*1.08f,r*1.08f,S,GD); }   // dark bands around the barrel
   int cb=m.addV(c,GR); auto bk=ring(0,r,GR); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cb,bk[k2],bk[k]); }   // closed back end (an open back end showed as thin slivers)
 }
 static void dumpMesh(const string&path,vector<Mesh*>&ms,vector<MatDef>&mats){
@@ -145,7 +147,7 @@ int main(int argc,char**argv){
   addCyl(mech,{0,0.86f,-0.05f},{0,0.95f,-0.05f},0.115f,0.090f,32);
   for(int s=-1;s<=1;s+=2){
     thruster(mech,{s*0.185f,0.800f,-0.250f},{0,0.01f,-1},0.066f,0.140f);                    // upper-back thruster (grey)
-    thruster(mech,{s*0.375f,0.532f,-0.285f},{0,0,1},0.050f,0.280f,24,0.014f,0.03f);       // lower side thruster (mouth visible below the pauldron)
+    thruster(mech,{s*0.375f,0.535f,-0.120f},{0,0,1},0.050f,0.135f,24,0.014f,0.03f);   // lower side thruster: short stub under the pauldron, mouth facing front (black ring in the front view)
     thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.058f,0.150f,28,0.016f,0.035f);   // lower back thruster (grey, back-down)
   }
   for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz-0.004f},{hw,0.022f,0.040f}); }   // vertebra plates (back, centre)
@@ -167,6 +169,7 @@ int main(int argc,char**argv){
   // --- red cables (thin, one per side beside the abdomen + one on the back)
   for(int s=-1;s<=1;s+=2){
     cable(cred,{{s*0.228f,0.47f,0.225f},{s*0.188f,0.34f,0.272f},{s*0.150f,0.20f,0.295f}},0.0105f,{},8);
+    cable(cred,{{s*0.335f,0.545f,0.165f},{s*0.292f,0.450f,0.232f},{s*0.232f,0.320f,0.282f},{s*0.184f,0.190f,0.298f},{s*0.145f,0.075f,0.304f}},0.0115f,{},8);   // red line riding the flank pipe
     cable(cred,{{s*0.095f,0.30f,-0.130f},{s*0.140f,0.18f,-0.100f},{s*0.120f,0.06f,-0.090f}},0.008f,{},8);
   }
   for(int s=-1;s<=1;s+=2){   // red lines along the neck->chest pipes and beside the spine (as in the reference)
