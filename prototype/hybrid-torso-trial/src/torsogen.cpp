@@ -49,7 +49,7 @@ static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch
   // orientation: majority of the patch quads must face away from the trunk axis
   double sc=0; for(size_t k=i0;k<m.idx.size();k+=3){ V3 a=m.pos[m.idx[k]],b=m.pos[m.idx[k+1]],c=m.pos[m.idx[k+2]]; V3 n=cross(b-a,c-a); V3 cen=(a+b+c)*(1.f/3); sc+=dot(n,V3{cen.x,0,cen.z-0.0f}); }
   if(sc<0) for(size_t k=i0;k<m.idx.size();k+=3) swap(m.idx[k+1],m.idx[k+2]);
-  if(NAo>0){ vector<uint32_t> ni; for(size_t k=i0;k<m.idx.size();k+=3) for(int q=0;q<3;q++){ int o=m.idx[k+q]; ni.push_back(m.addV(m.pos[o],m.col[o])); } m.idx.resize(i0); for(auto q:ni) m.idx.push_back(q); }   // facets: flat normals
+  if(false&&NAo>0){ vector<uint32_t> ni; for(size_t k=i0;k<m.idx.size();k+=3) for(int q=0;q<3;q++){ int o=m.idx[k+q]; ni.push_back(m.addV(m.pos[o],m.col[o])); } m.idx.resize(i0); for(auto q:ni) m.idx.push_back(q); }   // facets: flat normals
 }
 static void loft(Mesh&m,float y0,float y1,float step,float kx,float kz,float n,int S){
   vector<vector<int>> ring; vector<float> ys; for(float y=y0;y<y1+1e-4f;y+=step) ys.push_back(min(y,y1));
@@ -126,20 +126,20 @@ int main(int argc,char**argv){
   loft(mech,0.0f,0.975f,0.01f,0.94f,0.95f,3.0f,56);
   // --- armour plates: separate chamfered slabs standing proud of the core (chest pecs, abdomen segments, back plates, flank strips)
   const float L=0.020f,C=0.028f;
-  plate(armor,0.50f,0.80f, 3.f, 74.f,L,C,3.f,0.f,5,5); plate(armor,0.50f,0.80f,-74.f,-3.f,L,C,3.f,0.f,5,5);      // pectorals
-  plate(armor,0.385f,0.492f,-40.f,40.f,0.016f,0.020f,4.5f,0.f,6,3); plate(armor,0.272f,0.372f,-35.f,35.f,0.016f,0.020f,4.5f,0.f,6,3);            // abdomen segments
-  plate(armor,0.150f,0.258f,-31.f,31.f,0.016f,0.020f,4.5f,0.f,6,3); plate(armor,0.020f,0.138f,-27.f,27.f,0.016f,0.020f,4.5f,0.f,6,3);
+  plate(armor,0.50f,0.80f, 3.f, 74.f,L,C,3.f,0.f,12,8); plate(armor,0.50f,0.80f,-74.f,-3.f,L,C,3.f,0.f,12,8);      // pectorals
+  plate(armor,0.385f,0.492f,-40.f,40.f,0.016f,0.020f,4.5f,0.f,10,4); plate(armor,0.272f,0.372f,-35.f,35.f,0.016f,0.020f,4.5f,0.f,10,4);            // abdomen segments
+  plate(armor,0.150f,0.258f,-31.f,31.f,0.016f,0.020f,4.5f,0.f,10,4); plate(armor,0.020f,0.138f,-27.f,27.f,0.016f,0.020f,4.5f,0.f,10,4);
   plate(armor,0.45f,0.80f,163.f,197.f,L,C,3.f,0.f,3,5);                                                       // back centre plate
   plate(armor,0.50f,0.78f,112.f,158.f,L,C,3.f,0.f,4,5); plate(armor,0.50f,0.78f,202.f,248.f,L,C,3.f,0.f,4,5);             // shoulder-blade plates
-  plate(armor,0.020f,0.125f,136.f,224.f,L,C);                                                    // pelvic chevron (back)
+  plate(armor,0.020f,0.125f,136.f,224.f,0.026f,0.028f);                                                    // pelvic chevron (back)
   plate(armor,0.26f,0.42f,64.f,102.f,0.014f,0.02f); plate(armor,0.26f,0.42f,-102.f,-64.f,0.014f,0.02f);   // flank strips
   // --- shoulders: boxy domed pauldrons (superellipsoids), tilted outward
   for(int s=-1;s<=1;s+=2){
     const char*sd= s>0?"R":"L"; auto K=[&](const char*k){ return string(k)+sd; };
-    ellipsoid(armor,{s*P(K("pcx").c_str(),0.365f),P(K("pcy").c_str(),0.685f),P(K("pcz").c_str(),-0.01f)},{P(K("prx").c_str(),0.128f),P(K("pry").c_str(),0.170f),P(K("prz").c_str(),0.150f)},-s*14.f,0.f,14,9,0.52f,true);
-    ellipsoid(armor,{s*P(K("bcx").c_str(),0.185f),P(K("bcy").c_str(),0.800f),P(K("bcz").c_str(),-0.235f)},{P(K("brx").c_str(),0.150f),P(K("bry").c_str(),0.120f),P(K("brz").c_str(),0.105f)},-s*8.f,0.f,12,8,0.55f,true);
-    ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{0.120f,0.110f,0.070f},-s*6.f,0.f,10,7,0.55f,true);
-    ellipsoid(armor,{s*0.165f,0.875f,-0.07f},{0.115f,0.060f,0.130f},-s*22.f,0.f,10,6,0.6f,true);
+    ellipsoid(armor,{s*P(K("pcx").c_str(),0.365f),P(K("pcy").c_str(),0.685f),P(K("pcz").c_str(),-0.01f)},{P(K("prx").c_str(),0.128f),P(K("pry").c_str(),0.170f),P(K("prz").c_str(),0.150f)},-s*14.f,0.f,28,18,0.56f,false);
+    ellipsoid(armor,{s*P(K("bcx").c_str(),0.185f),P(K("bcy").c_str(),0.800f),P(K("bcz").c_str(),-0.235f)},{P(K("brx").c_str(),0.150f),P(K("bry").c_str(),0.120f),P(K("brz").c_str(),0.105f)},-s*8.f,0.f,24,16,0.58f,false);
+    ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{0.120f,0.110f,0.070f},-s*6.f,0.f,20,12,0.6f,false);
+    ellipsoid(armor,{s*0.165f,0.875f,-0.07f},{0.115f,0.060f,0.130f},-s*22.f,0.f,20,10,0.62f,false);
   }
   // --- mechanism: neck holder (black collar), thrusters, spine nodes, hip block
   addCyl(mech,{0,0.86f,-0.05f},{0,0.95f,-0.05f},0.115f,0.090f,32);
@@ -148,10 +148,11 @@ int main(int argc,char**argv){
     thruster(mech,{s*0.375f,0.532f,-0.285f},{0,0,1},0.050f,0.280f,24,0.014f,0.03f);       // lower side thruster (mouth visible below the pauldron)
     thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.058f,0.150f,28,0.016f,0.035f);   // lower back thruster (grey, back-down)
   }
-  for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz},{hw,0.022f,0.030f}); }   // vertebra plates (back, centre)
+  for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz-0.004f},{hw,0.022f,0.040f}); }   // vertebra plates (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
   for(int s=-1;s<=1;s+=2){
-    cable(cblk,{{s*0.250f,0.45f,0.215f},{s*0.210f,0.34f,0.262f},{s*0.170f,0.22f,0.285f},{s*0.130f,0.10f,0.292f}},0.030f,{0.30f,0.62f},12,0.02f,1.25f,0.008f);
+    cable(cblk,{{s*0.285f,0.52f,0.150f},{s*0.250f,0.45f,0.215f},{s*0.210f,0.34f,0.262f},{s*0.170f,0.22f,0.285f},{s*0.130f,0.10f,0.292f}},0.036f,{0.18f,0.40f,0.62f,0.84f},14,0.018f,1.34f,0.009f);
+    cable(cblk,{{s*0.130f,0.46f,0.275f},{s*0.115f,0.34f,0.300f},{s*0.100f,0.22f,0.312f},{s*0.090f,0.10f,0.312f}},0.024f,{0.3f,0.65f},10,0.02f,1.3f,0.007f);
     cable(cblk,{{s*0.085f,0.90f,0.060f},{s*0.200f,0.78f,0.120f},{s*0.290f,0.63f,0.135f},{s*0.280f,0.52f,0.150f}},0.026f,{0.40f,0.75f},10,0.02f,1.3f,0.007f);
     cable(cblk,{{s*0.150f,0.45f,-0.215f},{s*0.200f,0.34f,-0.150f},{s*0.215f,0.18f,-0.085f},{s*0.190f,0.04f,-0.070f}},0.034f,{0.5f},12,0.02f,1.25f,0.009f);
     cable(cblk,{{s*0.060f,0.20f,-0.095f},{s*0.120f,0.12f,-0.110f},{s*0.080f,0.04f,-0.100f}},0.030f,{},10);
