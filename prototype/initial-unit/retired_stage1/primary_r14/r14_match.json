@@ -1,0 +1,283 @@
+{
+ "assembled_vs_R14": {
+  "backpack": {
+   "origin_delta_mm": 0.0,
+   "parent": "torso",
+   "parent_R14": "torso",
+   "rot_maxdiff": null
+  },
+  "foot_L": {
+   "origin_delta_mm": 0.0,
+   "parent": "shin_L",
+   "parent_R14": "shin_L",
+   "rot_maxdiff": null
+  },
+  "foot_R": {
+   "origin_delta_mm": 0.0,
+   "parent": "shin_R",
+   "parent_R14": "shin_R",
+   "rot_maxdiff": null
+  },
+  "forearm_L": {
+   "origin_delta_mm": 0.0,
+   "parent": "upperarm_L",
+   "parent_R14": "upperarm_L",
+   "rot_maxdiff": null
+  },
+  "forearm_R": {
+   "origin_delta_mm": 0.0,
+   "parent": "upperarm_R",
+   "parent_R14": "upperarm_R",
+   "rot_maxdiff": null
+  },
+  "grip_L": {
+   "origin_delta_mm": 0.06,
+   "parent": "hand_L",
+   "parent_R14": "hand_L",
+   "rot_maxdiff": 0.0
+  },
+  "grip_R": {
+   "origin_delta_mm": 0.06,
+   "parent": "hand_R",
+   "parent_R14": "hand_R",
+   "rot_maxdiff": 0.0
+  },
+  "hand_L": {
+   "origin_delta_mm": 0.0,
+   "parent": "forearm_L",
+   "parent_R14": "forearm_L",
+   "rot_maxdiff": null
+  },
+  "hand_R": {
+   "origin_delta_mm": 0.0,
+   "parent": "forearm_R",
+   "parent_R14": "forearm_R",
+   "rot_maxdiff": null
+  },
+  "head": {
+   "origin_delta_mm": 0.0,
+   "parent": "torso",
+   "parent_R14": "torso",
+   "rot_maxdiff": null
+  },
+  "pelvis": {
+   "origin_delta_mm": 0.0,
+   "parent": null,
+   "parent_R14": null,
+   "rot_maxdiff": null
+  },
+  "shin_L": {
+   "origin_delta_mm": 0.0,
+   "parent": "thigh_L",
+   "parent_R14": "thigh_L",
+   "rot_maxdiff": null
+  },
+  "shin_R": {
+   "origin_delta_mm": 0.0,
+   "parent": "thigh_R",
+   "parent_R14": "thigh_R",
+   "rot_maxdiff": null
+  },
+  "support_L": {
+   "origin_delta_mm": 0.04,
+   "parent": "hand_L",
+   "parent_R14": "hand_L",
+   "rot_maxdiff": 0.0
+  },
+  "thigh_L": {
+   "origin_delta_mm": 0.0,
+   "parent": "pelvis",
+   "parent_R14": "pelvis",
+   "rot_maxdiff": null
+  },
+  "thigh_R": {
+   "origin_delta_mm": 0.0,
+   "parent": "pelvis",
+   "parent_R14": "pelvis",
+   "rot_maxdiff": null
+  },
+  "torso": {
+   "origin_delta_mm": 0.0,
+   "parent": "pelvis",
+   "parent_R14": "pelvis",
+   "rot_maxdiff": null
+  },
+  "upperarm_L": {
+   "origin_delta_mm": 0.0,
+   "parent": "torso",
+   "parent_R14": "torso",
+   "rot_maxdiff": null
+  },
+  "upperarm_R": {
+   "origin_delta_mm": 0.0,
+   "parent": "torso",
+   "parent_R14": "torso",
+   "rot_maxdiff": null
+  }
+ },
+ "R14_only": [],
+ "parts": {
+  "head": {
+   "head": {
+    "origin": [
+     0.0,
+     -0.02,
+     1.76
+    ],
+    "parent": null
+   }
+  },
+  "torso": {
+   "backpack": {
+    "origin": [
+     0.0,
+     0.27,
+     1.62
+    ],
+    "parent": "torso"
+   },
+   "torso": {
+    "origin": [
+     0.0,
+     0.0,
+     1.28
+    ],
+    "parent": null
+   }
+  },
+  "arm_R": {
+   "forearm_R": {
+    "origin": [
+     -0.4,
+     0.11,
+     1.39
+    ],
+    "parent": "upperarm_R"
+   },
+   "grip_R": {
+    "origin": [
+     -0.4802,
+     0.0247,
+     1.102
+    ],
+    "parent": "hand_R"
+   },
+   "hand_R": {
+    "origin": [
+     -0.5,
+     0.04,
+     1.15
+    ],
+    "parent": "forearm_R"
+   },
+   "upperarm_R": {
+    "origin": [
+     -0.29,
+     0.09,
+     1.69
+    ],
+    "parent": null
+   }
+  },
+  "arm_L": {
+   "forearm_L": {
+    "origin": [
+     0.4,
+     0.11,
+     1.39
+    ],
+    "parent": "upperarm_L"
+   },
+   "grip_L": {
+    "origin": [
+     0.4802,
+     0.0247,
+     1.102
+    ],
+    "parent": "hand_L"
+   },
+   "hand_L": {
+    "origin": [
+     0.5,
+     0.04,
+     1.15
+    ],
+    "parent": "forearm_L"
+   },
+   "support_L": {
+    "origin": [
+     0.4883,
+     0.0206,
+     1.0891
+    ],
+    "parent": "hand_L"
+   },
+   "upperarm_L": {
+    "origin": [
+     0.29,
+     0.09,
+     1.69
+    ],
+    "parent": null
+   }
+  },
+  "legs": {
+   "foot_L": {
+    "origin": [
+     0.27,
+     -0.01,
+     0.11
+    ],
+    "parent": "shin_L"
+   },
+   "foot_R": {
+    "origin": [
+     -0.27,
+     -0.01,
+     0.11
+    ],
+    "parent": "shin_R"
+   },
+   "pelvis": {
+    "origin": [
+     0.0,
+     0.0,
+     1.11
+    ],
+    "parent": null
+   },
+   "shin_L": {
+    "origin": [
+     0.218,
+     0.02,
+     0.69
+    ],
+    "parent": "thigh_L"
+   },
+   "shin_R": {
+    "origin": [
+     -0.218,
+     0.02,
+     0.69
+    ],
+    "parent": "thigh_R"
+   },
+   "thigh_L": {
+    "origin": [
+     0.19,
+     -0.03,
+     1.11
+    ],
+    "parent": "pelvis"
+   },
+   "thigh_R": {
+    "origin": [
+     -0.19,
+     -0.03,
+     1.11
+    ],
+    "parent": "pelvis"
+   }
+  }
+ }
+}

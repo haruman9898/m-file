@@ -41,6 +41,16 @@ for o in bpy.data.objects:
     if o.type == 'MESH': o.hide_render = False
 setbg((0.85, 0.85, 0.87))
 zc = (GY - 720) * K
+# 比較用は陰影なし(テクスチャ色そのまま)で描く: 投影の再現度を見るため
+for m in bpy.data.materials:
+    if not m.use_nodes: continue
+    nt = m.node_tree; b = nt.nodes.get('Principled BSDF'); out = nt.nodes.get('Material Output')
+    if b is None or out is None: continue
+    em = nt.nodes.new('ShaderNodeEmission')
+    if b.inputs['Base Color'].links: nt.links.new(b.inputs['Base Color'].links[0].from_socket, em.inputs['Color'])
+    else: em.inputs['Color'].default_value = b.inputs['Base Color'].default_value
+    nt.links.new(em.outputs['Emission'], out.inputs['Surface'])
+sc.view_settings.view_transform = 'Standard'
 for vi, (a, b) in enumerate(FR['P']):
     cc = (a + b) / 2; Wp = b - a
     if vi == 0: c = ((cc - FR['CXF']) * K, 0, zc); yaw = 0

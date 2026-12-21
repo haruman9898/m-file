@@ -1,0 +1,173 @@
+{
+ "head": {
+  "origin": [
+   0.0,
+   -0.02,
+   1.76
+  ],
+  "parent": "torso",
+  "tris": 896
+ },
+ "torso": {
+  "origin": [
+   0.0,
+   0.0,
+   1.28
+  ],
+  "parent": "pelvis",
+  "tris": 5000
+ },
+ "backpack": {
+  "origin": [
+   0.0,
+   0.27,
+   1.62
+  ],
+  "parent": "torso",
+  "tris": 320
+ },
+ "pelvis": {
+  "origin": [
+   0.0,
+   0.0,
+   1.11
+  ],
+  "parent": null,
+  "tris": 840
+ },
+ "thigh_L": {
+  "origin": [
+   0.19,
+   -0.03,
+   1.11
+  ],
+  "parent": "pelvis",
+  "tris": 918
+ },
+ "shin_L": {
+  "origin": [
+   0.218,
+   0.02,
+   0.69
+  ],
+  "parent": "thigh_L",
+  "tris": 1122
+ },
+ "foot_L": {
+  "origin": [
+   0.27,
+   -0.01,
+   0.11
+  ],
+  "parent": "shin_L",
+  "tris": 340
+ },
+ "thigh_R": {
+  "origin": [
+   -0.19,
+   -0.03,
+   1.11
+  ],
+  "parent": "pelvis",
+  "tris": 918
+ },
+ "shin_R": {
+  "origin": [
+   -0.218,
+   0.02,
+   0.69
+  ],
+  "parent": "thigh_R",
+  "tris": 1122
+ },
+ "foot_R": {
+  "origin": [
+   -0.27,
+   -0.01,
+   0.11
+  ],
+  "parent": "shin_R",
+  "tris": 340
+ },
+ "upperarm_R": {
+  "origin": [
+   -0.29,
+   0.09,
+   1.69
+  ],
+  "parent": "torso",
+  "tris": 546
+ },
+ "forearm_R": {
+  "origin": [
+   -0.4,
+   0.11,
+   1.39
+  ],
+  "parent": "upperarm_R",
+  "tris": 612
+ },
+ "upperarm_L": {
+  "origin": [
+   0.29,
+   0.09,
+   1.69
+  ],
+  "parent": "torso",
+  "tris": 546
+ },
+ "forearm_L": {
+  "origin": [
+   0.4,
+   0.11,
+   1.39
+  ],
+  "parent": "upperarm_L",
+  "tris": 612
+ },
+ "hand_L": {
+  "origin": [
+   0.5,
+   0.04,
+   1.15
+  ],
+  "parent": "forearm_L",
+  "tris": 204
+ },
+ "hand_R": {
+  "origin": [
+   -0.5,
+   0.04,
+   1.15
+  ],
+  "parent": "forearm_R",
+  "tris": 204
+ },
+ "grip_L": {
+  "origin": [
+   0.4802,
+   0.0247,
+   1.102
+  ],
+  "parent": "hand_L",
+  "tris": 0
+ },
+ "grip_R": {
+  "origin": [
+   -0.4802,
+   0.0247,
+   1.102
+  ],
+  "parent": "hand_R",
+  "tris": 0
+ },
+ "support_L": {
+  "origin": [
+   0.4883,
+   0.0206,
+   1.0891
+  ],
+  "parent": "hand_L",
+  "tris": 0
+ }
+}

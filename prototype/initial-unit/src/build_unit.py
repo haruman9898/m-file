@@ -11,6 +11,13 @@ for i, (n, col, met, rough) in enumerate((('armor', (0.80, 0.80, 0.77), 0.0, 0.7
     m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Metallic'].default_value = met; b.inputs['Roughness'].default_value = rough
     m.diffuse_color = (*col, 1); MATS[i] = m
+TEXMAT = {}
+for g in META['atlas']:
+    m = bpy.data.materials.new('tex_' + g); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    im = bpy.data.images.load(f'{WORK}/tex/{g}.png'); im.name = 'tex_' + g; im.pack()
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; t.interpolation = 'Linear'; t.extension = 'EXTEND'
+    m.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color']); b.inputs['Metallic'].default_value = 0.0; b.inputs['Roughness'].default_value = 0.8
+    TEXMAT[g] = m
 P = {}
 for k in Z.files:
     n, a = k.split('__'); P.setdefault(n, {})[a] = Z[k]
@@ -26,7 +33,11 @@ def mk(name):
     V = P[name]['V']; F = P[name]['F']; cls = P[name]['cls']; pivot = Vector(PIV[name])
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(v - np.array(pivot)) for v in V], [], [tuple(int(i) for i in f) for f in F]); me.update()
     for i in range(4): me.materials.append(MATS[i])
-    me.polygons.foreach_set('material_index', cls.astype(int).tolist()); me.polygons.foreach_set('use_smooth', [False] * len(F))
+    mi = cls.astype(int)
+    if 'uv' in P[name]:
+        g = META['pieces'][name]['atlas']; me.materials.append(TEXMAT[g]); mi = np.where(P[name]['texf'], 4, mi)
+        uvl = me.uv_layers.new(name='UVMap'); uvl.data.foreach_set('uv', P[name]['uv'].astype(np.float32).reshape(-1))
+    me.polygons.foreach_set('material_index', mi.tolist()); me.polygons.foreach_set('use_smooth', [False] * len(F))
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); ob.matrix_world = Matrix.Translation(pivot); return ob
 OB = {n: mk(n) for n in P}
 bpy.context.view_layer.update()

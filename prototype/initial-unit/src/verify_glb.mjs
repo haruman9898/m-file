@@ -1,7 +1,7 @@
 import { createRequire } from 'module'; const require = createRequire('/opt/node22/lib/node_modules/'); const { chromium } = require('playwright');
 import fs from 'fs';
 const PORT = process.env.PORT || 8791; const ROOT = 'initial-unit'; const OUT = process.env.OUT; fs.mkdirSync(OUT + '/shots', { recursive: true });
-const sets = [['output', 'primary'], ['output/variant_master', 'variant']]; const files = ['head', 'torso', 'arm_R', 'arm_L', 'legs', 'unit_assembled']; const res = {};
+const sets = [['output', 'baseline']]; const files = ['head', 'torso', 'arm_R', 'arm_L', 'legs', 'unit_assembled']; const res = {};
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [dir, tag] of sets) for (const f of files) for (const view of (f === 'unit_assembled' ? ['front', 'top'] : ['front'])) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }); const errs = [];

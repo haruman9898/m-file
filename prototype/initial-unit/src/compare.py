@@ -3,10 +3,10 @@ import sys, json
 from PIL import Image, ImageDraw
 sys.path.insert(0, '/home/user/m-file/prototype/initial-unit/src')
 from common import *
-RD, OUT = sys.argv[1], sys.argv[2]; FR = json.load(open(f'{WORK}/frame.json')); P = FR['P']; GY = FR['GY']; K = FR['K']
+RD, OUT = sys.argv[1], sys.argv[2]; BGC = (22, 25, 32, 255) if len(sys.argv) > 3 and sys.argv[3] == 'dark' else (255, 255, 255, 255); FR = json.load(open(f'{WORK}/frame.json')); P = FR['P']; GY = FR['GY']; K = FR['K']
 mim = Image.open(f'{REF}/master_fullbody.jpg').convert('RGB'); tops = []; bots = []
 for vi, (a, b) in enumerate(P):
-    t = mim.crop((a, 90, b, 1350)); r = Image.open(f'{RD}/cmp_{vi}.png').convert('RGBA'); bg = Image.new('RGBA', r.size, (255, 255, 255, 255)); bg.alpha_composite(r)
+    t = mim.crop((a, 90, b, 1350)); r = Image.open(f'{RD}/cmp_{vi}.png').convert('RGBA'); bg = Image.new('RGBA', r.size, BGC); bg.alpha_composite(r)
     tops.append(t); bots.append(bg.convert('RGB'))
 W = sum(t.size[0] for t in tops); H = tops[0].size[1]; out = Image.new('RGB', (W, H * 2 + 6), (255, 255, 255)); x = 0
 for t, bm in zip(tops, bots):

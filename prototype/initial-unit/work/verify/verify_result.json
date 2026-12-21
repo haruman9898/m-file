@@ -1,21 +1,14 @@
 {
- "primary/head/front": {
+ "baseline/head/front": {
   "ok": true,
   "nodes": [
    "Scene",
-   "head",
-   "head_1",
-   "head_2",
-   "head_3",
-   "head_4"
+   "head"
   ],
-  "meshes": 4,
+  "meshes": 1,
   "tris": 896,
   "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
+   "tex_head"
   ],
   "size": [
    0.183,
@@ -34,30 +27,26 @@
   ],
   "errs": [],
   "pageErrs": [
-   "[.WebGL-0x3e84003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-   "[.WebGL-0x3e84003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+   "[.WebGL-0x37a4003b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "[.WebGL-0x37a4003b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
   ]
  },
- "primary/torso/front": {
+ "baseline/torso/front": {
   "ok": true,
   "nodes": [
    "Scene",
    "torso",
-   "torso_1",
-   "torso_2",
-   "torso_3",
-   "torso_4",
    "backpack",
    "backpack_1",
-   "backpack_2"
+   "backpack_2",
+   "backpack_3"
   ],
-  "meshes": 6,
+  "meshes": 4,
   "tris": 5320,
   "mats": [
-   "armor",
+   "tex_torso",
    "joint",
-   "wire",
-   "red_accent"
+   "wire"
   ],
   "size": [
    0.704,
@@ -76,580 +65,99 @@
   ],
   "errs": [],
   "pageErrs": [
-   "[.WebGL-0x3e84003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-   "[.WebGL-0x3e84003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+   "[.WebGL-0x37a4003b1400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "[.WebGL-0x37a4003b1400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
   ]
  },
- "primary/arm_R/front": {
+ "baseline/arm_R/front": {
   "ok": true,
   "nodes": [
    "Scene",
    "upperarm_R",
-   "upperarm_R_1",
-   "upperarm_R_2",
-   "upperarm_R_3",
-   "upperarm_R_4",
    "forearm_R",
-   "forearm_R_1",
-   "forearm_R_2",
-   "forearm_R_3",
-   "forearm_R_4",
    "hand_R",
    "hand_R_1",
    "hand_R_2",
    "grip_R"
-  ],
-  "meshes": 10,
-  "tris": 1362,
-  "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
-  ],
-  "size": [
-   0.309,
-   0.754,
-   0.251
-  ],
-  "min": [
-   -0.536,
-   0.995,
-   -0.169
-  ],
-  "max": [
-   -0.228,
-   1.749,
-   0.081
-  ],
-  "errs": [],
-  "pageErrs": []
- },
- "primary/arm_L/front": {
-  "ok": true,
-  "nodes": [
-   "Scene",
-   "upperarm_L",
-   "upperarm_L_1",
-   "upperarm_L_2",
-   "upperarm_L_3",
-   "upperarm_L_4",
-   "forearm_L",
-   "forearm_L_1",
-   "forearm_L_2",
-   "forearm_L_3",
-   "forearm_L_4",
-   "hand_L",
-   "hand_L_1",
-   "hand_L_2",
-   "grip_L",
-   "support_L"
-  ],
-  "meshes": 10,
-  "tris": 1362,
-  "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
-  ],
-  "size": [
-   0.309,
-   0.754,
-   0.251
-  ],
-  "min": [
-   0.228,
-   0.995,
-   -0.169
-  ],
-  "max": [
-   0.536,
-   1.749,
-   0.081
-  ],
-  "errs": [],
-  "pageErrs": []
- },
- "primary/legs/front": {
-  "ok": true,
-  "nodes": [
-   "Scene",
-   "pelvis",
-   "pelvis_1",
-   "pelvis_2",
-   "pelvis_3",
-   "pelvis_4",
-   "thigh_L",
-   "thigh_L_1",
-   "thigh_L_2",
-   "thigh_L_3",
-   "thigh_L_4",
-   "shin_L",
-   "shin_L_1",
-   "shin_L_2",
-   "shin_L_3",
-   "foot_L",
-   "foot_L_1",
-   "foot_L_2",
-   "foot_L_3",
-   "thigh_R",
-   "thigh_R_1",
-   "thigh_R_2",
-   "thigh_R_3",
-   "thigh_R_4",
-   "shin_R",
-   "shin_R_1",
-   "shin_R_2",
-   "shin_R_3",
-   "foot_R",
-   "foot_R_1",
-   "foot_R_2",
-   "foot_R_3"
-  ],
-  "meshes": 24,
-  "tris": 5600,
-  "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
-  ],
-  "size": [
-   0.709,
-   1.298,
-   0.382
-  ],
-  "min": [
-   -0.354,
-   0,
-   -0.161
-  ],
-  "max": [
-   0.354,
-   1.298,
-   0.221
-  ],
-  "errs": [],
-  "pageErrs": []
- },
- "primary/unit_assembled/front": {
-  "ok": true,
-  "nodes": [
-   "Scene",
-   "pelvis",
-   "pelvis_1",
-   "pelvis_2",
-   "pelvis_3",
-   "pelvis_4",
-   "thigh_L",
-   "thigh_L_1",
-   "thigh_L_2",
-   "thigh_L_3",
-   "thigh_L_4",
-   "shin_L",
-   "shin_L_1",
-   "shin_L_2",
-   "shin_L_3",
-   "foot_L",
-   "foot_L_1",
-   "foot_L_2",
-   "foot_L_3",
-   "thigh_R",
-   "thigh_R_1",
-   "thigh_R_2",
-   "thigh_R_3",
-   "thigh_R_4",
-   "shin_R",
-   "shin_R_1",
-   "shin_R_2",
-   "shin_R_3",
-   "foot_R",
-   "foot_R_1",
-   "foot_R_2",
-   "foot_R_3",
-   "torso",
-   "torso_1",
-   "torso_2",
-   "torso_3",
-   "torso_4",
-   "backpack",
-   "backpack_1",
-   "backpack_2",
-   "head",
-   "head_1",
-   "head_2",
-   "head_3",
-   "head_4",
-   "upperarm_L",
-   "upperarm_L_1",
-   "upperarm_L_2",
-   "upperarm_L_3",
-   "upperarm_L_4",
-   "forearm_L",
-   "forearm_L_1",
-   "forearm_L_2",
-   "forearm_L_3",
-   "forearm_L_4",
-   "hand_L",
-   "hand_L_1",
-   "hand_L_2",
-   "grip_L",
-   "support_L",
-   "upperarm_R",
-   "upperarm_R_1",
-   "upperarm_R_2",
-   "upperarm_R_3",
-   "upperarm_R_4",
-   "forearm_R",
-   "forearm_R_1",
-   "forearm_R_2",
-   "forearm_R_3",
-   "forearm_R_4",
-   "hand_R",
-   "hand_R_1",
-   "hand_R_2",
-   "grip_R"
-  ],
-  "meshes": 54,
-  "tris": 14540,
-  "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
-  ],
-  "size": [
-   1.073,
-   1.994,
-   0.527
-  ],
-  "min": [
-   -0.536,
-   0,
-   -0.306
-  ],
-  "max": [
-   0.536,
-   1.994,
-   0.221
-  ],
-  "errs": [],
-  "pageErrs": []
- },
- "primary/unit_assembled/top": {
-  "ok": true,
-  "nodes": [
-   "Scene",
-   "pelvis",
-   "pelvis_1",
-   "pelvis_2",
-   "pelvis_3",
-   "pelvis_4",
-   "thigh_L",
-   "thigh_L_1",
-   "thigh_L_2",
-   "thigh_L_3",
-   "thigh_L_4",
-   "shin_L",
-   "shin_L_1",
-   "shin_L_2",
-   "shin_L_3",
-   "foot_L",
-   "foot_L_1",
-   "foot_L_2",
-   "foot_L_3",
-   "thigh_R",
-   "thigh_R_1",
-   "thigh_R_2",
-   "thigh_R_3",
-   "thigh_R_4",
-   "shin_R",
-   "shin_R_1",
-   "shin_R_2",
-   "shin_R_3",
-   "foot_R",
-   "foot_R_1",
-   "foot_R_2",
-   "foot_R_3",
-   "torso",
-   "torso_1",
-   "torso_2",
-   "torso_3",
-   "torso_4",
-   "backpack",
-   "backpack_1",
-   "backpack_2",
-   "head",
-   "head_1",
-   "head_2",
-   "head_3",
-   "head_4",
-   "upperarm_L",
-   "upperarm_L_1",
-   "upperarm_L_2",
-   "upperarm_L_3",
-   "upperarm_L_4",
-   "forearm_L",
-   "forearm_L_1",
-   "forearm_L_2",
-   "forearm_L_3",
-   "forearm_L_4",
-   "hand_L",
-   "hand_L_1",
-   "hand_L_2",
-   "grip_L",
-   "support_L",
-   "upperarm_R",
-   "upperarm_R_1",
-   "upperarm_R_2",
-   "upperarm_R_3",
-   "upperarm_R_4",
-   "forearm_R",
-   "forearm_R_1",
-   "forearm_R_2",
-   "forearm_R_3",
-   "forearm_R_4",
-   "hand_R",
-   "hand_R_1",
-   "hand_R_2",
-   "grip_R"
-  ],
-  "meshes": 54,
-  "tris": 14540,
-  "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
-  ],
-  "size": [
-   1.073,
-   1.994,
-   0.527
-  ],
-  "min": [
-   -0.536,
-   0,
-   -0.306
-  ],
-  "max": [
-   0.536,
-   1.994,
-   0.221
-  ],
-  "errs": [],
-  "pageErrs": []
- },
- "variant/head/front": {
-  "ok": true,
-  "nodes": [
-   "Scene",
-   "head",
-   "head_1",
-   "head_2",
-   "head_3",
-   "head_4"
   ],
   "meshes": 4,
-  "tris": 896,
-  "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
-  ],
-  "size": [
-   0.183,
-   0.337,
-   0.252
-  ],
-  "min": [
-   -0.088,
-   1.657,
-   -0.059
-  ],
-  "max": [
-   0.095,
-   1.994,
-   0.193
-  ],
-  "errs": [],
-  "pageErrs": []
- },
- "variant/torso/front": {
-  "ok": true,
-  "nodes": [
-   "Scene",
-   "torso",
-   "torso_1",
-   "torso_2",
-   "torso_3",
-   "torso_4",
-   "backpack",
-   "backpack_1",
-   "backpack_2"
-  ],
-  "meshes": 6,
-  "tris": 5320,
-  "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
-  ],
-  "size": [
-   0.704,
-   0.515,
-   0.496
-  ],
-  "min": [
-   -0.349,
-   1.241,
-   -0.306
-  ],
-  "max": [
-   0.355,
-   1.756,
-   0.191
-  ],
-  "errs": [],
-  "pageErrs": []
- },
- "variant/arm_R/front": {
-  "ok": true,
-  "nodes": [
-   "Scene",
-   "upperarm_R",
-   "upperarm_R_1",
-   "upperarm_R_2",
-   "upperarm_R_3",
-   "upperarm_R_4",
-   "forearm_R",
-   "forearm_R_1",
-   "forearm_R_2",
-   "forearm_R_3",
-   "forearm_R_4",
-   "hand_R",
-   "hand_R_1",
-   "hand_R_2",
-   "grip_R"
-  ],
-  "meshes": 10,
   "tris": 1362,
   "mats": [
-   "armor",
+   "tex_arm",
    "joint",
-   "wire",
-   "red_accent"
+   "wire"
   ],
   "size": [
    0.221,
-   0.809,
-   0.268
+   0.823,
+   0.247
   ],
   "min": [
    -0.449,
-   0.828,
+   0.814,
    -0.116
   ],
   "max": [
    -0.229,
    1.637,
-   0.152
+   0.13
   ],
   "errs": [],
   "pageErrs": []
  },
- "variant/arm_L/front": {
+ "baseline/arm_L/front": {
   "ok": true,
   "nodes": [
    "Scene",
    "upperarm_L",
-   "upperarm_L_1",
-   "upperarm_L_2",
-   "upperarm_L_3",
-   "upperarm_L_4",
    "forearm_L",
-   "forearm_L_1",
-   "forearm_L_2",
-   "forearm_L_3",
-   "forearm_L_4",
    "hand_L",
    "hand_L_1",
    "hand_L_2",
    "grip_L",
    "support_L"
   ],
-  "meshes": 10,
+  "meshes": 4,
   "tris": 1362,
   "mats": [
-   "armor",
+   "tex_arm",
    "joint",
-   "wire",
-   "red_accent"
+   "wire"
   ],
   "size": [
    0.221,
-   0.809,
-   0.268
+   0.823,
+   0.247
   ],
   "min": [
    0.229,
-   0.828,
+   0.814,
    -0.116
   ],
   "max": [
    0.449,
    1.637,
-   0.152
+   0.13
   ],
   "errs": [],
   "pageErrs": []
  },
- "variant/legs/front": {
+ "baseline/legs/front": {
   "ok": true,
   "nodes": [
    "Scene",
    "pelvis",
-   "pelvis_1",
-   "pelvis_2",
-   "pelvis_3",
-   "pelvis_4",
    "thigh_L",
-   "thigh_L_1",
-   "thigh_L_2",
-   "thigh_L_3",
-   "thigh_L_4",
    "shin_L",
-   "shin_L_1",
-   "shin_L_2",
-   "shin_L_3",
    "foot_L",
-   "foot_L_1",
-   "foot_L_2",
-   "foot_L_3",
    "thigh_R",
-   "thigh_R_1",
-   "thigh_R_2",
-   "thigh_R_3",
-   "thigh_R_4",
    "shin_R",
-   "shin_R_1",
-   "shin_R_2",
-   "shin_R_3",
-   "foot_R",
-   "foot_R_1",
-   "foot_R_2",
-   "foot_R_3"
+   "foot_R"
   ],
-  "meshes": 24,
+  "meshes": 7,
   "tris": 5600,
   "mats": [
-   "armor",
-   "joint",
-   "wire",
-   "red_accent"
+   "tex_legs"
   ],
   "size": [
    0.645,
@@ -669,91 +177,46 @@
   "errs": [],
   "pageErrs": []
  },
- "variant/unit_assembled/front": {
+ "baseline/unit_assembled/front": {
   "ok": true,
   "nodes": [
    "Scene",
    "pelvis",
-   "pelvis_1",
-   "pelvis_2",
-   "pelvis_3",
-   "pelvis_4",
    "thigh_L",
-   "thigh_L_1",
-   "thigh_L_2",
-   "thigh_L_3",
-   "thigh_L_4",
    "shin_L",
-   "shin_L_1",
-   "shin_L_2",
-   "shin_L_3",
    "foot_L",
-   "foot_L_1",
-   "foot_L_2",
-   "foot_L_3",
    "thigh_R",
-   "thigh_R_1",
-   "thigh_R_2",
-   "thigh_R_3",
-   "thigh_R_4",
    "shin_R",
-   "shin_R_1",
-   "shin_R_2",
-   "shin_R_3",
    "foot_R",
-   "foot_R_1",
-   "foot_R_2",
-   "foot_R_3",
    "torso",
-   "torso_1",
-   "torso_2",
-   "torso_3",
-   "torso_4",
    "backpack",
    "backpack_1",
    "backpack_2",
+   "backpack_3",
    "head",
-   "head_1",
-   "head_2",
-   "head_3",
-   "head_4",
    "upperarm_L",
-   "upperarm_L_1",
-   "upperarm_L_2",
-   "upperarm_L_3",
-   "upperarm_L_4",
    "forearm_L",
-   "forearm_L_1",
-   "forearm_L_2",
-   "forearm_L_3",
-   "forearm_L_4",
    "hand_L",
    "hand_L_1",
    "hand_L_2",
    "grip_L",
    "support_L",
    "upperarm_R",
-   "upperarm_R_1",
-   "upperarm_R_2",
-   "upperarm_R_3",
-   "upperarm_R_4",
    "forearm_R",
-   "forearm_R_1",
-   "forearm_R_2",
-   "forearm_R_3",
-   "forearm_R_4",
    "hand_R",
    "hand_R_1",
    "hand_R_2",
    "grip_R"
   ],
-  "meshes": 54,
+  "meshes": 20,
   "tris": 14540,
   "mats": [
-   "armor",
+   "tex_legs",
+   "tex_torso",
    "joint",
    "wire",
-   "red_accent"
+   "tex_head",
+   "tex_arm"
   ],
   "size": [
    0.899,
@@ -773,91 +236,46 @@
   "errs": [],
   "pageErrs": []
  },
- "variant/unit_assembled/top": {
+ "baseline/unit_assembled/top": {
   "ok": true,
   "nodes": [
    "Scene",
    "pelvis",
-   "pelvis_1",
-   "pelvis_2",
-   "pelvis_3",
-   "pelvis_4",
    "thigh_L",
-   "thigh_L_1",
-   "thigh_L_2",
-   "thigh_L_3",
-   "thigh_L_4",
    "shin_L",
-   "shin_L_1",
-   "shin_L_2",
-   "shin_L_3",
    "foot_L",
-   "foot_L_1",
-   "foot_L_2",
-   "foot_L_3",
    "thigh_R",
-   "thigh_R_1",
-   "thigh_R_2",
-   "thigh_R_3",
-   "thigh_R_4",
    "shin_R",
-   "shin_R_1",
-   "shin_R_2",
-   "shin_R_3",
    "foot_R",
-   "foot_R_1",
-   "foot_R_2",
-   "foot_R_3",
    "torso",
-   "torso_1",
-   "torso_2",
-   "torso_3",
-   "torso_4",
    "backpack",
    "backpack_1",
    "backpack_2",
+   "backpack_3",
    "head",
-   "head_1",
-   "head_2",
-   "head_3",
-   "head_4",
    "upperarm_L",
-   "upperarm_L_1",
-   "upperarm_L_2",
-   "upperarm_L_3",
-   "upperarm_L_4",
    "forearm_L",
-   "forearm_L_1",
-   "forearm_L_2",
-   "forearm_L_3",
-   "forearm_L_4",
    "hand_L",
    "hand_L_1",
    "hand_L_2",
    "grip_L",
    "support_L",
    "upperarm_R",
-   "upperarm_R_1",
-   "upperarm_R_2",
-   "upperarm_R_3",
-   "upperarm_R_4",
    "forearm_R",
-   "forearm_R_1",
-   "forearm_R_2",
-   "forearm_R_3",
-   "forearm_R_4",
    "hand_R",
    "hand_R_1",
    "hand_R_2",
    "grip_R"
   ],
-  "meshes": 54,
+  "meshes": 20,
   "tris": 14540,
   "mats": [
-   "armor",
+   "tex_legs",
+   "tex_torso",
    "joint",
    "wire",
-   "red_accent"
+   "tex_head",
+   "tex_arm"
   ],
   "size": [
    0.899,

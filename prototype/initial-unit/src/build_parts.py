@@ -3,7 +3,7 @@ mode: r14 = ピボットをR14座標に合わせる(関節位置へ区分線形�
 """
 import sys, json, math
 from geom import *; from colors import *
-MODE = sys.argv[1] if len(sys.argv) > 1 else 'r14'
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'master'
 ROW = lambda z: GY - z / K
 Z = lambda r: (GY - r) * K
 OV = 8                      # 重なり(px) ≒1.3cm
@@ -39,9 +39,11 @@ def add(name, V, F, views, node, warp=None, mirror=False, cls_from=None, tag='')
     S = V.copy()
     if warp is not None: V = warp(V)
     PIECES[name] = dict(V=V, F=F, cls=cls, node=node, mirror=mirror, S=S)
-def mirror_piece(src, dst, node):
+def mirror_piece(src, dst, node, flipS=False):
     p = PIECES[src]; V = p['V'].copy(); V[:, 0] *= -1; F = p['F'][:, ::-1].copy()
-    PIECES[dst] = dict(V=V, F=F, cls=p['cls'].copy(), node=node, mirror=True)
+    S = p['S'].copy() if 'S' in p else V.copy()
+    if flipS: S[:, 0] *= -1       # 脚: 反対側の脚の実画像に投影する
+    PIECES[dst] = dict(V=V, F=F, cls=p['cls'].copy(), node=node, mirror=True, S=S, mirror_of=src, S_shared=not flipS)
 # ================= head =================
 Vh = make_views('head', None)
 tr = build_tracks(Vh, 105, 340, STEP, 'inter', 'inter'); tr = [t for t in tr if len(t['rows']) >= 8]
@@ -98,7 +100,7 @@ dz = J['hip'][2] - Z(HIP); PIECES['pelvis']['V'][:, 2] += dz
 for nm, (r0, r1) in (('thigh_L', (HIP - 0, KNEE + OV)), ('shin_L', (KNEE, ANK + OV)), ('foot_L', (ANK, 1347))):
     V, F = piece(Lt, r0, r1, tol=TOL, N=int(14*NM)); add(nm, V, F, Vl, nm, warp=wl)
 dzf = PIECES['foot_L']['V'][:, 2].min(); PIECES['foot_L']['V'][:, 2] -= dzf   # 足裏をZ=0に
-for nm in ('thigh', 'shin', 'foot'): mirror_piece(nm + '_L', nm + '_R', nm + '_R')
+for nm in ('thigh', 'shin', 'foot'): mirror_piece(nm + '_L', nm + '_R', nm + '_R', True)
 # ================= arm =================
 AS = 0.44; PR = dict(top=290, elbow=630, wrist=1045, tip=1413); R0 = 258 - 289 * AS
 va = []
@@ -130,37 +132,56 @@ def box_mesh(c, size, R=np.eye(3)):
     Vb = (Vb @ R.T) + np.array(c)
     Fb = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
     return Vb, np.array(Fb)
-def rot_x(a): c, s = math.cos(a), math.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+def box_dir(c, size, d, cls_up=(1.0, 0.0, 0.0)):
+    """長手(局所z)が -d(=上向き)に沿う箱。dは指の伸びる向き(下向き)"""
+    z = -np.asarray(d, float); z /= np.linalg.norm(z); x = np.array(cls_up) - z * (np.array(cls_up) @ z)
+    if np.linalg.norm(x) < 1e-6: x = np.array((0, 1.0, 0)) - z * z[1]
+    x /= np.linalg.norm(x); y = np.cross(z, x); return box_mesh(c, size, np.stack([x, y, z], 1))
 def hand_mesh():
-    """右手(x<0), 手首原点, 指先=-Z。掌は内側(+x)を向く。5本指。単位m"""
+    """左手ローカル(手首原点, 掌は-X向き(体の内側), 指先=-Z, 親指は前(-Y)側)。5本指。単位m
+    掌板(厚さ3cm)+手首+4指x3節+親指x3節(各節は先細りの箱)。軽く握った形"""
     Vs = []; Fs = []; cl = []
-    def addb(c, size, R, cls):
-        Vb, Fb = box_mesh(c, size, R); Fs.append(Fb + sum(len(q) for q in Vs)); Vs.append(Vb); cl.extend([cls] * len(Fb))
-    addb((0, 0, -0.045), (0.034, 0.085, 0.085), np.eye(3), JOINT)       # 掌
-    addb((0, 0, -0.012), (0.04, 0.05, 0.026), np.eye(3), WIRE)           # 手首
-    ys = [-0.030, -0.010, 0.010, 0.030]; lens = [(0.040, 0.027, 0.021), (0.046, 0.030, 0.022), (0.042, 0.028, 0.021), (0.034, 0.022, 0.018)]
-    for y, ls in zip(ys, lens):
-        z = -0.088; ang = 0.0
-        for li, (L, curl) in enumerate(zip(ls, (0.15, 0.35, 0.5))):
-            ang += curl; w = 0.019 - li * 0.003
-            R = rot_x(-ang)   # 前(-y)へ曲げる
-            d = R @ np.array([0, 0, -1.0]); c = np.array([0.0, y, z]) + d * L / 2
-            addb(c, (w, w * 1.05, L * 0.95), R, JOINT); z0 = np.array([0.0, y, z]) + d * L; z = z0[2]; y = z0[1]
-    # 親指(前=-y側, 斜め下)
-    p = np.array([0.0, -0.046, -0.03])
-    for L, a in ((0.03, -0.5), (0.026, -0.8), (0.022, -1.0)):
-        R = rot_x(a); d = R @ np.array([0, 0, -1.0]); c = p + d * L / 2; addb(c, (0.018, 0.018, L * 0.95), R, JOINT); p = p + d * L
-    V = np.vstack(Vs); F = np.vstack(Fs); V[:, 0] += 0.0; return V, F, np.array(cl, np.int8)
+    def addb(Vb, Fb, cls):
+        Fs.append(Fb + sum(len(q) for q in Vs)); Vs.append(Vb); cl.extend([cls] * len(Fb))
+    addb(*box_mesh((-0.010, 0.0, -0.064), (0.030, 0.082, 0.072), np.eye(3)), JOINT)      # 掌板
+    addb(*box_mesh((-0.008, 0.0, -0.014), (0.034, 0.046, 0.030), np.eye(3)), WIRE)       # 手首
+    ys = [-0.0295, -0.0098, 0.0098, 0.0295]; lens = [(0.040, 0.027, 0.020), (0.046, 0.030, 0.021), (0.042, 0.028, 0.020), (0.034, 0.022, 0.017)]
+    splay = [-0.06, -0.02, 0.02, 0.06]
+    for y0, ls, sp in zip(ys, lens, splay):
+        p = np.array([-0.014, y0, -0.100]); ang = 0.0
+        for li, (L, curl) in enumerate(zip(ls, (0.12, 0.32, 0.42))):
+            ang += curl; w = 0.0175 - li * 0.0015; th = 0.016 - li * 0.0015
+            d = np.array([-math.sin(ang), sp * (1 if li == 0 else 0.5), -math.cos(ang)]); d /= np.linalg.norm(d)
+            addb(*box_dir(p + d * L / 2, (th, w, L * 0.97), d), JOINT); p = p + d * L
+    p = np.array([-0.014, -0.046, -0.050])     # 親指(前・掌側へ回り込む)
+    for L, d in ((0.032, (-0.25, -0.45, -0.85)), (0.026, (-0.45, -0.30, -0.85)), (0.022, (-0.60, -0.10, -0.80))):
+        d = np.array(d, float); d /= np.linalg.norm(d); addb(*box_dir(p + d * L / 2, (0.017, 0.019, L * 0.97), d), JOINT); p = p + d * L
+    V = np.vstack(Vs); F = np.vstack(Fs); return V, F, np.array(cl, np.int8)
 Vh_, Fh_, ch_ = hand_mesh()
-Vh_ = Vh_.copy(); Vh_[:, 0] = -Vh_[:, 0] - 0.008; Fh_ = Fh_[:, ::-1].copy()    # 右手(作成)→左手ローカル(掌は-X向き)。掌面をgrip(局所x=-0.03)の5mm奥に
 Rh = np.array([[0.9773, 0.0, -0.2117], [0.0642, 0.9529, 0.2963], [0.2017, -0.3032, 0.9313]]) if MODE == 'r14' else np.eye(3)   # R14のhand_Lワールド回転
 wr = np.array(J['wrist']); Vl_ = (Vh_ @ Rh.T) + wr
 PIECES['hand_L'] = dict(V=Vl_, F=Fh_, cls=ch_, node='hand_L', mirror=False)
 mirror_piece('hand_L', 'hand_R', 'hand_R')
+# ================= 投影テクスチャ =================
+import bake_tex
+UVS = {}; SELS = {}; TEXF = {}; ATL = {}
+def bake(group, part, views, names, force=None):
+    uv, sel, info = bake_tex.bake_group(group, part, views, {n: PIECES[n] for n in names}, force_view=force)
+    for n in names: UVS[n] = uv[n]; SELS[n] = sel[n]; TEXF[n] = np.ones(len(uv[n]), bool); PIECES[n]['atlas'] = group
+    ATL[group] = info
+bake('head', 'head', Vh, ['head'])
+bake('torso', 'torso', Vt, ['torso'])
+bake('legs', 'legs', Vl, ['pelvis', 'thigh_L', 'shin_L', 'foot_L', 'thigh_R', 'shin_R', 'foot_R'])
+bake('arm', 'arm_right', va, ['upperarm_R', 'forearm_R'])
+for nm in ('upperarm', 'forearm'):
+    UVS[nm + '_L'] = UVS[nm + '_R'][:, ::-1].copy(); SELS[nm + '_L'] = SELS[nm + '_R'].copy(); TEXF[nm + '_L'] = np.ones(len(UVS[nm + '_L']), bool); PIECES[nm + '_L']['atlas'] = 'arm'
+# 背面ノズル: 背面図(視点2)を端面にだけ貼る。側面は単色
+bake('torso', 'torso', Vt, ['backpack'], force={'backpack': 2})
+nb = face_normals(PIECES['backpack']['S'], PIECES['backpack']['F']); TEXF['backpack'] = np.abs(nb[:, 1]) > 0.7; PIECES['backpack']['atlas'] = 'torso'
 # ================= 保存 =================
-np.savez(f'{WORK}/pieces_{MODE}.npz', **{f'{n}__{k}': v for n, p in PIECES.items() for k, v in p.items() if k in ('V', 'F', 'cls', 'S')})
+np.savez(f'{WORK}/pieces_{MODE}.npz', **{f'{n}__{k}': v for n, p in PIECES.items() for k, v in p.items() if k in ('V', 'F', 'cls', 'S')}, **{f'{n}__uv': v for n, v in UVS.items()}, **{f'{n}__sel': v for n, v in SELS.items()}, **{f'{n}__texf': v for n, v in TEXF.items()})
 META['arm_axis'] = [dict(rows=list(map(float, v.axis[0])), cols=list(map(float, v.axis[1]))) for v in va]; META['arm_AS'] = AS; META['arm_R0'] = R0; META['arm_tx'] = [v.c0 for v in va]
-META['pieces'] = {n: dict(node=p['node'], tris=int(len(p['F']))) for n, p in PIECES.items()}
+META['pieces'] = {n: dict(node=p['node'], tris=int(len(p['F'])), atlas=p.get('atlas')) for n, p in PIECES.items()}; META['atlas'] = ATL
 META['total_tris'] = int(sum(len(p['F']) for p in PIECES.values()))
 json.dump(META, open(f'{WORK}/meta_{MODE}.json', 'w'), indent=1)
 print({n: len(p['F']) for n, p in PIECES.items()}, 'TOTAL', META['total_tris'])

@@ -198,67 +198,137 @@
  "pieces": {
   "head": {
    "node": "head",
-   "tris": 896
+   "tris": 896,
+   "atlas": "head"
   },
   "torso": {
    "node": "torso",
-   "tris": 5000
+   "tris": 5000,
+   "atlas": "torso"
   },
   "backpack": {
    "node": "backpack",
-   "tris": 320
+   "tris": 320,
+   "atlas": "torso"
   },
   "pelvis": {
    "node": "pelvis",
-   "tris": 840
+   "tris": 840,
+   "atlas": "legs"
   },
   "thigh_L": {
    "node": "thigh_L",
-   "tris": 918
+   "tris": 918,
+   "atlas": "legs"
   },
   "shin_L": {
    "node": "shin_L",
-   "tris": 1122
+   "tris": 1122,
+   "atlas": "legs"
   },
   "foot_L": {
    "node": "foot_L",
-   "tris": 340
+   "tris": 340,
+   "atlas": "legs"
   },
   "thigh_R": {
    "node": "thigh_R",
-   "tris": 918
+   "tris": 918,
+   "atlas": "legs"
   },
   "shin_R": {
    "node": "shin_R",
-   "tris": 1122
+   "tris": 1122,
+   "atlas": "legs"
   },
   "foot_R": {
    "node": "foot_R",
-   "tris": 340
+   "tris": 340,
+   "atlas": "legs"
   },
   "upperarm_R": {
    "node": "upperarm_R",
-   "tris": 546
+   "tris": 546,
+   "atlas": "arm"
   },
   "forearm_R": {
    "node": "forearm_R",
-   "tris": 612
+   "tris": 612,
+   "atlas": "arm"
   },
   "upperarm_L": {
    "node": "upperarm_L",
-   "tris": 546
+   "tris": 546,
+   "atlas": "arm"
   },
   "forearm_L": {
    "node": "forearm_L",
-   "tris": 612
+   "tris": 612,
+   "atlas": "arm"
   },
   "hand_L": {
    "node": "hand_L",
-   "tris": 204
+   "tris": 204,
+   "atlas": null
   },
   "hand_R": {
    "node": "hand_R",
-   "tris": 204
+   "tris": 204,
+   "atlas": null
+  }
+ },
+ "atlas": {
+  "head": {
+   "size": [
+    2048,
+    701
+   ],
+   "scale": 0.8248086991542489,
+   "crop": [
+    133,
+    335,
+    2616,
+    1185
+   ]
+  },
+  "torso": {
+   "size": [
+    2048,
+    403
+   ],
+   "scale": 0.8648648648648649,
+   "crop": [
+    179,
+    233,
+    2547,
+    699
+   ]
+  },
+  "legs": {
+   "size": [
+    2048,
+    764
+   ],
+   "scale": 0.8998242530755711,
+   "crop": [
+    193,
+    568,
+    2469,
+    1417
+   ]
+  },
+  "arm": {
+   "size": [
+    2048,
+    1071
+   ],
+   "scale": 0.9321802457897133,
+   "crop": [
+    268,
+    273,
+    2465,
+    1422
+   ]
   }
  },
  "total_tris": 14540
