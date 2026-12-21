@@ -138,27 +138,37 @@ def box_dir(c, size, d, cls_up=(1.0, 0.0, 0.0)):
     if np.linalg.norm(x) < 1e-6: x = np.array((0, 1.0, 0)) - z * z[1]
     x /= np.linalg.norm(x); y = np.cross(z, x); return box_mesh(c, size, np.stack([x, y, z], 1))
 def hand_mesh():
-    """左手ローカル(手首原点, 掌は-X向き(体の内側), 指先=-Z, 親指は前(-Y)側)。5本指。単位m
-    掌板(厚さ3cm)+手首+4指x3節+親指x3節(各節は先細りの箱)。軽く握った形"""
+    """左手ローカル(手首原点, 掌は-X向き(体の内側), 指先=-Z, 親指は前(-Y)側)。単位m。
+    手首カフ(配線色)+掌板(関節色)+手の甲の装甲板(装甲色)+4指x3節(各指: 付け根ブロック/指節/関節ブロック/指節/関節ブロック/指節)+親指x3節。
+    指節=関節色、関節ブロック=配線色(黒)、甲=装甲色(明るい灰)。軽く握った形"""
     Vs = []; Fs = []; cl = []
     def addb(Vb, Fb, cls):
         Fs.append(Fb + sum(len(q) for q in Vs)); Vs.append(Vb); cl.extend([cls] * len(Fb))
-    addb(*box_mesh((-0.010, 0.0, -0.064), (0.030, 0.082, 0.072), np.eye(3)), JOINT)      # 掌板
-    addb(*box_mesh((-0.008, 0.0, -0.014), (0.034, 0.046, 0.030), np.eye(3)), WIRE)       # 手首
+    addb(*box_mesh((-0.008, 0.0, -0.014), (0.034, 0.046, 0.030), np.eye(3)), WIRE)       # 手首カフ
+    addb(*box_mesh((-0.012, 0.0, -0.064), (0.026, 0.078, 0.070), np.eye(3)), JOINT)      # 掌板
+    addb(*box_mesh((0.005, 0.0, -0.060), (0.009, 0.070, 0.062), np.eye(3)), ARMOR)       # 手の甲の装甲板
     ys = [-0.0295, -0.0098, 0.0098, 0.0295]; lens = [(0.040, 0.027, 0.020), (0.046, 0.030, 0.021), (0.042, 0.028, 0.020), (0.034, 0.022, 0.017)]
     splay = [-0.06, -0.02, 0.02, 0.06]
-    for y0, ls, sp in zip(ys, lens, splay):
-        p = np.array([-0.014, y0, -0.100]); ang = 0.0
-        for li, (L, curl) in enumerate(zip(ls, (0.12, 0.32, 0.42))):
-            ang += curl; w = 0.0175 - li * 0.0015; th = 0.016 - li * 0.0015
+    def finger(p, ls, curls, sp, w0, th0):
+        ang = 0.0
+        addb(*box_mesh(tuple(p + np.array([0, 0, 0.0])), (th0 + 0.003, w0 + 0.002, 0.012), np.eye(3)), WIRE)   # 付け根の関節
+        for li, (L, curl) in enumerate(zip(ls, curls)):
+            ang += curl; w = w0 - li * 0.0015; th = th0 - li * 0.0015
             d = np.array([-math.sin(ang), sp * (1 if li == 0 else 0.5), -math.cos(ang)]); d /= np.linalg.norm(d)
-            addb(*box_dir(p + d * L / 2, (th, w, L * 0.97), d), JOINT); p = p + d * L
-    p = np.array([-0.014, -0.046, -0.050])     # 親指(前・掌側へ回り込む)
-    for L, d in ((0.032, (-0.25, -0.45, -0.85)), (0.026, (-0.45, -0.30, -0.85)), (0.022, (-0.60, -0.10, -0.80))):
-        d = np.array(d, float); d /= np.linalg.norm(d); addb(*box_dir(p + d * L / 2, (0.017, 0.019, L * 0.97), d), JOINT); p = p + d * L
+            seg = L - 0.008
+            addb(*box_dir(p + d * (0.004 + seg / 2), (th, w, seg), d), JOINT); p = p + d * L
+            if li < 2: addb(*box_dir(p - d * 0.002, (th + 0.002, w + 0.002, 0.008), d), WIRE)   # 指節間の関節
+        return p
+    for y0, ls, sp in zip(ys, lens, splay): finger(np.array([-0.014, y0, -0.098]), ls, (0.12, 0.32, 0.42), sp, 0.0175, 0.016)
+    p = np.array([-0.014, -0.046, -0.050])     # 親指(前・掌側へ回り込む): 3節
+    for li, (L, d) in enumerate(((0.032, (-0.25, -0.45, -0.85)), (0.026, (-0.45, -0.30, -0.85)), (0.022, (-0.60, -0.10, -0.80)))):
+        d = np.array(d, float); d /= np.linalg.norm(d)
+        if li == 0: addb(*box_mesh(tuple(p), (0.020, 0.021, 0.012), np.eye(3)), WIRE)
+        addb(*box_dir(p + d * (0.004 + (L - 0.008) / 2), (0.017, 0.019, L - 0.008), d), JOINT); p = p + d * L
+        if li < 2: addb(*box_dir(p - d * 0.002, (0.019, 0.021, 0.008), d), WIRE)
     V = np.vstack(Vs); F = np.vstack(Fs); return V, F, np.array(cl, np.int8)
 Vh_, Fh_, ch_ = hand_mesh()
-Rh = np.array([[0.9773, 0.0, -0.2117], [0.0642, 0.9529, 0.2963], [0.2017, -0.3032, 0.9313]]) if MODE == 'r14' else np.eye(3)   # R14のhand_Lワールド回転
+Rh = np.array([[0.9773, 0.0, -0.2117], [0.0642, 0.9529, 0.2963], [0.2017, -0.3032, 0.9313]])   # R14のhand_Lワールド回転(握りEmptyの向きと一致させる。前腕の向きともほぼ同じ)   # R14のhand_Lワールド回転
 wr = np.array(J['wrist']); Vl_ = (Vh_ @ Rh.T) + wr
 PIECES['hand_L'] = dict(V=Vl_, F=Fh_, cls=ch_, node='hand_L', mirror=False)
 mirror_piece('hand_L', 'hand_R', 'hand_R')
@@ -170,14 +180,11 @@ def bake(group, part, views, names, force=None):
     for n in names: UVS[n] = uv[n]; SELS[n] = sel[n]; TEXF[n] = np.ones(len(uv[n]), bool); PIECES[n]['atlas'] = group
     ATL[group] = info
 bake('head', 'head', Vh, ['head'])
-bake('torso', 'torso', Vt, ['torso'])
+bake('torso', 'torso', Vt, ['torso', 'backpack'])
 bake('legs', 'legs', Vl, ['pelvis', 'thigh_L', 'shin_L', 'foot_L', 'thigh_R', 'shin_R', 'foot_R'])
 bake('arm', 'arm_right', va, ['upperarm_R', 'forearm_R'])
 for nm in ('upperarm', 'forearm'):
     UVS[nm + '_L'] = UVS[nm + '_R'][:, ::-1].copy(); SELS[nm + '_L'] = SELS[nm + '_R'].copy(); TEXF[nm + '_L'] = np.ones(len(UVS[nm + '_L']), bool); PIECES[nm + '_L']['atlas'] = 'arm'
-# 背面ノズル: 背面図(視点2)を端面にだけ貼る。側面は単色
-bake('torso', 'torso', Vt, ['backpack'], force={'backpack': 2})
-nb = face_normals(PIECES['backpack']['S'], PIECES['backpack']['F']); TEXF['backpack'] = np.abs(nb[:, 1]) > 0.7; PIECES['backpack']['atlas'] = 'torso'
 # ================= 保存 =================
 np.savez(f'{WORK}/pieces_{MODE}.npz', **{f'{n}__{k}': v for n, p in PIECES.items() for k, v in p.items() if k in ('V', 'F', 'cls', 'S')}, **{f'{n}__uv': v for n, v in UVS.items()}, **{f'{n}__sel': v for n, v in SELS.items()}, **{f'{n}__texf': v for n, v in TEXF.items()})
 META['arm_axis'] = [dict(rows=list(map(float, v.axis[0])), cols=list(map(float, v.axis[1]))) for v in va]; META['arm_AS'] = AS; META['arm_R0'] = R0; META['arm_tx'] = [v.c0 for v in va]

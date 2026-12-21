@@ -69,7 +69,7 @@ def build_tracks(V, r0, r1, step=3, how_x='union', how_y='union', split0=None, m
         ivs = []
         for a, b in xr:
             a -= G; b -= G
-            if split0 and split0[0] <= r <= split0[1] and a < 0 < b: ivs += [(a, 0), (0, b)]
+            if split0 and split0[0] <= r <= split0[1] and a < 0 < b: ivs += [(a, 6), (-6, b)]
             elif pads and a < -pads - 4 and b > pads + 4:    # 肩の丸装甲を中央から分離(薄く)
                 ym = (ya + yb) / 2; hy = (yb - ya) / 2
                 ivs += [(a, -pads + 6, 'pad'), (-pads, pads, 'ctr'), (pads - 6, b, 'pad')]
@@ -92,7 +92,12 @@ def build_tracks(V, r0, r1, step=3, how_x='union', how_y='union', split0=None, m
             else: yy = (ya, yb)
             t['rows'].append(r); t['sec'].append((a, b, yy[0], yy[1])); new_active.append(t)
         active = new_active
-    return [t for t in tracks if len(t['rows']) >= 2]
+    tracks = [t for t in tracks if len(t['rows']) >= 2]
+    EXT = int(__import__('os').environ.get('EXT', 4))    # 区間の途中で始まる/終わるトラックを前後へ延長して、隣のトラックと重ねる(継ぎ目の隙間=細い横線対策)
+    for t in tracks:
+        if EXT > 0 and t['rows'][0] > r0 + step + 1: t['rows'].insert(0, t['rows'][0] - EXT); t['sec'].insert(0, t['sec'][0])
+        if EXT > 0 and t['rows'][-1] < r1 - step - 1: t['rows'].append(t['rows'][-1] + EXT); t['sec'].append(t['sec'][-1])
+    return tracks
 def rdp(rows, sec, tol):
     P = np.array(sec, float); n = len(rows); keep = {0, n - 1}
     def rec(i, j):

@@ -198,12 +198,12 @@
  "pieces": {
   "head": {
    "node": "head",
-   "tris": 896,
+   "tris": 928,
    "atlas": "head"
   },
   "torso": {
    "node": "torso",
-   "tris": 5000,
+   "tris": 5368,
    "atlas": "torso"
   },
   "backpack": {
@@ -213,12 +213,12 @@
   },
   "pelvis": {
    "node": "pelvis",
-   "tris": 840,
+   "tris": 800,
    "atlas": "legs"
   },
   "thigh_L": {
    "node": "thigh_L",
-   "tris": 918,
+   "tris": 1054,
    "atlas": "legs"
   },
   "shin_L": {
@@ -233,7 +233,7 @@
   },
   "thigh_R": {
    "node": "thigh_R",
-   "tris": 918,
+   "tris": 1054,
    "atlas": "legs"
   },
   "shin_R": {
@@ -268,12 +268,12 @@
   },
   "hand_L": {
    "node": "hand_L",
-   "tris": 204,
+   "tris": 396,
    "atlas": null
   },
   "hand_R": {
    "node": "hand_R",
-   "tris": 204,
+   "tris": 396,
    "atlas": null
   }
  },
@@ -281,7 +281,7 @@
   "head": {
    "size": [
     2048,
-    701
+    968
    ],
    "scale": 0.8248086991542489,
    "crop": [
@@ -289,12 +289,14 @@
     335,
     2616,
     1185
-   ]
+   ],
+   "blend_cells": 189,
+   "blend_faces": 363
   },
   "torso": {
    "size": [
     2048,
-    403
+    584
    ],
    "scale": 0.8648648648648649,
    "crop": [
@@ -302,12 +304,14 @@
     233,
     2547,
     699
-   ]
+   ],
+   "blend_cells": 907,
+   "blend_faces": 1724
   },
   "legs": {
    "size": [
     2048,
-    764
+    1157
    ],
    "scale": 0.8998242530755711,
    "crop": [
@@ -315,12 +319,14 @@
     568,
     2469,
     1417
-   ]
+   ],
+   "blend_cells": 1835,
+   "blend_faces": 2492
   },
   "arm": {
    "size": [
     2048,
-    1071
+    1270
    ],
    "scale": 0.9321802457897133,
    "crop": [
@@ -328,8 +334,10 @@
     273,
     2465,
     1422
-   ]
+   ],
+   "blend_cells": 305,
+   "blend_faces": 594
   }
  },
- "total_tris": 14540
+ "total_tris": 15556
 }

@@ -53,10 +53,6 @@ def bake_group(group, part, views, pieces, force_view=None, maxw=2048, erode=3):
     rgb2, filled = dilate(rgb, vi_, 28)
     mean = rgb[vi_].mean(0) if vi_.any() else np.array([128, 128, 128])
     rgb2[~filled] = mean
-    Image.fromarray(np.clip(rgb2 + 0.5, 0, 255).astype(np.uint8)).save(f'{WORK}/tex/{group}.png')
-    lum = 0.3 * rgb2[..., 0] + 0.59 * rgb2[..., 1] + 0.11 * rgb2[..., 2]
-    red = ((rgb2[..., 0] - np.maximum(rgb2[..., 1], rgb2[..., 2])) > 28) & (rgb2[..., 0] > 90) & (rgb2[..., 0] > 1.45 * rgb2[..., 1])
-    Image.fromarray((((lum >= 96) & ~red) * 255).astype(np.uint8)).save(f'{WORK}/tex/{group}_armor_mask.png')
     alpha_ok = vi_
     # 視点ごとの z-buffer (2x master px)
     ZB = {}
@@ -71,36 +67,107 @@ def bake_group(group, part, views, pieces, force_view=None, maxw=2048, erode=3):
         polys.sort(key=lambda t: t[0])
         for dm, pts, dmax in polys: d.polygon(pts, fill=float(dm))
         ZB[v.vi] = (np.array(zb), c0, r0)
-    out_uv = {}; out_sel = {}
+    out_uv = {}; out_sel = {}; tiles = []; cellrefs = []   # cellrefs: (piece, face idxs, c, tile idx, kind)
+    P_ = 4.0; THR = 0.93; CMAX = 56; CMIN = 6
+    def bil(img, ax, ay):
+        H, W = img.shape[:2]; x = np.clip(ax - 0.5, 0, W - 1.001); y = np.clip(ay - 0.5, 0, H - 1.001)
+        x0 = np.floor(x).astype(int); y0 = np.floor(y).astype(int); fx = (x - x0)[:, None]; fy = (y - y0)[:, None]
+        return (img[y0, x0] * (1 - fx) * (1 - fy) + img[y0, x0 + 1] * fx * (1 - fy) + img[y0 + 1, x0] * (1 - fx) * fy + img[y0 + 1, x0 + 1] * fx * fy)
+    def px_of(v, Sp):
+        col, row = view_col_row(v, Sp); X, Y = to_png_xy(v, col, row); return (X - x0) * a, (Y - y0) * a
+    def texel_color(Sp, Nn, fallback_view):
+        """3D点群Sp(n,3), 法線Nn(n,3) -> 重み付きブレンド色(n,3)"""
+        n = len(Sp); acc = np.zeros((n, 3), np.float32); wsum = np.zeros(n, np.float32); fb = np.zeros((n, 3), np.float32)
+        for v in views:
+            ax, ay = px_of(v, Sp); col = bil(rgb2, ax, ay)
+            ix = np.clip(ax.astype(int), 0, Wt - 1); iy = np.clip(ay.astype(int), 0, Ht - 1); av = alpha_ok[iy, ix]
+            zb, c0, r0 = ZB[v.vi]; cc, rr = view_col_row(v, Sp); zi = np.clip(((cc - c0) * 2).astype(int), 0, zb.shape[1] - 1); zj = np.clip(((rr - r0) * 2).astype(int), 0, zb.shape[0] - 1)
+            vis = depth_of(v.vi, Sp) >= zb[zj, zi] - 0.006
+            w = np.maximum(0, Nn @ CAM[v.vi]) ** P_ * (av & vis)
+            acc += col * w[:, None]; wsum += w
+            if v.vi == fallback_view: fb = col
+        out = np.where(wsum[:, None] > 1e-6, acc / np.maximum(wsum[:, None], 1e-6), fb)
+        return out
     for name, p in pieces.items():
         S = p['S']; F = p['F']; nf = len(F)
-        n = np.cross(S[F[:, 1]] - S[F[:, 0]], S[F[:, 2]] - S[F[:, 0]]); n /= (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
-        cen = S[F].mean(1); UV = {}; ok = {}
+        n = np.cross(S[F[:, 1]] - S[F[:, 0]], S[F[:, 2]] - S[F[:, 0]]); area = np.linalg.norm(n, axis=1); n /= (area[:, None] + 1e-12)
+        cen = S[F].mean(1); AXY = {}; ok = {}
         for v in views:
-            col, row = view_col_row(v, S); px, py = to_png_xy(v, col, row)
-            u = (px - x0) * a / Wt; w = 1 - (py - y0) * a / Ht; UV[v.vi] = np.stack([u, w], -1)
-            cc, rr = view_col_row(v, cen); X, Y = to_png_xy(v, cc, rr); ix = np.clip(((X - x0) * a).astype(int), 0, Wt - 1); iy = np.clip(((Y - y0) * a).astype(int), 0, Ht - 1)
-            av = alpha_ok[iy, ix]
-            zb, c0, r0 = ZB[v.vi]; zi = np.clip(((cc - c0) * 2).astype(int), 0, zb.shape[1] - 1); zj = np.clip(((rr - r0) * 2).astype(int), 0, zb.shape[0] - 1)
-            dc = depth_of(v.vi, cen); vis = dc >= zb[zj, zi] - 0.006
-            ok[v.vi] = av & vis
+            ax, ay = px_of(v, S); AXY[v.vi] = np.stack([ax, ay], -1)
+            ax2, ay2 = px_of(v, cen); ix = np.clip(ax2.astype(int), 0, Wt - 1); iy = np.clip(ay2.astype(int), 0, Ht - 1); av = alpha_ok[iy, ix]
+            zb, c0, r0 = ZB[v.vi]; cc, rr = view_col_row(v, cen); zi = np.clip(((cc - c0) * 2).astype(int), 0, zb.shape[1] - 1); zj = np.clip(((rr - r0) * 2).astype(int), 0, zb.shape[0] - 1)
+            ok[v.vi] = av & (depth_of(v.vi, cen) >= zb[zj, zi] - 0.006)
         sc = np.stack([n @ CAM[vi] for vi in range(4)], 1)
         sel = np.zeros(nf, int)
         for fi in range(nf):
             best = -9; bv = int(np.argmax(sc[fi]))
             for vi in range(4):
-                s = sc[fi, vi] - (0 if ok[vi][fi] else 10)
-                if s > best: best = s; bv = vi
+                s_ = sc[fi, vi] - (0 if ok[vi][fi] else 10)
+                if s_ > best: best = s_; bv = vi
             sel[fi] = bv
         if force_view and force_view.get(name) is not None: sel[:] = force_view[name]
-        uv = np.zeros((nf, 3, 2))
-        for vi in range(4):
-            m = sel == vi
-            if m.any(): uv[m] = UV[vi][F[m]]
-        # 水平に近い面(キャップ/上面/下面): 投影すると1行を引き伸ばして縁の色(白線)が出るので、面の内側へ少しずらした1点の色にする
         hz = np.abs(n[:, 2]) > 0.8
+        # 頂点法線(面ごと: 近い向きの隣接面だけで平均)
+        inc = {}
+        for fi in range(nf):
+            for k in range(3): inc.setdefault(int(F[fi, k]), []).append(fi)
+        Nc = np.zeros((nf, 3, 3))
+        for fi in range(nf):
+            for k in range(3):
+                g = [j for j in inc[int(F[fi, k])] if n[j] @ n[fi] > 0.5]; m = (n[g] * area[g][:, None]).sum(0); Nc[fi, k] = m / (np.linalg.norm(m) + 1e-12)
+        Wc = np.maximum(0, np.einsum('fkc,vc->fkv', Nc, np.stack([CAM[v.vi] for v in views]))) ** P_
+        frac = Wc.max(2) / (Wc.sum(2) + 1e-9)
+        blend = (frac.min(1) < THR) & ~hz
+        if force_view and force_view.get(name) is not None: blend[:] = False
+        uvp = np.zeros((nf, 3, 2))      # atlas px
+        for vi in range(4):
+            m = (sel == vi) & ~blend
+            if m.any(): uvp[m] = AXY[vi][F[m]]
         for fi in np.where(hz)[0]:
-            vi = sel[fi]; c = uv[fi].mean(0); dv = (6 if n[fi, 2] > 0 else -6) * a / Ht    # 上面は下(画像のv小=下)へ、下面は上へ
-            uv[fi] = (c[0], c[1] - dv)
-        out_uv[name] = uv; out_sel[name] = sel
-    return out_uv, out_sel, dict(size=[int(Wt), int(Ht)], scale=float(a), crop=[int(x0), int(y0), int(x1), int(y1)])
+            c = uvp[fi].mean(0) if not blend[fi] else AXY[sel[fi]][F[fi]].mean(0); uvp[fi] = (c[0], c[1] + (6 if n[fi, 2] > 0 else -6) * a)
+        # ブレンド面: 隣り合う2三角形(a,d,c),(a,c,b)を正方セルに詰める
+        done = np.zeros(nf, bool); cells = []
+        for fi in range(nf):
+            if not blend[fi] or done[fi]: continue
+            pair = None
+            if fi + 1 < nf and blend[fi + 1] and F[fi, 0] == F[fi + 1, 0] and F[fi, 2] == F[fi + 1, 1]: pair = fi + 1
+            fs = [fi] + ([pair] if pair is not None else [])
+            L = 0
+            for f in fs:
+                P2 = AXY[sel[f]][F[f]]; L = max(L, max(np.linalg.norm(P2[i] - P2[(i + 1) % 3]) for i in range(3)))
+            c = int(np.clip(round(L), CMIN, CMAX)); cells.append((fs, c)); done[fs] = True
+        for fs, c in cells:
+            g = np.arange(c + 2) - 0.5; xc, yc = np.meshgrid(g, g)          # tile[j,i]: x=xc, y=yc
+            xc = xc.ravel(); yc = yc.ravel(); pts = np.zeros((len(xc), 3)); nn = np.zeros((len(xc), 3))
+            TA = np.array([(0, 0), (0, c), (c, c)], float); TB = np.array([(0, 0), (c, c), (c, 0)], float)
+            for ti, (f, T) in enumerate(zip(fs, (TA, TB))):
+                m = (yc >= xc) if ti == 0 else (yc < xc)
+                if len(fs) == 1: m = np.ones(len(xc), bool)
+                Mx = np.array([[T[1, 0] - T[0, 0], T[2, 0] - T[0, 0]], [T[1, 1] - T[0, 1], T[2, 1] - T[0, 1]]]); lam = np.linalg.solve(Mx, np.stack([xc[m] - T[0, 0], yc[m] - T[0, 1]]))
+                l1, l2 = lam[0], lam[1]; l0 = 1 - l1 - l2; Sf = S[F[f]]
+                pts[m] = l0[:, None] * Sf[0] + l1[:, None] * Sf[1] + l2[:, None] * Sf[2]
+                Nk = l0[:, None] * Nc[f, 0] + l1[:, None] * Nc[f, 1] + l2[:, None] * Nc[f, 2]; nn[m] = Nk / (np.linalg.norm(Nk, axis=1, keepdims=True) + 1e-9)
+            col = texel_color(pts, nn, int(sel[fs[0]])).reshape(c + 2, c + 2, 3)
+            tiles.append(col); cellrefs.append((name, fs, c, len(tiles) - 1))
+        out_uv[name] = uvp; out_sel[name] = sel
+    # 詰め込み(棚詰め)して拡張アトラスを作る
+    order = sorted(range(len(tiles)), key=lambda i: -tiles[i].shape[0]); pos = {}; x = 0; y = Ht; rowh = 0
+    for i in order:
+        t = tiles[i].shape[0]
+        if x + t > Wt: x = 0; y += rowh; rowh = 0
+        pos[i] = (x, y); x += t; rowh = max(rowh, t)
+    H2 = y + rowh if tiles else Ht
+    atlas = np.zeros((H2, Wt, 3), np.float32); atlas[:Ht] = rgb2
+    for i, (ox, oy) in pos.items(): t = tiles[i].shape[0]; atlas[oy:oy + t, ox:ox + t] = tiles[i]
+    for name, fs, c, ti in cellrefs:
+        ox, oy = pos[ti]; uvp = out_uv[name]; F = pieces[name]['F']
+        TA = [(0, 0), (0, c), (c, c)]; TB = [(0, 0), (c, c), (c, 0)]
+        for f, T in zip(fs, (TA, TB)):
+            for k in range(3): uvp[f, k] = (ox + 1 + T[k][0], oy + 1 + T[k][1])
+    for name in pieces:
+        uvp = out_uv[name]; out_uv[name] = np.stack([uvp[..., 0] / Wt, 1 - uvp[..., 1] / H2], -1)
+    Image.fromarray(np.clip(atlas + 0.5, 0, 255).astype(np.uint8)).save(f'{WORK}/tex/{group}.png')
+    lum = 0.3 * atlas[..., 0] + 0.59 * atlas[..., 1] + 0.11 * atlas[..., 2]
+    red = ((atlas[..., 0] - np.maximum(atlas[..., 1], atlas[..., 2])) > 28) & (atlas[..., 0] > 90) & (atlas[..., 0] > 1.45 * atlas[..., 1])
+    Image.fromarray((((lum >= 96) & ~red) * 255).astype(np.uint8)).save(f'{WORK}/tex/{group}_armor_mask.png')
+    return out_uv, out_sel, dict(size=[int(Wt), int(H2)], scale=float(a), crop=[int(x0), int(y0), int(x1), int(y1)], blend_cells=len(tiles), blend_faces=int(sum(len(c[1]) for c in cellrefs)))
