@@ -83,8 +83,8 @@ static float displacement(float thDeg,float y){
   float d=0;
   for(auto&p:panels){
     float s=panelSdf(p,thm,y);
-    d+=0.40f*p.h*smooth(-s/0.012f);
-    float g=(s-0.003f)/0.0028f; float gv=exp(-g*g); d-=0.0045f*gv; gGroove=max(gGroove,gv);
+    d+=0.20f*p.h*smooth(-s/0.012f);
+    float g=(s-0.003f)/0.0028f; float gv=exp(-g*g); d-=0.0030f*gv; gGroove=max(gGroove,gv);
   }
   // front crest
   float cr=exp(-pow(thm/8.f,2.f))*smooth((y-0.08f)/0.06f)*(1-smooth((y-0.62f)/0.08f));
@@ -239,39 +239,36 @@ int main(int argc,char**argv){
     addCyl(mech,{s*0.12f,0.17f,0.13f},{s*0.185f,0.17f,0.13f},0.034f,0.034f,20);
     addCyl(mech,{s*0.18f,0.17f,0.13f},{s*0.20f,0.17f,0.13f},0.020f,0.020f,16);
     // dark side pods behind the cheek plate (sticks out beyond the armour in the front view)
-    addBoxAA(mech,{s*0.205f,0.33f,0.00f},{0.030f,0.085f,0.10f});
+    addCyl(mech,{s*0.16f,0.33f,0.0f},{s*0.235f,0.33f,0.0f},0.085f,0.075f,20);
     // grey curved arm (square section) from the rear down to the jaw hinge
-    cable(mech,{{s*0.17f,0.335f,-0.34f},{s*0.17f,0.30f,-0.22f},{s*0.17f,0.265f,-0.08f},{s*0.17f,0.235f,0.05f},{s*0.16f,0.20f,0.13f}},0.026f,{},4,0.03f);
+    cable(mech,{{s*0.17f,0.335f,-0.34f},{s*0.17f,0.30f,-0.22f},{s*0.17f,0.265f,-0.08f},{s*0.17f,0.235f,0.05f},{s*0.16f,0.20f,0.13f}},0.030f,{0.3f,0.7f},10,0.025f,1.25f,0.010f);
   }
-  addBoxAA(mech,{0,0.15f,0.065f},{0.14f,0.135f,0.085f});  // jaw under-frame
+  addCyl(mech,{0,0.02f,0.06f},{0,0.27f,0.06f},0.11f,0.10f,24);  // jaw under-frame
   // neck core (dark fill so the bundle has no see-through gaps)
   ellipLoft(mech,YB,0.30f,0.02f,0.78f);
   // segmented spine (centre, back of neck) + T block
   for(float y0=YB;y0<0.30f;y0+=0.062f){ float zz=nget(NZB,y0)+0.045f; addCyl(mech,{0,y0,zz},{0,y0+0.046f,zz},0.030f,0.030f,12); addCyl(mech,{0,y0+0.046f,zz},{0,y0+0.062f,zz},0.040f,0.040f,12); }
   addBoxAA(mech,{0,0.33f,nget(NZB,0.33f)+0.05f},{0.075f,0.028f,0.028f});
-  for(int i=0;i<5;i++){ float y=-0.045f-0.04f*i; float hw=0.06f-0.004f*i; addBoxAA(mech,{0,y,nget(NZF,y)-0.050f},{hw,0.018f,0.022f}); }
-  // black cables: lattice across the neck cross-section measured from the silhouettes
-  struct CB{float xi,f,r,ytop;};
-  vector<CB> cbs;
-  float xis[7]={-0.88f,-0.58f,-0.30f,0.0f,0.30f,0.58f,0.88f};
-  for(int i=0;i<7;i++){ cbs.push_back({xis[i],0.82f,0.030f,0.05f}); cbs.push_back({xis[i]*0.93f+0.03f,0.52f,0.031f,0.24f}); cbs.push_back({xis[i]*0.96f-0.02f,0.16f,0.030f,0.30f}); }
+  // black pipes: swept tubes along centre lines read from the side view (z(y) families) and front/back views (x)
+  auto fam=[&](int f,float y)->float{ static const float Y[]={-0.2f,0.0f,0.1f,0.30f};
+    static const float Z[4][4]={{-0.42f,-0.36f,-0.30f,-0.31f},{-0.22f,-0.17f,-0.19f,-0.22f},{0.0f,-0.05f,-0.08f,-0.10f},{-0.10f,-0.11f,-0.13f,-0.16f}};
+    int i=0; while(i<2&&y>Y[i+1]) i++; float t=clampf((y-Y[i])/(Y[i+1]-Y[i]),0,1); return Z[f][i]*(1-t)+Z[f][i+1]*t; };
+  struct PP{float x;int f;float r;float ytop;};
+  vector<PP> pps={{0.075f,2,0.036f,0.28f},{0.14f,3,0.036f,0.30f},{0.20f,1,0.034f,0.30f},{0.24f,0,0.030f,0.28f},{0.115f,0,0.030f,0.30f},{0.17f,2,0.030f,0.26f},{0.215f,3,0.028f,0.26f}};
   int ci=0;
-  for(auto&c:cbs){
-    vector<V3> ctrl; for(int k=0;k<=6;k++){ float y=YB+(c.ytop-YB)*k/6.f; ctrl.push_back(neckPt(c.xi,c.f,y)); }
-    float o=0.06f*(ci%4);
-    cable(cblk,ctrl,c.r,{0.30f+o,0.58f+0.04f*(ci%3),0.82f},8,0.03f,1.45f,0.006f);
-    ci++;
+  for(auto&pp:pps) for(int sg=-1;sg<=1;sg+=2){
+    vector<V3> ctrl; for(int k=0;k<=8;k++){ float y=YB+(pp.ytop-YB)*k/8.f; float flare=1.f+0.16f*smooth(-y/0.2f); float x=min(pp.x*flare,neckHW(y)*0.97f);
+      float z=clampf(fam(pp.f,y),nget(NZB,y)+pp.r*1.1f,neckZF(y)-pp.r*1.1f); ctrl.push_back({sg*x,y,z}); }
+    float o=0.07f*(ci%4); cable(cblk,ctrl,pp.r,{0.28f+o,0.55f+0.05f*(ci%3),0.80f},10,0.025f,1.35f,0.008f); ci++;
   }
   // rear thick pipes (go back past the armour lip, then bend down into the bundle)
   for(int s=-1;s<=1;s+=2){
     cable(cblk,{{s*0.11f,0.20f,-0.20f},{s*0.11f,0.30f,-0.08f},{s*0.11f,0.345f,-0.20f},{s*0.11f,0.375f,-0.30f},{s*0.11f,0.395f,-0.35f}},0.036f,{0.55f,0.8f},10,0.03f,1.28f,0.012f);
     cable(cblk,{{s*0.16f,0.20f,-0.15f},{s*0.16f,0.38f,-0.05f},{s*0.16f,0.44f,-0.15f},{s*0.16f,0.46f,-0.26f},{s*0.16f,0.47f,-0.33f}},0.030f,{0.5f,0.8f},10,0.03f,1.28f,0.012f);
   }
-  // red cables (inside the outer blacks): one pair at the back, one pair nearer the front
-  for(int s=-1;s<=1;s+=2) for(int j=0;j<2;j++){
-    float xi=s*(j?0.58f:0.62f); float f=j?0.80f:0.22f; vector<V3> ctrl; for(int k=0;k<=6;k++){ float y=YB+(0.34f-YB)*k/6.f; ctrl.push_back(neckPt(xi,f,y)+V3{0,0,j?0.0f:0.0f}); }
-    cable(cred,ctrl,0.010f,{},6,0.03f);
-  }
+  // red cables: one per side, inside (nearer the centre than) the outer black pipes
+  for(int sg=-1;sg<=1;sg+=2){ vector<V3> ctrl; for(int k=0;k<=8;k++){ float y=YB+(0.30f-YB)*k/8.f; float z=clampf(fam(1,y)+0.0f,nget(NZB,y)+0.02f,neckZF(y)-0.02f); ctrl.push_back({sg*0.165f*(1.f+0.12f*smooth(-y/0.2f)),y,z-0.045f}); }
+    cable(cred,ctrl,0.011f,{},8,0.025f); }
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();
   // drop degenerate triangles
   for(Mesh* m: {&armor,&mech,&cblk,&cred}){

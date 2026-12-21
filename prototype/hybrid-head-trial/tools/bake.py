@@ -48,7 +48,21 @@ def inpaint(img,valid,iters=40):
                 sv=np.roll(np.roll(valid,dy,0),dx,1); si=np.roll(np.roll(img,dy,0),dx,1); acc+=si*sv[...,None]; cnt+=sv
         new=(~valid)&(cnt>0); img[new]=acc[new]/cnt[new][:,None]; valid=valid|new
     return img,valid
-def main(SMOOTH=3,P_BLEND=6.0, GRAZE=0.32, GRAZE_DARK=0.40, out_glb='output/head.glb'):
+def boxblur(a,r,it=3):
+    a=a.astype(np.float64)
+    for _ in range(it):
+        for ax in (0,1):
+            c=np.cumsum(np.pad(a,[(r+1,r) if i==ax else (0,0) for i in range(a.ndim)],mode='edge'),axis=ax)
+            n=a.shape[ax]; sl=lambda lo,hi:[slice(lo,hi) if i==ax else slice(None) for i in range(a.ndim)]
+            a=(c[tuple(sl(2*r+1,2*r+1+n))]-c[tuple(sl(0,n))])/(2*r+1)
+    return a
+def deshade(img,valid,strength=0.85,target=190.,r=28):
+    L=img.mean(2); m=valid.astype(np.float64)
+    bl=boxblur(L*m,r)/np.maximum(boxblur(m,r),1e-3)
+    w=np.clip((bl-95)/30,0,1); w=w*w*(3-2*w)
+    ratio=np.clip(target/np.maximum(bl,1),0.8,1.5); g=1+strength*w*(ratio-1)
+    return np.clip(img*g[...,None],0,255).astype(np.float32)
+def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.32, GRAZE_DARK=0.40, out_glb='output/head.glb'):
     cams.reload()
     ms=read_mesh('work/mesh.bin'); names=['front','right','back','left']
     nv=[len(m['pos']) for m in ms]; voff=np.cumsum([0]+nv); nt=[len(m['idx']) for m in ms]; toff=np.cumsum([0]+nt)
@@ -59,6 +73,7 @@ def main(SMOOTH=3,P_BLEND=6.0, GRAZE=0.32, GRAZE_DARK=0.40, out_glb='output/head
     src=np.array(Image.open('../cpp-head-trial/input/head_4view.png').convert('RGB')).astype(np.float32)
     valid=~dil(~cams.MASK,3)   # eroded
     src2,_=inpaint(src,valid); validf=valid
+    if DESHADE: src2=deshade(src2,np.ones_like(valid)|valid)
     blur=np.array(Image.fromarray(np.clip(src2,0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7))).astype(np.float32)
     # visibility buffers
     G={};B1={};B2={};Z={}
@@ -107,7 +122,8 @@ def main(SMOOTH=3,P_BLEND=6.0, GRAZE=0.32, GRAZE_DARK=0.40, out_glb='output/head
         uvT[m]=np.stack([(c[F[m]]-X0)/Wt,(r[F[m]]-Y0)/Ht],-1)
     # flat patches
     fi=np.nonzero(flat)[0]; per=Wt//3
-    for k,t in enumerate(fi):
+    FC=np.zeros((T,3))
+    for t in fi:
         w=np.maximum(0,score[t])**2+1e-3; accc=np.zeros(3); ww=0
         for i,v in enumerate(names):
             c,r,_=project(cen[t:t+1],v); ci=int(np.clip(c[0],0,2687)); ri=int(np.clip(r[0],0,1511))
@@ -115,6 +131,14 @@ def main(SMOOTH=3,P_BLEND=6.0, GRAZE=0.32, GRAZE_DARK=0.40, out_glb='output/head
             accc+=blur[ri,ci]*w[i]; ww+=w[i]
         col=accc/ww if ww>0 else np.array([60.,60,60])
         if TM[t]!=0: col=np.minimum(col*0.6,72.)
+        FC[t]=col
+    fm=np.zeros(T,bool); fm[fi]=True
+    for _ in range(3):
+        vs=np.zeros((len(PV),3)); vc=np.zeros(len(PV))
+        for k in range(3): np.add.at(vs,F[fm,k],FC[fm]); np.add.at(vc,F[fm,k],1)
+        vs/=np.maximum(vc,1)[:,None]; FC[fm]=vs[F[fm]].mean(1)
+    for k,t in enumerate(fi):
+        col=FC[t]
         if capdown[t]: col=np.array([34.,34,37])
         px=(k%per)*3; py=Hc+(k//per)*3
         assert py+3<=Ht,'strip too small'
