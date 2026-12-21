@@ -99,17 +99,17 @@ static void cable(Mesh&m,vector<V3> ctrl,float r,vector<float> collars,int S,flo
 static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.016f,float depth=0.04f){
   V3 T=norm(ax); V3 u0=fabs(T.y)<0.9f? V3{0,1,0}:V3{1,0,0}; V3 u=norm(u0-T*dot(u0,T)); V3 v=cross(T,u);
   auto ring=[&](float d,float rad,V3 tint={1,1,1}){ vector<int> o; for(int k=0;k<S;k++){ float a=2*PI*k/S; o.push_back(m.addV(c+T*d+(u*cos(a)+v*sin(a))*rad,tint)); } return o; };
-  const V3 DK{0.2f,0.2f,0.2f};
+  const V3 DK{0.2f,0.2f,0.2f}, GR{0.7f,0.7f,0.7f};   // DK = dark bore, GR = grey barrel metal (both baked as flat colours; only the mouth ring takes the painting)
   float rimR=r*1.14f, rin=r*0.78f, dRim=len-rimW, dFloor=len-depth;
   auto wall=[&](vector<int>&a,vector<int>&b,bool outward){ for(int k=0;k<S;k++){ int k2=(k+1)%S; if(outward) m.quad(a[k],a[k2],b[k2],b[k]); else m.quad(a[k],b[k],b[k2],a[k2]); } };
   auto annulus=[&](vector<int>&in,vector<int>&out){ for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(in[k],out[k],out[k2],in[k2]); } };
-  auto b0=ring(0,r), b1=ring(dRim,r); wall(b0,b1,true);                     // barrel
-  auto s0=ring(dRim,r), s1=ring(dRim,rimR); annulus(s0,s1);                 // step out to the rim
-  auto r0=ring(dRim,rimR), r1=ring(len,rimR); wall(r0,r1,true);             // rim outer wall
+  auto b0=ring(0,r,GR), b1=ring(dRim,r,GR); wall(b0,b1,true);                     // barrel
+  auto s0=ring(dRim,r,GR), s1=ring(dRim,rimR,GR); annulus(s0,s1);                 // step out to the rim
+  auto r0=ring(dRim,rimR,GR), r1=ring(len,rimR,GR); wall(r0,r1,true);             // rim outer wall
   auto f0=ring(len,rin), f1=ring(len,rimR); annulus(f0,f1);                 // front face of the rim
   auto i0=ring(len,rin,DK), i1=ring(dFloor,rin,DK); wall(i0,i1,false);      // inner wall (dark)
   int cf=m.addV(c+T*dFloor,DK); auto fl=ring(dFloor,rin,DK); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cf,fl[k],fl[k2]); }   // recessed floor (dark)
-  int cb=m.addV(c); auto bk=ring(0,r); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cb,bk[k2],bk[k]); }   // closed back end (an open back end showed as thin slivers)
+  int cb=m.addV(c,GR); auto bk=ring(0,r,GR); for(int k=0;k<S;k++){ int k2=(k+1)%S; m.tri(cb,bk[k2],bk[k]); }   // closed back end (an open back end showed as thin slivers)
 }
 static void dumpMesh(const string&path,vector<Mesh*>&ms,vector<MatDef>&mats){
   FILE*f=fopen(path.c_str(),"wb"); int n=ms.size(); fwrite(&n,4,1,f);
@@ -151,7 +151,7 @@ int main(int argc,char**argv){
   for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz-0.004f},{hw,0.022f,0.040f}); }   // vertebra plates (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
   for(int s=-1;s<=1;s+=2){
-    cable(cblk,{{s*0.285f,0.52f,0.150f},{s*0.250f,0.45f,0.215f},{s*0.210f,0.34f,0.262f},{s*0.170f,0.22f,0.285f},{s*0.130f,0.10f,0.292f}},0.036f,{0.18f,0.40f,0.62f,0.84f},14,0.018f,1.34f,0.009f);
+    cable(cblk,{{s*0.305f,0.545f,0.150f},{s*0.262f,0.450f,0.222f},{s*0.205f,0.320f,0.272f},{s*0.158f,0.190f,0.290f},{s*0.118f,0.070f,0.298f}},0.036f,{0.18f,0.40f,0.62f,0.84f},14,0.018f,1.34f,0.009f);
     cable(cblk,{{s*0.130f,0.46f,0.275f},{s*0.115f,0.34f,0.300f},{s*0.100f,0.22f,0.312f},{s*0.090f,0.10f,0.312f}},0.024f,{0.3f,0.65f},10,0.02f,1.3f,0.007f);
     cable(cblk,{{s*0.085f,0.90f,0.060f},{s*0.200f,0.78f,0.120f},{s*0.290f,0.63f,0.135f},{s*0.280f,0.52f,0.150f}},0.026f,{0.40f,0.75f},10,0.02f,1.3f,0.007f);
     cable(cblk,{{s*0.150f,0.45f,-0.215f},{s*0.200f,0.34f,-0.150f},{s*0.215f,0.18f,-0.085f},{s*0.190f,0.04f,-0.070f}},0.034f,{0.5f},12,0.02f,1.25f,0.009f);

@@ -63,7 +63,7 @@ def deshade(img,valid,strength=0.95,target=212.,r=28):
     ratio=np.clip(target/np.maximum(bl,1),0.8,1.5); g=1+strength*w*(ratio-1)
     return np.clip(img*g[...,None],0,255).astype(np.float32)
 BLUR_R=4.0
-def main(DESHADE=True,SMOOTH=4,P_BLEND=10.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb='output/torso.glb'):
+def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb='output/torso.glb'):
     cams.reload()
     ms=read_mesh('work/mesh.bin'); names=['front','right','back','left']
     nv=[len(m['pos']) for m in ms]; voff=np.cumsum([0]+nv); nt=[len(m['idx']) for m in ms]; toff=np.cumsum([0]+nt)
@@ -98,7 +98,9 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=10.0, GRAZE=0.26, GRAZE_DARK=0.45, out_gl
     flat|=cab
     darkT=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms])<0.5   # tinted-dark primitives (thruster bores) -> flat dark patch
     flat|=darkT
-    blurflat=flat&(best>0.02)&~capdown&~darkT
+    gm=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms]); greyT=(gm>0.6)&(gm<0.8)   # grey barrel metal -> flat patch
+    flat|=greyT
+    blurflat=flat&(best>0.02)&~capdown&~darkT&~greyT
     print('blur-sampled grazing tris',int(blurflat.sum()))
     print('triangles',T,'flat',int(flat.sum()),'per view',[int(((sel==i)&~flat).sum()) for i in range(4)])
     X0,X1,Y0,Y1=150,2600,215,715; Wt=X1-X0; Hc=Y1-Y0; STRIP=96; Ht=2*Hc+STRIP
@@ -157,6 +159,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=10.0, GRAZE=0.26, GRAZE_DARK=0.45, out_gl
     for k,t in enumerate(fi):
         col=FC[t]
         if capdown[t] or darkT[t]: col=np.array([34.,34,37])
+        if greyT[t]: col=np.array([112.,112,118])
         px=(k%per)*3; py=2*Hc+(k//per)*3
         assert py+3<=Ht,'strip too small'
         atlas[py:py+3,px:px+3]=col
