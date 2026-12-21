@@ -15,22 +15,57 @@ static const float THW[NT]={0.220f,0.212f,0.200f,0.190f,0.212f,0.280f,0.300f,0.3
 static const float TZF[NT]={0.290f,0.285f,0.293f,0.288f,0.295f,0.305f,0.310f,0.290f,0.255f,0.175f,0.120f,0.050f,0.000f,0.000f};
 static const float TZB[NT]={-0.080f,-0.080f,-0.068f,-0.115f,-0.200f,-0.220f,-0.220f,-0.220f,-0.230f,-0.220f,-0.190f,-0.130f,-0.060f,-0.020f};
 
+static float HWf(float y); static float ZFf(float y); static float ZBf(float y);
 static Mesh armor, mech, cblk, cred;
+#include <map>
+#include <string>
+static map<string,float> PRM;
+static float P(const char*k,float d){ auto it=PRM.find(k); return it==PRM.end()?d:it->second; }
+static void loadParams(const char*path){ FILE*f=fopen(path,"r"); if(!f) return; char k[64]; float v; while(fscanf(f,"%63s %f",k,&v)==2) PRM[k]=v; fclose(f); }
+static float bandOff(const char*pre,float y){ static const float K[4]={0.05f,0.35f,0.60f,0.85f}; float v[4]; char b[32]; for(int i=0;i<4;i++){ snprintf(b,32,"%s%d",pre,i); v[i]=P(b,0.f);} if(y<=K[0])return v[0]; for(int i=0;i<3;i++) if(y<=K[i+1]){ float t=(y-K[i])/(K[i+1]-K[i]); return v[i]*(1-t)+v[i+1]*t;} return v[3]; }
+static float HWf(float y){ return HWf(y)+bandOff("dhw",y); }
+static float ZFf(float y){ return ZFf(y)+bandOff("dzf",y); }
+static float ZBf(float y){ return ZBf(y)+bandOff("dzb",y); }
+static float smooth01(float t){ t=clampf(t,0,1); return t*t*(3-2*t); }
+// Armour plate: a patch of the trunk loft (theta from the front, deg, +x side positive) between y0..y1, stood off the core by `lift`,
+// edges rolled in (chamfer width `ch`) and closed to the core with a skirt so the plate reads as a slab with thickness.
+static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch,float n=3.0f,float tilt=0.f){
+  int NY=10,NA=max(6,(int)((t1-t0)/6)); vector<vector<int>> g(NY+1,vector<int>(NA+1)); vector<vector<int>> sk;
+  auto base=[&](float y,float thDeg){ float hw=HWf(y), zf=ZFf(y), zb=ZBf(y); float zc=(zf+zb)/2, rz=(zf-zb)/2; float th=thDeg*PI/180;
+    return V3{hw*sgnpow(sin(th),2.f/n),y,zc+rz*sgnpow(cos(th),2.f/n)}; };
+  auto pt=[&](float y,float thDeg,float off){ V3 b=base(y,thDeg); V3 dth=base(y,thDeg+0.5f)-base(y,thDeg-0.5f), dy=base(y+0.004f,thDeg)-base(y-0.004f,thDeg); V3 nrm=norm(cross(dth,dy));
+    float zc=(ZFf(y)+ZBf(y))*0.5f; if(dot(nrm,V3{b.x,0,b.z-zc})<0) nrm=nrm*-1.f; return b+nrm*off; };
+  size_t i0=m.idx.size();
+  for(int j=0;j<=NY;j++) for(int i=0;i<=NA;i++){ float fy=(float)j/NY, fa=(float)i/NA; float y=y0+(y1-y0)*fy, th=t0+(t1-t0)*fa;
+    float ey=min(fy,1-fy)*(y1-y0), ea=min(fa,1-fa)*(t1-t0)*0.0035f;   // edge distances in model units (1 deg ~ 0.0035)
+    float e=min(ey,ea); float roll=smooth01(e/ch); float off=lift*(0.35f+0.65f*roll);
+    g[j][i]=m.addV(pt(y,th+tilt*(fy-0.5f),off)); }
+  for(int j=0;j<NY;j++) for(int i=0;i<NA;i++) m.quad(g[j][i],g[j+1][i],g[j+1][i+1],g[j][i+1]);
+  // skirt: boundary -> core surface (off=0)
+  auto skirt=[&](int j,int i,int j2,int i2){ float y=y0+(y1-y0)*j/(float)NY, th=t0+(t1-t0)*i/(float)NA, y2=y0+(y1-y0)*j2/(float)NY, th2=t0+(t1-t0)*i2/(float)NA;
+    int a=g[j][i],b=g[j2][i2]; int c=m.addV(pt(y2,th2,-0.004f)),d=m.addV(pt(y,th,-0.004f)); m.quad(a,b,c,d); };
+  for(int i=0;i<NA;i++){ skirt(0,i+1,0,i); skirt(NY,i,NY,i+1); }
+  for(int j=0;j<NY;j++){ skirt(j,0,j+1,0); skirt(j+1,NA,j,NA); }
+  // orientation: majority of the patch quads must face away from the trunk axis
+  double sc=0; for(size_t k=i0;k<m.idx.size();k+=3){ V3 a=m.pos[m.idx[k]],b=m.pos[m.idx[k+1]],c=m.pos[m.idx[k+2]]; V3 n=cross(b-a,c-a); V3 cen=(a+b+c)*(1.f/3); sc+=dot(n,V3{cen.x,0,cen.z-0.0f}); }
+  if(sc<0) for(size_t k=i0;k<m.idx.size();k+=3) swap(m.idx[k+1],m.idx[k+2]);
+}
 static void loft(Mesh&m,float y0,float y1,float step,float kx,float kz,float n,int S){
   vector<vector<int>> ring; vector<float> ys; for(float y=y0;y<y1+1e-4f;y+=step) ys.push_back(min(y,y1));
-  for(float y:ys){ float hw=lerpTab(TY,THW,NT,y)*kx, zf=lerpTab(TY,TZF,NT,y), zb=lerpTab(TY,TZB,NT,y); float zc=(zf+zb)/2, rz=(zf-zb)/2*kz; vector<int> r;
+  for(float y:ys){ float hw=HWf(y)*kx, zf=ZFf(y), zb=ZBf(y); float zc=(zf+zb)/2, rz=(zf-zb)/2*kz; vector<int> r;
     for(int i=0;i<S;i++){ float a=2*PI*i/S; r.push_back(m.addV({hw*sgnpow(cos(a),2.f/n),y,zc-rz*sgnpow(sin(a),2.f/n)})); } ring.push_back(r); }
   for(size_t i=0;i+1<ring.size();i++) for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(ring[i][k],ring[i][k2],ring[i+1][k2],ring[i+1][k]); }
   for(int e=0;e<2;e++){ auto&r=ring[e?ring.size()-1:0]; V3 c{0,0,0}; for(int i:r) c=c+m.pos[i]; c=c*(1.f/S); int ci=m.addV(c); for(int i=0;i<S;i++){ int j=(i+1)%S; if(e==0) m.tri(ci,r[j],r[i]); else m.tri(ci,r[i],r[j]); } }
 }
 // ellipsoid with radii r, rotated about Z (roll) then X (pitch)
-static void ellipsoid(Mesh&m,V3 c,V3 r,float rollDeg,float pitchDeg,int NU,int NV){
+static void ellipsoid(Mesh&m,V3 c,V3 r,float rollDeg,float pitchDeg,int NU,int NV,float e=1.f){
   float cr=cos(rollDeg*PI/180),sr=sin(rollDeg*PI/180),cp=cos(pitchDeg*PI/180),sp=sin(pitchDeg*PI/180);
   vector<vector<int>> g; int top=-1,bot=-1;
   auto place=[&](V3 p){ V3 q{p.x*cr-p.y*sr,p.x*sr+p.y*cr,p.z}; V3 w{q.x,q.y*cp-q.z*sp,q.y*sp+q.z*cp}; return c+w; };
   size_t i0=m.idx.size();
   top=m.addV(place({0,r.y,0})); bot=m.addV(place({0,-r.y,0}));
-  for(int v=1;v<NV;v++){ float t=PI*v/NV; vector<int> row; for(int u=0;u<NU;u++){ float a=2*PI*u/NU; row.push_back(m.addV(place({r.x*sin(t)*cos(a),r.y*cos(t),r.z*sin(t)*sin(a)}))); } g.push_back(row); }
+  auto SP=[&](float v){ return sgnpow(v,e); };
+  for(int v=1;v<NV;v++){ float t=PI*v/NV; vector<int> row; for(int u=0;u<NU;u++){ float a=2*PI*u/NU; row.push_back(m.addV(place({r.x*SP(sin(t))*SP(cos(a)),r.y*SP(cos(t)),r.z*SP(sin(t))*SP(sin(a))}))); } g.push_back(row); }
   for(int u=0;u<NU;u++){ int w=(u+1)%NU; m.tri(top,g[0][w],g[0][u]); m.tri(bot,g[NV-2][u],g[NV-2][w]); }
   for(int v=0;v+1<NV-1;v++) for(int u=0;u<NU;u++){ int w=(u+1)%NU; m.quad(g[v][u],g[v][w],g[v+1][w],g[v+1][u]); }
   // orientation by signed volume
@@ -65,15 +100,25 @@ int main(int argc,char**argv){
   string out= argc>1? argv[1] : "output/torso.glb";
   armor.name="armor"; mech.name="mechanism"; cblk.name="cables_black"; cred.name="cables_red";
   // --- core: one lofted trunk (chest / abdomen / waist); superellipse sections
-  loft(armor,0.0f,1.0f,0.01f,1.0f,1.0f,3.0f,56);
-  // --- shoulders: big domed pauldrons (front view: x +-0.37, y 0.69), tilted outward
+  loadParams("work/params.txt");
+  // --- dark inner core (mechanism): the trunk loft, slightly smaller than the silhouette tables, so gaps between plates read as dark machinery
+  loft(mech,0.0f,1.0f,0.01f,0.94f,0.95f,3.0f,56);
+  // --- armour plates: separate chamfered slabs standing proud of the core (chest pecs, abdomen segments, back plates, flank strips)
+  const float L=0.020f,C=0.028f;
+  plate(armor,0.50f,0.80f, 3.f, 74.f,L,C,3.f); plate(armor,0.50f,0.80f,-74.f,-3.f,L,C,3.f);      // pectorals
+  plate(armor,0.385f,0.492f,-40.f,40.f,L,C); plate(armor,0.272f,0.372f,-35.f,35.f,L,C);            // abdomen segments
+  plate(armor,0.150f,0.258f,-31.f,31.f,L,C); plate(armor,0.020f,0.138f,-27.f,27.f,L,C);
+  plate(armor,0.45f,0.80f,163.f,197.f,L,C);                                                       // back centre plate
+  plate(armor,0.50f,0.78f,112.f,158.f,L,C); plate(armor,0.50f,0.78f,202.f,248.f,L,C);             // shoulder-blade plates
+  plate(armor,0.10f,0.30f,152.f,208.f,L,C);                                                       // lower back
+  plate(armor,0.16f,0.40f,64.f,102.f,0.014f,0.02f); plate(armor,0.16f,0.40f,-102.f,-64.f,0.014f,0.02f);   // flank strips
+  // --- shoulders: boxy domed pauldrons (superellipsoids), tilted outward
   for(int s=-1;s<=1;s+=2){
-    ellipsoid(armor,{s*0.365f,0.685f,-0.01f},{0.128f,0.170f,0.150f},-s*14.f,0.f,36,24);
-    // upper-back shoulder-blade shell (white box behind the shoulder in the side view)
-    ellipsoid(armor,{s*0.185f,0.800f,-0.235f},{0.150f,0.120f,0.105f},-s*8.f,0.f,32,20);
-    ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{0.120f,0.110f,0.070f},-s*6.f,0.f,28,16);   // back plate hanging below the shoulder blade
-    // trapezius shells at the neck base
-    ellipsoid(armor,{s*0.165f,0.875f,-0.07f},{0.115f,0.060f,0.130f},-s*22.f,0.f,28,14);
+    const char*sd= s>0?"R":"L"; auto K=[&](const char*k){ return string(k)+sd; };
+    ellipsoid(armor,{s*P(K("pcx").c_str(),0.365f),P(K("pcy").c_str(),0.685f),P(K("pcz").c_str(),-0.01f)},{P(K("prx").c_str(),0.128f),P(K("pry").c_str(),0.170f),P(K("prz").c_str(),0.150f)},-s*14.f,0.f,40,26,0.72f);
+    ellipsoid(armor,{s*P(K("bcx").c_str(),0.185f),P(K("bcy").c_str(),0.800f),P(K("bcz").c_str(),-0.235f)},{P(K("brx").c_str(),0.150f),P(K("bry").c_str(),0.120f),P(K("brz").c_str(),0.105f)},-s*8.f,0.f,32,20,0.75f);
+    ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{0.120f,0.110f,0.070f},-s*6.f,0.f,28,16,0.8f);
+    ellipsoid(armor,{s*0.165f,0.875f,-0.07f},{0.115f,0.060f,0.130f},-s*22.f,0.f,28,14,0.8f);
   }
   // --- mechanism: neck holder (black collar), thrusters, spine nodes, hip block
   addCyl(mech,{0,0.86f,-0.05f},{0,0.95f,-0.05f},0.115f,0.090f,32);
@@ -82,7 +127,7 @@ int main(int argc,char**argv){
     addCyl(mech,{s*0.375f,0.532f,-0.285f},{s*0.375f,0.532f,-0.005f},0.048f,0.048f,24);    // lower side thruster (black ring seen from the front)
     addCyl(mech,{s*0.115f,0.455f,-0.245f},{s*0.115f,0.440f,-0.300f},0.040f,0.040f,16);   // small back cylinders
   }
-  for(int k=0;k<5;k++){ float y=0.40f+0.055f*k; float zz=lerpTab(TY,TZB,NT,y)+0.004f; addBoxAA(mech,{0,y,zz},{0.045f,0.022f,0.030f}); }   // spine nodes (back, centre)
+  for(int k=0;k<5;k++){ float y=0.40f+0.055f*k; float zz=ZBf(y)+0.004f; addBoxAA(mech,{0,y,zz},{0.045f,0.022f,0.030f}); }   // spine nodes (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
   for(int s=-1;s<=1;s+=2){
     cable(cblk,{{s*0.250f,0.45f,0.215f},{s*0.210f,0.34f,0.262f},{s*0.170f,0.22f,0.285f},{s*0.130f,0.10f,0.292f}},0.030f,{0.30f,0.62f},12,0.02f,1.25f,0.008f);
