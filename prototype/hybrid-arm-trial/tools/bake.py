@@ -97,7 +97,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     flat|=capdown
     cab=(TM>=2)&(best>-1)&~capdown     # v5: pipes/cables take the blurred painting (smooth, no stretched streaks)
     flat|=cab
-    fingT=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms]); fingT=(fingT>0.5)&(fingT<0.6)   # fingers -> flat dark grey
+    fingT=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms]); gm_f=fingT.copy(); fingT=(fingT>0.5)&(fingT<0.6)   # fingers -> flat dark grey (joints lighter)
     flat|=fingT
     darkT=np.concatenate([m['col3'][m['idx']].mean((1,2)) for m in ms])<0.5   # tinted-dark primitives (thruster bores) -> flat dark patch
     flat|=darkT
@@ -164,7 +164,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     for k,t in enumerate(fi):
         col=FC[t]
         if capdown[t] or darkT[t]: col=np.array([34.,34,37])
-        if fingT[t]: col=np.array([58.,58,64])
+        if fingT[t]: col=np.array([96.,96,102]) if gm_f[t]>0.565 else np.array([52.,52,58])
         if greyT[t]: col=np.array([60.,60,66]) if darkG[t] else np.array([132.,132,138])
         px=(k%per)*3; py=2*Hc+(k//per)*3
         assert py+3<=Ht,'strip too small'

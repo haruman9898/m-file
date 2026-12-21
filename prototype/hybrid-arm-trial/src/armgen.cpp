@@ -94,13 +94,13 @@ static void dumpMesh(const string&path,vector<Mesh*>&ms,vector<MatDef>&mats){
 
 
 // finger: chain of capsules from p0 along dir (unit), segment lengths L[], radius r0->r1, curl (deg per joint, toward +z)
-static const V3 FT{0.55f,0.55f,0.55f};   // finger tint -> flat dark grey in the bake
+static const V3 FT{0.52f,0.52f,0.52f}, FJ{0.58f,0.58f,0.58f};   // finger tint -> flat dark grey in the bake
 static void finger(Mesh&m,V3 p0,V3 dir,vector<float> L,float r0,float r1,float curlDeg){
   V3 p=p0; V3 d=dir; int n=L.size(); ETINT=FT;
   for(int k=0;k<n;k++){ float ra=r0+(r1-r0)*k/n, rb=r0+(r1-r0)*(k+1)/n; float c=cos(curlDeg*PI/180), s=sin(curlDeg*PI/180);
     // rotate d about the x axis toward +z
     V3 d2{d.x,d.y*c+ -d.z*s*0.f - 0.f, d.z}; d2={d.x,d.y*c-fabs(d.y)*0.f,d.z}; d2={d.x,d.y*c,d.z+(-d.y)*s}; d2=norm(d2); d=d2;
-    V3 q=p+d*L[k]; addCyl(m,p,q,ra,rb,12,FT); ellipsoid(m,q,{rb*1.12f,rb*1.12f,rb*1.12f},0,0,12,8); p=q; }
+    V3 q=p+d*L[k]; addCyl(m,p,q,ra*1.02f,rb*1.02f,12,FT); ETINT=FJ; { V3 a=p+d*(L[k]*0.06f),b=q-d*(L[k]*0.06f); addCyl(m,q-d*0.012f,q+d*0.004f,rb*1.20f,rb*1.20f,12,FJ); addCyl(m,p-d*0.002f,p+d*0.010f,ra*1.20f,ra*1.20f,12,FJ); } ETINT=FT; p=q; }
 }
 int main(int argc,char**argv){
   string out= argc>1? argv[1] : "output/arm.glb";
@@ -122,7 +122,10 @@ int main(int argc,char**argv){
   // --- wrist ring
   { float y0=0.275f,y1=0.305f; addCyl(mech,{XC(y0),y0,ZC(y0)},{XC(y1),y1,ZC(y1)},0.058f,0.062f,28); }
   // --- pipes + red cables in the forearm back channel and in the upper arm gap
-  for(int k=-1;k<=1;k++) cable(cblk,{{XC(0.62f)+k*0.018f,0.62f,ZC(0.62f)-0.050f},{XC(0.5f)+k*0.018f,0.5f,ZC(0.5f)-0.052f},{XC(0.4f)+k*0.018f,0.4f,ZC(0.4f)-0.050f},{XC(0.31f)+k*0.016f,0.31f,ZC(0.31f)-0.045f}},0.011f,{0.35f,0.7f},10,0.02f,1.25f,0.008f);
+  for(int k=-1;k<=1;k++) cable(cblk,{{XC(0.62f)+k*0.024f,0.62f,ZC(0.62f)-0.056f},{XC(0.5f)+k*0.024f,0.5f,ZC(0.5f)-0.060f},{XC(0.4f)+k*0.024f,0.4f,ZC(0.4f)-0.058f},{XC(0.31f)+k*0.020f,0.31f,ZC(0.31f)-0.050f}},0.0165f,{0.2f,0.45f,0.7f,0.9f},12,0.018f,1.3f,0.009f);
+  cable(cred,{{XC(0.60f)-0.035f,0.60f,ZC(0.6f)-0.075f},{XC(0.5f)-0.030f,0.5f,ZC(0.5f)-0.082f},{XC(0.4f)-0.036f,0.4f,ZC(0.4f)-0.078f},{XC(0.32f)-0.030f,0.32f,ZC(0.32f)-0.070f}},0.0080f,{},8);
+  // internal frame rods in the side gaps of the upper arm (dark rods with collars), so the gap shows machinery instead of a flat black band
+  for(int sd=-1;sd<=1;sd+=2){ cable(cblk,{{XC(0.92f)+sd*HW(0.92f)*0.70f,0.92f,ZC(0.92f)+0.012f},{XC(0.85f)+sd*HW(0.85f)*0.74f,0.85f,ZC(0.85f)-0.010f},{XC(0.77f)+sd*HW(0.77f)*0.70f,0.77f,ZC(0.77f)+0.006f}},0.013f,{0.3f,0.6f},10,0.02f,1.35f,0.008f); }
   cable(cred,{{XC(0.93f)+0.060f,0.93f,ZC(0.93f)},{XC(0.86f)+0.066f,0.86f,ZC(0.86f)-0.02f},{XC(0.78f)+0.062f,0.78f,ZC(0.78f)},{XC(0.72f)+0.040f,0.72f,ZC(0.72f)}},0.0075f,{},8);
   cable(cred,{{XC(0.60f)+0.060f,0.60f,ZC(0.6f)},{XC(0.5f)+0.064f,0.5f,ZC(0.5f)+0.01f},{XC(0.4f)+0.058f,0.4f,ZC(0.4f)-0.01f},{XC(0.32f)+0.054f,0.32f,ZC(0.32f)}},0.0075f,{},8);
   // --- hand: palm block + four fingers + thumb (black)
