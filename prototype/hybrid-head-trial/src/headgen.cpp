@@ -190,7 +190,7 @@ static void loadNeck(const char*path){
 }
 static float nget(const vector<float>&a,float y){ float f=(y+0.24f)/0.01f; f=clampf(f,0,(float)a.size()-1.001f); int i=(int)f; float t=f-i; return a[i]*(1-t)+a[i+1]*t; }
 static float neckHW(float y){ float w=nget(NW,y); w=clampf(w,0.14f,0.27f); if(y>0.05f) w=min(w,0.20f-0.2f*(y-0.05f)); return w; }
-static float neckZF(float y){ float zf=nget(NZF,y)-0.012f; if(y>0.0f) zf=min(zf,0.05f-0.1f*y); return zf; }
+static float neckZF(float y){ float zf=nget(NZF,y)-0.012f; zf=min(zf,0.06f-0.1f*y); return zf; }   // v5: clamp for all y (the measured chin edge near y=0 made a forward spike)
 static V3 neckPt(float xi,float f,float y){ float zb=nget(NZB,y)+0.04f, zf=neckZF(y)-0.03f; return {xi*neckHW(y)*0.92f,y,zb+f*(zf-zb)}; }
 // smoothed rear line of the neck (box filter over +-0.05 of the measured NZB) -> pipes can hug the core back
 static float nzbS(float y){ float a=0; int c=0; for(float d=-0.05f;d<=0.0501f;d+=0.01f){ a+=nget(NZB,y+d); c++; } return a/c; }
@@ -264,8 +264,8 @@ int main(int argc,char**argv){
   // helper: point on the rear surface. z = core back + r + dz (dz>=0 pushes the pipe forward, still visible from behind)
   auto PP=[&](float x,float y,float r,float dz){ return V3{x,y,coreBack(y)+r+dz}; };
   // segmented spine (centre, back of neck): ring-banded nodes of alternating radius, rear-most part of the neck
-  { float yb=YB; int k=0; while(yb<0.30f){ float segs[2]={0.050f,0.020f}; float rr[2]={0.031f,0.046f}; int w=k%2; float zz=coreBack(yb)+0.026f-0.012f*w;
-      addCyl(mech,{0,yb,zz},{0,yb+segs[w],zz},rr[w],rr[w],14); if(w==1){ addCyl(mech,{0,yb-0.004f,zz},{0,yb+0.004f,zz},0.050f,0.050f,14);} yb+=segs[w]; k++; } }
+  { float yb=YB; int k=0; while(yb<0.30f){ float segs[2]={0.050f,0.020f}; float rr[2]={0.031f,0.036f}; int w=k%2; float zz=coreBack(yb)+0.026f-0.012f*w;
+      addCyl(mech,{0,yb,zz},{0,yb+segs[w],zz},rr[w],rr[w],14); if(w==1){ addCyl(mech,{0,yb-0.004f,zz},{0,yb+0.004f,zz},0.038f,0.038f,14);} yb+=segs[w]; k++; } }
   addBoxAA(mech,{0,0.33f,coreBack(0.33f)+0.05f},{0.075f,0.028f,0.028f});
   // 3 thin fins under the T block (original has 3 slits)
   for(int i=-1;i<=1;i++) addBoxAA(mech,{i*0.012f,0.285f,coreBack(0.30f)+0.035f},{0.004f,0.020f,0.010f});
@@ -298,7 +298,7 @@ int main(int argc,char**argv){
   }
   // rear thick pipes (one per side, run backwards past the armour lip)
   for(int s=-1;s<=1;s+=2)
-    cable(cblk,{{s*0.12f,0.20f,-0.15f},{s*0.12f,0.33f,-0.06f},{s*0.12f,0.36f,-0.20f},{s*0.12f,0.385f,-0.30f},{s*0.12f,0.40f,-0.35f}},0.040f,{0.55f,0.80f},12,0.02f,1.25f,0.012f);
+    cable(cblk,{{s*0.12f,0.20f,-0.15f},{s*0.12f,0.33f,-0.06f},{s*0.125f,0.36f,-0.17f},{s*0.13f,0.375f,-0.25f},{s*0.135f,0.36f,-0.29f}},0.036f,{0.55f,0.80f},12,0.02f,1.22f,0.012f);
   // red cables: one per side, flaring outward (x 0.106 -> 0.20), gently swaying in z, visible between the black pipes
   for(int sg=-1;sg<=1;sg+=2){ auto cp=SP(sg,-0.18f,0.26f,0.200f,0.106f,0.010f,0.013f,0.010f,0.040f,0.55f,0.8f); cable(cred,cp,0.0125f,{},10,0.02f); }
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();

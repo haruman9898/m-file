@@ -16,5 +16,5 @@ static const float RED_Y[6]={0.34f,0.28f,0.14f,0.00f,-0.10f,-0.20f};
 static const float RED_X[6]={0.135f,0.135f,0.135f,0.140f,0.145f,0.150f};
 static const float RED_Z[6]={-0.30f,-0.22f,-0.22f,-0.20f,-0.17f,-0.15f};
 // grey curved arm (flat band swept along a curve in the side plane): (z,y) points, band at x=0.17
-static const float ARM_Z[5]={-0.28f,-0.20f,-0.08f,0.05f,0.13f};
+static const float ARM_Z[5]={-0.23f,-0.20f,-0.08f,0.05f,0.13f};
 static const float ARM_Y[5]={0.335f,0.30f,0.265f,0.235f,0.20f};

@@ -62,7 +62,7 @@ def deshade(img,valid,strength=0.85,target=190.,r=28):
     w=np.clip((bl-95)/30,0,1); w=w*w*(3-2*w)
     ratio=np.clip(target/np.maximum(bl,1),0.8,1.5); g=1+strength*w*(ratio-1)
     return np.clip(img*g[...,None],0,255).astype(np.float32)
-def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.32, GRAZE_DARK=0.40, out_glb='output/head.glb'):
+def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.30, out_glb='output/head.glb'):
     cams.reload()
     ms=read_mesh('work/mesh.bin'); names=['front','right','back','left']
     nv=[len(m['pos']) for m in ms]; voff=np.cumsum([0]+nv); nt=[len(m['idx']) for m in ms]; toff=np.cumsum([0]+nt)
