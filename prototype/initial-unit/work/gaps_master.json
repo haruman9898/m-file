@@ -1,0 +1,46 @@
+{
+ "overlap_m": {
+  "head下端 vs 胴体上端": 0.0995,
+  "胴体下端 vs 骨盤上端": 0.03,
+  "上腕下端 vs 前腕上端": 0.0125,
+  "前腕下端 vs 手上端": 0.0128,
+  "骨盤下端 vs 大腿上端": 0.0128,
+  "大腿下端 vs 脛上端": 0.0129,
+  "脛下端 vs 足上端": 0.008
+ },
+ "arm_top_center": [
+  0.274,
+  0.084,
+  1.637
+ ],
+ "torso_bbox": [
+  [
+   -0.349,
+   -0.191,
+   1.241
+  ],
+  [
+   0.355,
+   0.287,
+   1.756
+  ]
+ ],
+ "silhouette": {
+  "front": {
+   "empty_rows_between_top_and_sole": 0,
+   "components": 1
+  },
+  "right": {
+   "empty_rows_between_top_and_sole": 0,
+   "components": 1
+  },
+  "back": {
+   "empty_rows_between_top_and_sole": 0,
+   "components": 1
+  },
+  "left": {
+   "empty_rows_between_top_and_sole": 0,
+   "components": 1
+  }
+ }
+}

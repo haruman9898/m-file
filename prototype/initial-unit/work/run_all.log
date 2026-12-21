@@ -1,0 +1,373 @@
+0.2574478436617243
+F/B flip IoU 0.9036590872823205 C 2015 expected 2013.5
+R/L flip IoU 0.9189469766713023 C 3239
+{'K': 0.0016051364365971107, 'CXF': np.float64(397.5), 'CXB': np.float64(1617.5), 'CYR': 987.0, 'CYL': 2252.0}
+leg src centers (m) L {'hip': (np.float64(0.1615837346174425), np.float64(-0.045746388443017656)), 'knee': (np.float64(0.18298555377207062), np.float64(-0.01765650080256822)), 'ankle': (np.float64(0.23836276083467095), np.float64(0.002942750133761368))}
+arm tracks [(115, 259, 601)]
+{'head': 896, 'torso': 5000, 'backpack': 320, 'pelvis': 840, 'thigh_L': 918, 'shin_L': 1122, 'foot_L': 340, 'thigh_R': 918, 'shin_R': 1122, 'foot_R': 340, 'upperarm_R': 546, 'forearm_R': 612, 'upperarm_L': 546, 'forearm_L': 612, 'hand_L': 204, 'hand_R': 204} TOTAL 14540
+{
+ "head": [
+  0.965,
+  0.928,
+  0.962,
+  0.943
+ ],
+ "torso(胴体, ノズル含む)": [
+  0.949,
+  0.964,
+  0.978,
+  0.97
+ ],
+ "legs(骨盤+両脚; 右脚は左脚の反転)": [
+  0.957,
+  0.933,
+  0.941,
+  0.947
+ ],
+ "arm_R(上腕+前腕。手はパラメトリックで対象外)": [
+  0.975,
+  0.971,
+  0.943,
+  0.968
+ ],
+ "全身(master前景マスク比)": [
+  0.573,
+  0.738,
+  0.544,
+  0.776
+ ],
+ "納品メッシュ(ワープ後)のパーツ別 vs master前景(参考)": {
+  "head": [
+   0.839,
+   0.685,
+   0.82,
+   0.685
+  ],
+  "torso+backpack": [
+   0.694,
+   0.848,
+   0.755,
+   0.86
+  ],
+  "legs(骨盤+両脚)": [
+   0.572,
+   0.679,
+   0.55,
+   0.693
+  ],
+  "arm_R(上腕+前腕+手)": [
+   0.035,
+   0.442,
+   0.043,
+   0.441
+  ],
+  "arm_L(上腕+前腕+手)": [
+   0.059,
+   0.442,
+   0.13,
+   0.441
+  ]
+ }
+}
+{"overlap_m": {"head下端 vs 胴体上端": 0.0995, "胴体下端 vs 骨盤上端": 0.057, "上腕下端 vs 前腕上端": 0.0106, "前腕下端 vs 手上端": 0.0242, "骨盤下端 vs 大腿上端": 0.0128, "大腿下端 vs 脛上端": 0.015, "脛下端 vs 足上端": 0.0117}, "arm_top_center": [0.268, 0.086, 1.749], "torso_bbox": [[-0.349, -0.191, 1.241], [0.355, 0.287, 1.756]], "silhouette": {"front": {"empty_rows_between_top_and_sole": 0, "components": 1}, "right": {"empty_rows_between_top_and_sole": 0, "components": 1}, "back": {"empty_rows_between_top_and_sole": 0, "components": 1}, "left": {"empty_rows_between_top_and_sole": 0, "components": 1}}}
+leg src centers (m) L {'hip': (np.float64(0.1615837346174425), np.float64(-0.045746388443017656)), 'knee': (np.float64(0.18298555377207062), np.float64(-0.01765650080256822)), 'ankle': (np.float64(0.23836276083467095), np.float64(0.002942750133761368))}
+arm tracks [(115, 259, 601)]
+{'head': 896, 'torso': 5000, 'backpack': 320, 'pelvis': 840, 'thigh_L': 918, 'shin_L': 1122, 'foot_L': 340, 'thigh_R': 918, 'shin_R': 1122, 'foot_R': 340, 'upperarm_R': 546, 'forearm_R': 612, 'upperarm_L': 546, 'forearm_L': 612, 'hand_L': 204, 'hand_R': 204} TOTAL 14540
+{
+ "head": [
+  0.965,
+  0.928,
+  0.962,
+  0.943
+ ],
+ "torso(胴体, ノズル含む)": [
+  0.949,
+  0.964,
+  0.978,
+  0.97
+ ],
+ "legs(骨盤+両脚; 右脚は左脚の反転)": [
+  0.957,
+  0.933,
+  0.941,
+  0.947
+ ],
+ "arm_R(上腕+前腕。手はパラメトリックで対象外)": [
+  0.975,
+  0.971,
+  0.943,
+  0.968
+ ],
+ "全身(master前景マスク比)": [
+  0.864,
+  0.836,
+  0.877,
+  0.873
+ ],
+ "納品メッシュ(ワープ後)のパーツ別 vs master前景(参考)": {
+  "head": [
+   0.839,
+   0.685,
+   0.82,
+   0.685
+  ],
+  "torso+backpack": [
+   0.694,
+   0.848,
+   0.755,
+   0.86
+  ],
+  "legs(骨盤+両脚)": [
+   0.925,
+   0.889,
+   0.914,
+   0.892
+  ],
+  "arm_R(上腕+前腕+手)": [
+   0.523,
+   0.376,
+   0.599,
+   0.373
+  ],
+  "arm_L(上腕+前腕+手)": [
+   0.538,
+   0.376,
+   0.629,
+   0.373
+  ]
+ }
+}
+{"overlap_m": {"head下端 vs 胴体上端": 0.0995, "胴体下端 vs 骨盤上端": 0.03, "上腕下端 vs 前腕上端": 0.0125, "前腕下端 vs 手上端": 0.0128, "骨盤下端 vs 大腿上端": 0.0128, "大腿下端 vs 脛上端": 0.0129, "脛下端 vs 足上端": 0.008}, "arm_top_center": [0.274, 0.084, 1.637], "torso_bbox": [[-0.349, -0.191, 1.241], [0.355, 0.287, 1.756]], "silhouette": {"front": {"empty_rows_between_top_and_sole": 0, "components": 1}, "right": {"empty_rows_between_top_and_sole": 0, "components": 1}, "back": {"empty_rows_between_top_and_sole": 0, "components": 1}, "left": {"empty_rows_between_top_and_sole": 0, "components": 1}}}
+/home/user/m-file/prototype/initial-unit/src/build_unit.py:11: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+INFO Draco mesh compression is available, use library at /home/user/m-file/bpyenv/lib/python3.11/site-packages/bpy/5.0/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+07:35:53 | INFO: Starting glTF 2.0 export
+07:35:53 | INFO: Extracting primitive: head
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Finished glTF 2.0 export in 0.009551525115966797 s
+
+07:35:53 | INFO: Starting glTF 2.0 export
+07:35:53 | INFO: Extracting primitive: torso
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: backpack
+07:35:53 | INFO: Primitives created: 2
+07:35:53 | INFO: Finished glTF 2.0 export in 0.013278961181640625 s
+
+07:35:53 | INFO: Starting glTF 2.0 export
+07:35:53 | INFO: Extracting primitive: upperarm_R
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: forearm_R
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: hand_R
+07:35:53 | INFO: Primitives created: 2
+07:35:53 | INFO: Finished glTF 2.0 export in 0.010688304901123047 s
+
+07:35:53 | INFO: Starting glTF 2.0 export
+07:35:53 | INFO: Extracting primitive: upperarm_L
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: forearm_L
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: hand_L
+07:35:53 | INFO: Primitives created: 2
+07:35:53 | INFO: Finished glTF 2.0 export in 0.01039576530456543 s
+
+07:35:53 | INFO: Starting glTF 2.0 export
+07:35:53 | INFO: Extracting primitive: pelvis
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: thigh_L
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: shin_L
+07:35:53 | INFO: Primitives created: 3
+07:35:53 | INFO: Extracting primitive: foot_L
+07:35:53 | INFO: Primitives created: 3
+07:35:53 | INFO: Extracting primitive: thigh_R
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: shin_R
+07:35:53 | INFO: Primitives created: 3
+07:35:53 | INFO: Extracting primitive: foot_R
+07:35:53 | INFO: Primitives created: 3
+07:35:53 | INFO: Finished glTF 2.0 export in 0.02203226089477539 s
+
+07:35:53 | INFO: Starting glTF 2.0 export
+07:35:53 | INFO: Extracting primitive: pelvis
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: thigh_L
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: shin_L
+07:35:53 | INFO: Primitives created: 3
+07:35:53 | INFO: Extracting primitive: foot_L
+07:35:53 | INFO: Primitives created: 3
+07:35:53 | INFO: Extracting primitive: thigh_R
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: shin_R
+07:35:53 | INFO: Primitives created: 3
+07:35:53 | INFO: Extracting primitive: foot_R
+07:35:53 | INFO: Primitives created: 3
+07:35:53 | INFO: Extracting primitive: torso
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: backpack
+07:35:53 | INFO: Primitives created: 2
+07:35:53 | INFO: Extracting primitive: head
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: upperarm_L
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: forearm_L
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: hand_L
+07:35:53 | INFO: Primitives created: 2
+07:35:53 | INFO: Extracting primitive: upperarm_R
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: forearm_R
+07:35:53 | INFO: Primitives created: 4
+07:35:53 | INFO: Extracting primitive: hand_R
+07:35:53 | INFO: Primitives created: 2
+07:35:53 | INFO: Finished glTF 2.0 export in 0.0869758129119873 s
+
+Info: Saved as "unit_assembled.blend"
+TOTAL tris 14540 nodes 19
+/home/user/m-file/prototype/initial-unit/src/build_unit.py:11: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+INFO Draco mesh compression is available, use library at /home/user/m-file/bpyenv/lib/python3.11/site-packages/bpy/5.0/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+07:35:54 | INFO: Starting glTF 2.0 export
+07:35:54 | INFO: Extracting primitive: head
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Finished glTF 2.0 export in 0.012401342391967773 s
+
+07:35:54 | INFO: Starting glTF 2.0 export
+07:35:54 | INFO: Extracting primitive: torso
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: backpack
+07:35:54 | INFO: Primitives created: 2
+07:35:54 | INFO: Finished glTF 2.0 export in 0.016145706176757812 s
+
+07:35:54 | INFO: Starting glTF 2.0 export
+07:35:54 | INFO: Extracting primitive: upperarm_R
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: forearm_R
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: hand_R
+07:35:54 | INFO: Primitives created: 2
+07:35:54 | INFO: Finished glTF 2.0 export in 0.012786626815795898 s
+
+07:35:54 | INFO: Starting glTF 2.0 export
+07:35:54 | INFO: Extracting primitive: upperarm_L
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: forearm_L
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: hand_L
+07:35:54 | INFO: Primitives created: 2
+07:35:54 | INFO: Finished glTF 2.0 export in 0.012914180755615234 s
+
+07:35:54 | INFO: Starting glTF 2.0 export
+07:35:54 | INFO: Extracting primitive: pelvis
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: thigh_L
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: shin_L
+07:35:54 | INFO: Primitives created: 3
+07:35:54 | INFO: Extracting primitive: foot_L
+07:35:54 | INFO: Primitives created: 3
+07:35:54 | INFO: Extracting primitive: thigh_R
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: shin_R
+07:35:54 | INFO: Primitives created: 3
+07:35:54 | INFO: Extracting primitive: foot_R
+07:35:54 | INFO: Primitives created: 3
+07:35:54 | INFO: Finished glTF 2.0 export in 0.02645134925842285 s
+
+07:35:54 | INFO: Starting glTF 2.0 export
+07:35:54 | INFO: Extracting primitive: pelvis
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: thigh_L
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: shin_L
+07:35:54 | INFO: Primitives created: 3
+07:35:54 | INFO: Extracting primitive: foot_L
+07:35:54 | INFO: Primitives created: 3
+07:35:54 | INFO: Extracting primitive: thigh_R
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: shin_R
+07:35:54 | INFO: Primitives created: 3
+07:35:54 | INFO: Extracting primitive: foot_R
+07:35:54 | INFO: Primitives created: 3
+07:35:54 | INFO: Extracting primitive: torso
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: backpack
+07:35:54 | INFO: Primitives created: 2
+07:35:54 | INFO: Extracting primitive: head
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: upperarm_L
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: forearm_L
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: hand_L
+07:35:54 | INFO: Primitives created: 2
+07:35:54 | INFO: Extracting primitive: upperarm_R
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: forearm_R
+07:35:54 | INFO: Primitives created: 4
+07:35:54 | INFO: Extracting primitive: hand_R
+07:35:54 | INFO: Primitives created: 2
+07:35:54 | INFO: Finished glTF 2.0 export in 0.08902812004089355 s
+
+Info: Saved as "unit_assembled.blend"
+TOTAL tris 14540 nodes 19
+00:00.302  blend            | Read blend: "/home/user/m-file/prototype/initial-unit/output/unit_assembled.blend"
+/home/user/m-file/prototype/initial-unit/src/render_unit.py:15: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs['Color'].default_value = (*c, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.6
+00:01.465  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/full_front.png'
+00:02.379  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/full_right.png'
+00:03.733  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/full_back.png'
+00:04.598  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/full_left.png'
+00:05.898  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/full_q34f.png'
+00:07.283  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/full_q34b.png'
+00:07.800  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_head_front.png'
+00:08.385  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_head_right.png'
+00:09.017  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_head_back.png'
+00:09.633  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_head_left.png'
+00:10.546  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_torso_front.png'
+00:11.256  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_torso_right.png'
+00:12.183  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_torso_back.png'
+00:12.825  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_torso_left.png'
+00:13.172  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_arm_R_front.png'
+00:13.553  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_arm_R_right.png'
+00:13.855  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_arm_R_back.png'
+00:14.220  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_arm_R_left.png'
+00:14.786  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_legs_front.png'
+00:15.239  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_legs_right.png'
+00:15.815  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_legs_back.png'
+00:16.261  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/part_legs_left.png'
+00:19.303  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/cmp_0.png'
+00:21.716  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/cmp_1.png'
+00:24.789  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/cmp_2.png'
+00:27.111  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/cmp_3.png'
+00:00.422  blend            | Read blend: "/home/user/m-file/prototype/initial-unit/output/variant_master/unit_assembled.blend"
+/home/user/m-file/prototype/initial-unit/src/render_unit.py:15: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs['Color'].default_value = (*c, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.6
+00:01.703  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/full_front.png'
+00:02.749  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/full_right.png'
+00:04.136  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/full_back.png'
+00:05.139  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/full_left.png'
+00:06.564  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/full_q34f.png'
+00:07.998  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/full_q34b.png'
+00:08.588  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_head_front.png'
+00:09.214  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_head_right.png'
+00:09.843  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_head_back.png'
+00:10.432  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_head_left.png'
+00:11.446  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_torso_front.png'
+00:12.210  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_torso_right.png'
+00:13.078  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_torso_back.png'
+00:13.738  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_torso_left.png'
+00:14.055  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_arm_R_front.png'
+00:14.440  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_arm_R_right.png'
+00:14.793  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_arm_R_back.png'
+00:15.189  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_arm_R_left.png'
+00:15.800  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_legs_front.png'
+00:16.279  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_legs_right.png'
+00:16.938  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_legs_back.png'
+00:17.424  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/part_legs_left.png'
+00:20.633  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/cmp_0.png'
+00:23.006  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/cmp_1.png'
+00:26.673  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/cmp_2.png'
+00:29.060  render           | Saved: '/home/user/m-file/prototype/initial-unit/renders/variant_master/cmp_3.png'
+{'head': {'voxels': 240975, 'exposed_quads': 32166, 'raw_tris': 64332, 'proj_iou_front': 1.0, 'proj_iou_side': 1.0}, 'legs': {'voxels': 2348495, 'exposed_quads': 226330, 'raw_tris': 452660, 'proj_iou_front': 1.0, 'proj_iou_side': 1.0}}

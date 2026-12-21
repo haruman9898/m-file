@@ -1,0 +1,16 @@
+{
+ "head": {
+  "voxels": 240975,
+  "exposed_quads": 32166,
+  "raw_tris": 64332,
+  "proj_iou_front": 1.0,
+  "proj_iou_side": 1.0
+ },
+ "legs": {
+  "voxels": 2348495,
+  "exposed_quads": 226330,
+  "raw_tris": 452660,
+  "proj_iou_front": 1.0,
+  "proj_iou_side": 1.0
+ }
+}

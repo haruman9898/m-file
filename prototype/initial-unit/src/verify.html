@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#1b2028">
+<script type="importmap">{"imports":{"three":"/diorama/proto_atb4/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '/diorama/proto_atb4/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search); const glb = q.get('glb'); const view = q.get('view') || 'front';
+const errs = []; window.addEventListener('error', e => errs.push(String(e.message))); 
+const old = console.error; console.error = (...a) => { errs.push(a.join(' ')); old(...a); }; const oldw = console.warn; console.warn = (...a) => { errs.push('W:' + a.join(' ')); oldw(...a); };
+const W = innerWidth, H = innerHeight; const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(W, H); document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x1b2028);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(2, 4, 3); sc.add(dl);
+new GLTFLoader().load(glb, g => {
+  sc.add(g.scene); const nodes = []; let tris = 0, meshes = 0; const mats = new Set();
+  g.scene.traverse(o => { nodes.push(o.name); if (o.isMesh) { meshes++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => mats.add(m.name)); } });
+  const bb = new THREE.Box3().setFromObject(g.scene); const c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3());
+  let cam;
+  if (view === 'top') { // 上面図に近い(俯角65度)カメラ、小さな表示
+    cam = new THREE.OrthographicCamera(-1.2, 1.2, 1.2 * H / W, -1.2 * H / W, 0.1, 50); cam.position.set(0, 6 * Math.sin(1.13), -6 * Math.cos(1.13) * -1); cam.position.set(c.x, c.y + 6 * Math.sin(1.13), c.z + 6 * Math.cos(1.13)); cam.lookAt(c);
+  } else { const h = Math.max(s.y * 1.15, s.x * 1.15 * H / W); cam = new THREE.OrthographicCamera(-h * W / H / 2, h * W / H / 2, h / 2, -h / 2, 0.1, 50); cam.position.set(c.x, c.y, c.z + 6); cam.lookAt(c); }
+  r.render(sc, cam);
+  window.__result = { ok: true, nodes, meshes, tris, mats: [...mats], size: [s.x, s.y, s.z].map(v => +v.toFixed(3)), min: bb.min.toArray().map(v => +v.toFixed(3)), max: bb.max.toArray().map(v => +v.toFixed(3)), errs };
+}, undefined, e => { window.__result = { ok: false, errs: [String(e)] }; });
+</script>
