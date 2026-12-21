@@ -269,15 +269,22 @@ int main(int argc,char**argv){
   addBoxAA(mech,{0,0.33f,coreBack(0.33f)+0.05f},{0.075f,0.028f,0.028f});
   // 3 thin fins under the T block (original has 3 slits)
   for(int i=-1;i<=1;i++) addBoxAA(mech,{i*0.012f,0.285f,coreBack(0.30f)+0.035f},{0.004f,0.020f,0.010f});
-  // inner thick pipes (2): bellows at the top (ribbed), ring bands below; vertical, hugging the back
+  // sampled pipe: x0->x1 (smoothstep over y), z sway dz = dz0 + A*sin(2pi*(y-YB)/period + ph); ctrl every 0.06 in y (bottom -> top)
+  auto SP=[&](int sg,float ya,float yb,float xa,float xb,float xbow,float r,float dz0,float A,float per,float ph){
+    vector<V3> cp; int n=max(3,(int)((yb-ya)/0.06f)+1);
+    for(int i=0;i<n;i++){ float t=(float)i/(n-1),y=ya+(yb-ya)*t; float x=xa+(xb-xa)*t+xbow*sinf(PI*t); float dz=dz0+A*(0.5f-0.5f*cosf(2*PI*(y-YB)/per+ph)); cp.push_back(PP(sg*x,y,r,dz)); }
+    return cp; };
+  // inner thick pipes (2): bellows at the top, ring bands below; they bow outward and lean back-and-forth in z
   for(int sg=-1;sg<=1;sg+=2){
-    vector<V3> cp={PP(sg*0.088f,-0.20f,0.032f,0.018f),PP(sg*0.080f,-0.08f,0.032f,0.004f),PP(sg*0.070f,0.06f,0.032f,0.000f),PP(sg*0.066f,0.20f,0.032f,0.004f),PP(sg*0.066f,0.31f,0.030f,0.012f)};
+    auto cp=SP(sg,-0.20f,0.31f,0.090f,0.066f,0.014f,0.033f,0.004f,0.040f,0.50f,0.0f);
     cable(cblk,cp,0.033f,{0.22f,0.46f,0.66f,0.80f,0.84f,0.88f,0.92f,0.96f},14,0.015f,1.24f,0.0045f);
   }
-  // outer thin black pipes (2 per side), flaring outward toward the base
+  // outer thin black pipes (2 per side), flaring outward toward the base, S-curve in x and z
   for(int sg=-1;sg<=1;sg+=2){
-    vector<V3> c1={PP(sg*0.140f,-0.20f,0.020f,0.040f),PP(sg*0.132f,-0.04f,0.020f,0.030f),PP(sg*0.126f,0.12f,0.020f,0.024f),PP(sg*0.122f,0.28f,0.020f,0.022f)};
+    auto c1=SP(sg,-0.20f,0.28f,0.148f,0.122f,0.016f,0.021f,0.020f,0.060f,0.45f,1.6f);
     cable(cblk,c1,0.021f,{0.30f,0.62f},10,0.02f,1.35f,0.007f);
+    auto c2=SP(sg,-0.14f,0.22f,0.128f,0.098f,-0.012f,0.016f,0.030f,0.070f,0.40f,3.2f);
+    cable(cblk,c2,0.016f,{0.45f},10,0.02f,1.35f,0.006f);
   }
   // elbow arches: from the T block outward and then down (grey-banded bends in the original), each ends in a far-outer pipe
   for(int sg=-1;sg<=1;sg+=2){
@@ -292,8 +299,8 @@ int main(int argc,char**argv){
   // rear thick pipes (one per side, run backwards past the armour lip)
   for(int s=-1;s<=1;s+=2)
     cable(cblk,{{s*0.12f,0.20f,-0.15f},{s*0.12f,0.33f,-0.06f},{s*0.12f,0.36f,-0.20f},{s*0.12f,0.385f,-0.30f},{s*0.12f,0.40f,-0.35f}},0.040f,{0.55f,0.80f},12,0.02f,1.25f,0.012f);
-  // red cables: one per side, from the bellows down, flaring outward (x 0.105 -> 0.20), visible between the black pipes
-  for(int sg=-1;sg<=1;sg+=2){ vector<V3> cp={PP(sg*0.200f,-0.18f,0.013f,0.050f),PP(sg*0.170f,-0.08f,0.013f,0.034f),PP(sg*0.138f,0.04f,0.013f,0.022f),PP(sg*0.115f,0.16f,0.013f,0.012f),PP(sg*0.106f,0.25f,0.013f,0.006f)}; cable(cred,cp,0.0125f,{},10,0.02f); }
+  // red cables: one per side, flaring outward (x 0.106 -> 0.20), gently swaying in z, visible between the black pipes
+  for(int sg=-1;sg<=1;sg+=2){ auto cp=SP(sg,-0.18f,0.26f,0.200f,0.106f,0.010f,0.013f,0.010f,0.040f,0.55f,0.8f); cable(cred,cp,0.0125f,{},10,0.02f); }
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();
   // drop degenerate triangles
   for(Mesh* m: {&armor,&mech,&cblk,&cred}){
