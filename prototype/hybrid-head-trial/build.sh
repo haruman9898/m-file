@@ -6,7 +6,7 @@ g++ -O2 -w -o rast src/rast.cpp            # orthographic software rasteriser (i
 python3 tools/masks.py && python3 tools/white.py       # silhouette masks from the grey background
 echo '{"pitch":15,"ky":1.105,"ry_front":996,"ry_back":996}' > work/cams.json   # front/back camera (see 反復記録.md)
 python3 tools/fit_profile.py 15 996 >/dev/null         # neck profile from the silhouettes -> work/profile.txt
-python3 tools/fit_corr.py 3                            # silhouette-IoU fitting of the head profile -> work/corr.txt
+python3 tools/fit_corr.py 2                            # silhouette-IoU fitting of the head profile -> work/corr.txt
 ./headgen output/untextured.glb
 python3 tools/cams.py                                  # silhouette IoU of the 4 views
 python3 tools/bake.py                                  # projection texture bake -> output/head.glb

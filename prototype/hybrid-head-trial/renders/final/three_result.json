@@ -1,5 +1,5 @@
 {
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_front_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_front_white.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -13,7 +13,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_right_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_right_white.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -27,7 +27,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_back_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_back_white.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -41,7 +41,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_left_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_left_white.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -55,7 +55,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_q_front34_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_q_front34_white.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -69,7 +69,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_q_back34_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_q_back34_white.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -83,7 +83,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_close_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_close_white.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -97,7 +97,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_front_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_front_gray.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -111,7 +111,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_right_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_right_gray.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -125,7 +125,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_back_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_back_gray.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -139,7 +139,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_left_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_left_gray.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -153,7 +153,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_q_front34_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_q_front34_gray.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -167,7 +167,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_q_back34_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_q_back34_gray.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -181,7 +181,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/init_close_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/init_close_gray.png": {
   "ok": true,
   "meshes": 1,
   "names": [
@@ -195,7 +195,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_front_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_front_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -212,7 +212,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_right_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_right_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -229,7 +229,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_back_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_back_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -246,7 +246,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_left_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_left_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -263,7 +263,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_q_front34_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_q_front34_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -280,7 +280,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_q_back34_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_q_back34_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -297,7 +297,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_close_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_close_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -314,7 +314,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_front_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_front_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -331,7 +331,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_right_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_right_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -348,7 +348,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_back_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_back_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -365,7 +365,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_left_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_left_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -382,7 +382,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_q_front34_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_q_front34_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -399,7 +399,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_q_back34_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_q_back34_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -416,7 +416,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/cpp5_close_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/cpp5_close_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -433,7 +433,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_front_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_front_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -450,7 +450,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_right_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_right_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -467,7 +467,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_back_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_back_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -484,7 +484,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_left_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_left_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -501,7 +501,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_q_front34_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_q_front34_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -518,7 +518,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_q_back34_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_q_back34_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -535,7 +535,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_close_white.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_close_white.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -552,7 +552,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_front_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_front_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -569,7 +569,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_right_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_right_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -586,7 +586,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_back_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_back_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -603,7 +603,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_left_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_left_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -620,7 +620,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_q_front34_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_q_front34_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -637,7 +637,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_q_back34_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_q_back34_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
@@ -654,7 +654,7 @@
   ],
   "errs": []
  },
- "/home/user/m-file/prototype/hybrid-head-trial/renders/it3/hybrid_close_gray.png": {
+ "/home/user/m-file/prototype/hybrid-head-trial/renders/final/hybrid_close_gray.png": {
   "ok": true,
   "meshes": 4,
   "names": [
