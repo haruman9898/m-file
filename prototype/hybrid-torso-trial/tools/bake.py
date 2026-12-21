@@ -97,7 +97,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=4.0, GRAZE=0.26, GRAZE_DARK=0.30, out_glb
     blurflat=flat&(best>0.06)&~capdown
     print('blur-sampled grazing tris',int(blurflat.sum()))
     print('triangles',T,'flat',int(flat.sum()),'per view',[int(((sel==i)&~flat).sum()) for i in range(4)])
-    X0,X1,Y0,Y1=150,2600,215,715; Wt=X1-X0; Hc=Y1-Y0; STRIP=60; Ht=2*Hc+STRIP
+    X0,X1,Y0,Y1=150,2600,215,715; Wt=X1-X0; Hc=Y1-Y0; STRIP=96; Ht=2*Hc+STRIP
     atlas=np.zeros((Ht,Wt,3),np.float32); atlas[:Hc]=src2[Y0:Y1,X0:X1]
     # v3: second copy of the painting, blurred; grazing triangles that are still visible from their best view sample this (smooth, not flat patches)
     blr=np.array(Image.fromarray(np.clip(src2[Y0:Y1,X0:X1],0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(BLUR_R))).astype(np.float32); atlas[Hc:2*Hc]=blr

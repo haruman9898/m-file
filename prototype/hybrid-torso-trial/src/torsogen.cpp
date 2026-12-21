@@ -102,7 +102,7 @@ int main(int argc,char**argv){
   // --- core: one lofted trunk (chest / abdomen / waist); superellipse sections
   loadParams("work/params.txt");
   // --- dark inner core (mechanism): the trunk loft, slightly smaller than the silhouette tables, so gaps between plates read as dark machinery
-  loft(mech,0.0f,1.0f,0.01f,0.94f,0.95f,3.0f,56);
+  loft(mech,0.0f,0.975f,0.01f,0.94f,0.95f,3.0f,56);
   // --- armour plates: separate chamfered slabs standing proud of the core (chest pecs, abdomen segments, back plates, flank strips)
   const float L=0.020f,C=0.028f;
   plate(armor,0.50f,0.80f, 3.f, 74.f,L,C,3.f); plate(armor,0.50f,0.80f,-74.f,-3.f,L,C,3.f);      // pectorals
@@ -110,8 +110,8 @@ int main(int argc,char**argv){
   plate(armor,0.150f,0.258f,-31.f,31.f,L,C); plate(armor,0.020f,0.138f,-27.f,27.f,L,C);
   plate(armor,0.45f,0.80f,163.f,197.f,L,C);                                                       // back centre plate
   plate(armor,0.50f,0.78f,112.f,158.f,L,C); plate(armor,0.50f,0.78f,202.f,248.f,L,C);             // shoulder-blade plates
-  plate(armor,0.10f,0.30f,152.f,208.f,L,C);                                                       // lower back
-  plate(armor,0.16f,0.40f,64.f,102.f,0.014f,0.02f); plate(armor,0.16f,0.40f,-102.f,-64.f,0.014f,0.02f);   // flank strips
+  plate(armor,0.020f,0.125f,136.f,224.f,L,C);                                                    // pelvic chevron (back)
+  plate(armor,0.26f,0.42f,64.f,102.f,0.014f,0.02f); plate(armor,0.26f,0.42f,-102.f,-64.f,0.014f,0.02f);   // flank strips
   // --- shoulders: boxy domed pauldrons (superellipsoids), tilted outward
   for(int s=-1;s<=1;s+=2){
     const char*sd= s>0?"R":"L"; auto K=[&](const char*k){ return string(k)+sd; };
@@ -125,15 +125,23 @@ int main(int argc,char**argv){
   for(int s=-1;s<=1;s+=2){
     addCyl(mech,{s*0.185f,0.800f,-0.255f},{s*0.185f,0.805f,-0.385f},0.070f,0.068f,24);   // upper-back thruster (grey)
     addCyl(mech,{s*0.375f,0.532f,-0.285f},{s*0.375f,0.532f,-0.005f},0.048f,0.048f,24);    // lower side thruster (black ring seen from the front)
-    addCyl(mech,{s*0.115f,0.455f,-0.245f},{s*0.115f,0.440f,-0.300f},0.040f,0.040f,16);   // small back cylinders
+    addCyl(mech,{s*0.170f,0.490f,-0.225f},{s*0.170f,0.405f,-0.315f},0.047f,0.047f,20);   // lower back cylinders (grey, pointing back-down)
+    addCyl(mech,{s*0.170f,0.415f,-0.305f},{s*0.170f,0.398f,-0.322f},0.056f,0.056f,20);   // their mouth rings
   }
-  for(int k=0;k<5;k++){ float y=0.40f+0.055f*k; float zz=ZBf(y)+0.004f; addBoxAA(mech,{0,y,zz},{0.045f,0.022f,0.030f}); }   // spine nodes (back, centre)
+  for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz},{hw,0.022f,0.030f}); }   // vertebra plates (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
   for(int s=-1;s<=1;s+=2){
     cable(cblk,{{s*0.250f,0.45f,0.215f},{s*0.210f,0.34f,0.262f},{s*0.170f,0.22f,0.285f},{s*0.130f,0.10f,0.292f}},0.030f,{0.30f,0.62f},12,0.02f,1.25f,0.008f);
     cable(cblk,{{s*0.085f,0.90f,0.060f},{s*0.200f,0.78f,0.120f},{s*0.290f,0.63f,0.135f},{s*0.280f,0.52f,0.150f}},0.026f,{0.40f,0.75f},10,0.02f,1.3f,0.007f);
     cable(cblk,{{s*0.150f,0.45f,-0.215f},{s*0.200f,0.34f,-0.150f},{s*0.215f,0.18f,-0.085f},{s*0.190f,0.04f,-0.070f}},0.034f,{0.5f},12,0.02f,1.25f,0.009f);
     cable(cblk,{{s*0.060f,0.20f,-0.095f},{s*0.120f,0.12f,-0.110f},{s*0.080f,0.04f,-0.100f}},0.030f,{},10);
+  }
+  // --- waist swirl: concentric loops of thick black pipe on each flank (seen in the side view and beside the hip plates in the front view)
+  for(int s=-1;s<=1;s+=2){
+    for(int ri=0;ri<4;ri++){ float R=0.036f+0.024f*ri, x=s*(0.206f+0.007f*ri), z0=0.100f, y0=0.122f; vector<V3> cp; float a0=-210.f+18.f*ri, a1=60.f+10.f*ri;
+      for(int k=0;k<=9;k++){ float a=(a0+(a1-a0)*k/9.f)*PI/180.f; cp.push_back({x,y0+R*sin(a),z0+R*cos(a)}); }
+      cable(cblk,cp,0.0165f,{0.35f,0.7f},10,0.015f,1.22f,0.006f); }
+    cable(cred,{{s*0.2f,0.215f,0.050f},{s*0.216f,0.150f,0.020f},{s*0.222f,0.080f,0.060f},{s*0.214f,0.060f,0.140f}},0.0065f,{},8);
   }
   // --- red cables (thin, one per side beside the abdomen + one on the back)
   for(int s=-1;s<=1;s+=2){
