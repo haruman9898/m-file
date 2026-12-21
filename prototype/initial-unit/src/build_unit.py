@@ -60,7 +60,7 @@ bpy.context.view_layer.update()
 def export(path, names):
     for o in bpy.data.objects: o.select_set(False)
     for n in names: OB[n].select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_animations=False)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_animations=False, export_image_format='JPEG', export_jpeg_quality=88)
 export(f'{OUT}/head.glb', ['head']); export(f'{OUT}/torso.glb', ['torso', 'backpack'])
 export(f'{OUT}/arm_R.glb', ['upperarm_R', 'forearm_R', 'hand_R', 'grip_R'])
 export(f'{OUT}/arm_L.glb', ['upperarm_L', 'forearm_L', 'hand_L', 'grip_L', 'support_L'])

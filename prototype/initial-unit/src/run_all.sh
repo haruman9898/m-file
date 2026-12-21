@@ -2,7 +2,7 @@
 # 再現(第2段階): 基準版=variant_master のみ。/home/user/m-file/prototype/initial-unit で実行。所要 約6分(各手順は10分未満)
 set -e
 cd /home/user/m-file/prototype/initial-unit
-export TOL=1.5 NM=1.25
+export TOL=1.5 NM=1.0
 python3 src/master_mask.py 3
 python3 src/frame.py
 # (位置合わせ: src/register.py -> work/reg_fixed.json)

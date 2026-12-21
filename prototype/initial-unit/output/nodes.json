@@ -6,7 +6,7 @@
    1.76
   ],
   "parent": "torso",
-  "tris": 928
+  "tris": 2784
  },
  "torso": {
   "origin": [
@@ -15,7 +15,7 @@
    1.28
   ],
   "parent": "pelvis",
-  "tris": 5368
+  "tris": 16832
  },
  "backpack": {
   "origin": [
@@ -24,7 +24,7 @@
    1.62
   ],
   "parent": "torso",
-  "tris": 320
+  "tris": 448
  },
  "pelvis": {
   "origin": [
@@ -33,7 +33,7 @@
    1.11
   ],
   "parent": null,
-  "tris": 800
+  "tris": 2560
  },
  "thigh_L": {
   "origin": [
@@ -42,7 +42,7 @@
    1.083
   ],
   "parent": "pelvis",
-  "tris": 1054
+  "tris": 3472
  },
  "shin_L": {
   "origin": [
@@ -51,7 +51,7 @@
    0.573
   ],
   "parent": "thigh_L",
-  "tris": 1122
+  "tris": 3696
  },
  "foot_L": {
   "origin": [
@@ -60,7 +60,7 @@
    0.075
   ],
   "parent": "shin_L",
-  "tris": 340
+  "tris": 1120
  },
  "thigh_R": {
   "origin": [
@@ -69,7 +69,7 @@
    1.083
   ],
   "parent": "pelvis",
-  "tris": 1054
+  "tris": 3472
  },
  "shin_R": {
   "origin": [
@@ -78,7 +78,7 @@
    0.573
   ],
   "parent": "thigh_R",
-  "tris": 1122
+  "tris": 3696
  },
  "foot_R": {
   "origin": [
@@ -87,7 +87,7 @@
    0.075
   ],
   "parent": "shin_R",
-  "tris": 340
+  "tris": 1120
  },
  "upperarm_R": {
   "origin": [
@@ -96,7 +96,7 @@
    1.58
   ],
   "parent": "torso",
-  "tris": 546
+  "tris": 1680
  },
  "forearm_R": {
   "origin": [
@@ -105,7 +105,7 @@
    1.29
   ],
   "parent": "upperarm_R",
-  "tris": 612
+  "tris": 2016
  },
  "upperarm_L": {
   "origin": [
@@ -114,7 +114,7 @@
    1.58
   ],
   "parent": "torso",
-  "tris": 546
+  "tris": 1680
  },
  "forearm_L": {
   "origin": [
@@ -123,7 +123,7 @@
    1.29
   ],
   "parent": "upperarm_L",
-  "tris": 612
+  "tris": 2016
  },
  "hand_L": {
   "origin": [
@@ -132,7 +132,7 @@
    1.005
   ],
   "parent": "forearm_L",
-  "tris": 396
+  "tris": 964
  },
  "hand_R": {
   "origin": [
@@ -141,7 +141,7 @@
    1.005
   ],
   "parent": "forearm_R",
-  "tris": 396
+  "tris": 964
  },
  "grip_L": {
   "origin": [

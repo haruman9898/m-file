@@ -9,26 +9,26 @@
   "脛下端 vs 足上端": 0.008
  },
  "arm_top_center": [
-  0.274,
-  0.084,
-  1.637
+  0.273,
+  0.081,
+  1.634
  ],
  "torso_bbox": [
   [
-   -0.349,
-   -0.191,
+   -0.354,
+   -0.195,
    1.241
   ],
   [
-   0.355,
-   0.287,
+   0.359,
+   0.291,
    1.762
   ]
  ],
  "silhouette": {
   "front": {
    "empty_rows_between_top_and_sole": 0,
-   "components": 1
+   "components": 2
   },
   "right": {
    "empty_rows_between_top_and_sole": 0,

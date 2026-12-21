@@ -6,29 +6,29 @@
    "head"
   ],
   "meshes": 1,
-  "tris": 928,
+  "tris": 2784,
   "mats": [
    "tex_head"
   ],
   "size": [
-   0.183,
+   0.178,
    0.343,
-   0.252
+   0.256
   ],
   "min": [
-   -0.088,
+   -0.086,
    1.65,
-   -0.059
+   -0.06
   ],
   "max": [
-   0.095,
+   0.093,
    1.994,
-   0.193
+   0.196
   ],
   "errs": [],
   "pageErrs": [
-   "[.WebGL-0xf3c003b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-   "[.WebGL-0xf3c003b4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+   "[.WebGL-0x2164003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "[.WebGL-0x2164003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
   ]
  },
  "baseline/torso/front": {
@@ -36,32 +36,35 @@
   "nodes": [
    "Scene",
    "torso",
-   "backpack"
+   "backpack",
+   "backpack_1",
+   "backpack_2"
   ],
-  "meshes": 2,
-  "tris": 5688,
+  "meshes": 3,
+  "tris": 17280,
   "mats": [
-   "tex_torso"
+   "tex_torso",
+   "wire"
   ],
   "size": [
-   0.704,
+   0.713,
    0.522,
-   0.496
+   0.495
   ],
   "min": [
-   -0.349,
+   -0.354,
    1.241,
-   -0.306
+   -0.3
   ],
   "max": [
-   0.355,
+   0.359,
    1.762,
-   0.191
+   0.195
   ],
   "errs": [],
   "pageErrs": [
-   "[.WebGL-0xf3c003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-   "[.WebGL-0xf3c003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+   "[.WebGL-0x2164003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "[.WebGL-0x2164003bc800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
   ]
  },
  "baseline/arm_R/front": {
@@ -77,7 +80,7 @@
    "grip_R"
   ],
   "meshes": 5,
-  "tris": 1554,
+  "tris": 4660,
   "mats": [
    "tex_arm",
    "armor",
@@ -86,18 +89,18 @@
   ],
   "size": [
    0.221,
-   0.813,
-   0.28
+   0.811,
+   0.279
   ],
   "min": [
-   -0.449,
-   0.824,
-   -0.116
+   -0.451,
+   0.825,
+   -0.118
   ],
   "max": [
-   -0.229,
+   -0.23,
    1.637,
-   0.164
+   0.161
   ],
   "errs": [],
   "pageErrs": []
@@ -116,7 +119,7 @@
    "support_L"
   ],
   "meshes": 5,
-  "tris": 1554,
+  "tris": 4660,
   "mats": [
    "tex_arm",
    "armor",
@@ -125,18 +128,18 @@
   ],
   "size": [
    0.221,
-   0.813,
-   0.28
+   0.811,
+   0.279
   ],
   "min": [
-   0.229,
-   0.824,
-   -0.116
+   0.23,
+   0.825,
+   -0.118
   ],
   "max": [
-   0.449,
+   0.451,
    1.637,
-   0.164
+   0.161
   ],
   "errs": [],
   "pageErrs": []
@@ -154,24 +157,24 @@
    "foot_R"
   ],
   "meshes": 7,
-  "tris": 5832,
+  "tris": 19136,
   "mats": [
    "tex_legs"
   ],
   "size": [
    0.645,
    1.271,
-   0.375
+   0.374
   ],
   "min": [
    -0.323,
    0,
-   -0.166
+   -0.164
   ],
   "max": [
    0.323,
    1.271,
-   0.209
+   0.21
   ],
   "errs": [],
   "pageErrs": []
@@ -189,6 +192,8 @@
    "foot_R",
    "torso",
    "backpack",
+   "backpack_1",
+   "backpack_2",
    "head",
    "upperarm_L",
    "forearm_L",
@@ -206,31 +211,31 @@
    "hand_R_3",
    "grip_R"
   ],
-  "meshes": 20,
-  "tris": 15556,
+  "meshes": 21,
+  "tris": 48520,
   "mats": [
    "tex_legs",
    "tex_torso",
+   "wire",
    "tex_head",
    "tex_arm",
    "armor",
-   "joint",
-   "wire"
+   "joint"
   ],
   "size": [
-   0.899,
+   0.902,
    1.994,
-   0.514
+   0.51
   ],
   "min": [
-   -0.449,
+   -0.451,
    0,
-   -0.306
+   -0.3
   ],
   "max": [
-   0.449,
+   0.451,
    1.994,
-   0.209
+   0.21
   ],
   "errs": [],
   "pageErrs": []
@@ -248,6 +253,8 @@
    "foot_R",
    "torso",
    "backpack",
+   "backpack_1",
+   "backpack_2",
    "head",
    "upperarm_L",
    "forearm_L",
@@ -265,31 +272,31 @@
    "hand_R_3",
    "grip_R"
   ],
-  "meshes": 20,
-  "tris": 15556,
+  "meshes": 21,
+  "tris": 48520,
   "mats": [
    "tex_legs",
    "tex_torso",
+   "wire",
    "tex_head",
    "tex_arm",
    "armor",
-   "joint",
-   "wire"
+   "joint"
   ],
   "size": [
-   0.899,
+   0.902,
    1.994,
-   0.514
+   0.51
   ],
   "min": [
-   -0.449,
+   -0.451,
    0,
-   -0.306
+   -0.3
   ],
   "max": [
-   0.449,
+   0.451,
    1.994,
-   0.209
+   0.21
   ],
   "errs": [],
   "pageErrs": []

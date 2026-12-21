@@ -198,82 +198,82 @@
  "pieces": {
   "head": {
    "node": "head",
-   "tris": 928,
+   "tris": 2784,
    "atlas": "head"
   },
   "torso": {
    "node": "torso",
-   "tris": 5368,
+   "tris": 16832,
    "atlas": "torso"
   },
   "backpack": {
    "node": "backpack",
-   "tris": 320,
+   "tris": 448,
    "atlas": "torso"
   },
   "pelvis": {
    "node": "pelvis",
-   "tris": 800,
+   "tris": 2560,
    "atlas": "legs"
   },
   "thigh_L": {
    "node": "thigh_L",
-   "tris": 1054,
+   "tris": 3472,
    "atlas": "legs"
   },
   "shin_L": {
    "node": "shin_L",
-   "tris": 1122,
+   "tris": 3696,
    "atlas": "legs"
   },
   "foot_L": {
    "node": "foot_L",
-   "tris": 340,
+   "tris": 1120,
    "atlas": "legs"
   },
   "thigh_R": {
    "node": "thigh_R",
-   "tris": 1054,
+   "tris": 3472,
    "atlas": "legs"
   },
   "shin_R": {
    "node": "shin_R",
-   "tris": 1122,
+   "tris": 3696,
    "atlas": "legs"
   },
   "foot_R": {
    "node": "foot_R",
-   "tris": 340,
+   "tris": 1120,
    "atlas": "legs"
   },
   "upperarm_R": {
    "node": "upperarm_R",
-   "tris": 546,
+   "tris": 1680,
    "atlas": "arm"
   },
   "forearm_R": {
    "node": "forearm_R",
-   "tris": 612,
+   "tris": 2016,
    "atlas": "arm"
   },
   "upperarm_L": {
    "node": "upperarm_L",
-   "tris": 546,
+   "tris": 1680,
    "atlas": "arm"
   },
   "forearm_L": {
    "node": "forearm_L",
-   "tris": 612,
+   "tris": 2016,
    "atlas": "arm"
   },
   "hand_L": {
    "node": "hand_L",
-   "tris": 396,
+   "tris": 964,
    "atlas": null
   },
   "hand_R": {
    "node": "hand_R",
-   "tris": 396,
+   "tris": 964,
    "atlas": null
   }
  },
@@ -281,7 +281,7 @@
   "head": {
    "size": [
     2048,
-    968
+    1194
    ],
    "scale": 0.8248086991542489,
    "crop": [
@@ -290,13 +290,13 @@
     2616,
     1185
    ],
-   "blend_cells": 189,
-   "blend_faces": 363
+   "blend_cells": 678,
+   "blend_faces": 974
   },
   "torso": {
    "size": [
     2048,
-    584
+    621
    ],
    "scale": 0.8648648648648649,
    "crop": [
@@ -305,13 +305,13 @@
     2547,
     699
    ],
-   "blend_cells": 907,
-   "blend_faces": 1724
+   "blend_cells": 2967,
+   "blend_faces": 4579
   },
   "legs": {
    "size": [
     2048,
-    1157
+    1111
    ],
    "scale": 0.8998242530755711,
    "crop": [
@@ -320,13 +320,13 @@
     2469,
     1417
    ],
-   "blend_cells": 1835,
-   "blend_faces": 2492
+   "blend_cells": 4681,
+   "blend_faces": 6655
   },
   "arm": {
    "size": [
     2048,
-    1270
+    1290
    ],
    "scale": 0.9321802457897133,
    "crop": [
@@ -335,9 +335,9 @@
     2465,
     1422
    ],
-   "blend_cells": 305,
-   "blend_faces": 594
+   "blend_cells": 1021,
+   "blend_faces": 1461
   }
  },
- "total_tris": 15556
+ "total_tris": 48520
 }

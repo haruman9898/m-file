@@ -25,6 +25,8 @@ VIEWS = {'front': 0, 'right': -90, 'back': 180, 'left': 90, 'q34f': -35, 'q34b':
 setbg((0.85, 0.85, 0.87))
 for vn, yaw in VIEWS.items():
     render(f'{RD}/{TAG}full_{vn}.png', yaw, 8 if vn.startswith('q') else 0, (0, 0, 1.0), 2.3, (560, 800))
+CLOSE = {'close_head_q': (-30, 5, (0, -0.02, 1.78), 0.6), 'close_torso_q': (-35, 5, (0, 0.05, 1.5), 1.1), 'close_hand_L': (60, 0, (0.40, -0.05, 0.98), 0.35), 'close_hand_front': (0, 0, (0.40, -0.05, 0.98), 0.35), 'close_nozzle_back': (180, 10, (0, 0.2, 1.55), 0.7), 'close_knee_q': (40, 0, (0.18, 0, 0.6), 0.6)}
+for vn, (yaw, pit, c, sca) in CLOSE.items(): render(f'{RD}/{TAG}{vn}.png', yaw, pit, c, sca, (700, 700))
 # パーツ単体(白背景のみ): 他を隠して4視点
 PARTS = {'head': (['head'], (0, -0.02, 1.82), 0.55), 'torso': (['torso'], (0, 0.05, 1.52), 0.95), 'arm_R': (['upperarm_R', 'forearm_R', 'hand_R'], (-0.4, 0.03, 1.38), 0.95),
          'legs': (['pelvis', 'thigh_L', 'shin_L', 'foot_L', 'thigh_R', 'shin_R', 'foot_R'], (0, 0, 0.65), 1.45)}

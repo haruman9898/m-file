@@ -34,7 +34,7 @@ def dilate(img, valid, iters=24):
         new = (~valid) & (cnt > 0); img[new] = acc[new] / cnt[new][:, None]; valid = valid | new
     return img, valid
 
-def bake_group(group, part, views, pieces, force_view=None, maxw=2048, erode=3):
+def bake_group(group, part, views, pieces, force_view=None, maxw=2048, erode=3, refine=None, tex_flags=None):
     """pieces: {name: dict(S,F)} (同じ views を共有するパーツ群)。force_view: {name: (viewindex or None)}
     戻り: uv{name:(F,3,2)}, sel{name:(F,)}"""
     full = np.array(Image.open(f'{REF}/{part}.png').convert('RGBA'))
@@ -88,6 +88,30 @@ def bake_group(group, part, views, pieces, force_view=None, maxw=2048, erode=3):
             if v.vi == fallback_view: fb = col
         out = np.where(wsum[:, None] > 1e-6, acc / np.maximum(wsum[:, None], 1e-6), fb)
         return out
+    def vnormals(S, F):
+        n = np.cross(S[F[:, 1]] - S[F[:, 0]], S[F[:, 2]] - S[F[:, 0]]); acc = np.zeros_like(S)
+        for k in range(3): np.add.at(acc, F[:, k], n)
+        return acc / (np.linalg.norm(acc, axis=1, keepdims=True) + 1e-12)
+    def subdivide(p):
+        F = p['F']; nV = len(p['V'])
+        ed = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); ed.sort(1); key = ed[:, 0].astype(np.int64) * (nV + 1) + ed[:, 1]
+        uk, inv = np.unique(key, return_inverse=True); ea = uk // (nV + 1); eb = uk % (nV + 1); m = nV + inv.reshape(3, -1)
+        for k in ('V', 'S'): p[k] = np.vstack([p[k], 0.5 * (p[k][ea] + p[k][eb])])
+        v0, v1, v2 = F.T; m01, m12, m20 = m
+        c0 = np.stack([v0, m01, m20], 1); c3 = np.stack([m01, m12, m20], 1); c1 = np.stack([m01, v1, m12], 1); c2 = np.stack([m20, m12, v2], 1)
+        p['F'] = np.stack([c0, c3, c1, c2], 1).reshape(-1, 3); p['cls'] = np.repeat(p['cls'], 4)
+    def displace(p, amp):
+        S = p['S']; F = p['F']; Nv = vnormals(S, F); col = texel_color(S, Nv, 0); lum = 0.3 * col[:, 0] + 0.59 * col[:, 1] + 0.11 * col[:, 2]
+        d = np.interp(lum, [30, 60, 100, 140], [-0.008, -0.004, 0.0, 0.004]) * amp
+        ed = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); ed = np.vstack([ed, ed[:, ::-1]]); deg = np.bincount(ed[:, 0], minlength=len(S)).astype(float)
+        for _ in range(2):
+            nb = np.zeros(len(S)); np.add.at(nb, ed[:, 0], d[ed[:, 1]]); d = 0.5 * d + 0.5 * nb / np.maximum(deg, 1)
+        z = S[:, 2]; t = np.minimum(z - z.min(), z.max() - z) / 0.02; d = d * np.clip(t, 0, 1)
+        p['V'] = p['V'] + Nv * d[:, None]; p['disp'] = d
+    if refine:
+        for name, (nsub, amp) in refine.items():
+            for _ in range(nsub): subdivide(pieces[name])
+            displace(pieces[name], amp)
     for name, p in pieces.items():
         S = p['S']; F = p['F']; nf = len(F)
         n = np.cross(S[F[:, 1]] - S[F[:, 0]], S[F[:, 2]] - S[F[:, 0]]); area = np.linalg.norm(n, axis=1); n /= (area[:, None] + 1e-12)
@@ -125,30 +149,51 @@ def bake_group(group, part, views, pieces, force_view=None, maxw=2048, erode=3):
             if m.any(): uvp[m] = AXY[vi][F[m]]
         for fi in np.where(hz)[0]:
             c = uvp[fi].mean(0) if not blend[fi] else AXY[sel[fi]][F[fi]].mean(0); uvp[fi] = (c[0], c[1] + (6 if n[fi, 2] > 0 else -6) * a)
-        # ブレンド面: 隣り合う2三角形(a,d,c),(a,c,b)を正方セルに詰める
+        # ブレンド面: 辺を共有する連続2三角形を (a,d,c),(a,c,b) の形に回して正方セルに詰める
+        def pair_perm(fa, fb):
+            for i in range(3):
+                u, w = fa[i], fa[(i + 1) % 3]
+                for j in range(3):
+                    if fb[j] == w and fb[(j + 1) % 3] == u: return [(i + 1) % 3, (i + 2) % 3, i], [j, (j + 1) % 3, (j + 2) % 3]
+            return None
         done = np.zeros(nf, bool); cells = []
         for fi in range(nf):
             if not blend[fi] or done[fi]: continue
-            pair = None
-            if fi + 1 < nf and blend[fi + 1] and F[fi, 0] == F[fi + 1, 0] and F[fi, 2] == F[fi + 1, 1]: pair = fi + 1
-            fs = [fi] + ([pair] if pair is not None else [])
+            fs = [fi]; perms = [[0, 1, 2]]
+            if fi + 1 < nf and blend[fi + 1]:
+                pp = pair_perm(F[fi], F[fi + 1])
+                if pp: fs = [fi, fi + 1]; perms = list(pp)
             L = 0
             for f in fs:
                 P2 = AXY[sel[f]][F[f]]; L = max(L, max(np.linalg.norm(P2[i] - P2[(i + 1) % 3]) for i in range(3)))
-            c = int(np.clip(round(L), CMIN, CMAX)); cells.append((fs, c)); done[fs] = True
-        for fs, c in cells:
-            g = np.arange(c + 2) - 0.5; xc, yc = np.meshgrid(g, g)          # tile[j,i]: x=xc, y=yc
+            c = int(np.clip(round(L), CMIN, CMAX)); cells.append((fs, c, perms)); done[fs] = True
+        pend = []; pn = 0
+        def flush():
+            nonlocal pend, pn
+            if not pend: return
+            P_all = np.vstack([q[0] for q in pend]); N_all = np.vstack([q[1] for q in pend]); fvs = np.concatenate([np.full(len(q[0]), q[2]) for q in pend])
+            col_all = np.zeros((len(P_all), 3), np.float32)
+            for fv in np.unique(fvs):
+                mm = fvs == fv; col_all[mm] = texel_color(P_all[mm], N_all[mm], int(fv))
+            o = 0
+            for q in pend:
+                k = len(q[0]); tiles.append(col_all[o:o + k].reshape(q[3] + 2, q[3] + 2, 3)); cellrefs.append((name, q[4], q[3], len(tiles) - 1, q[5])); o += k
+            pend = []; pn = 0
+        TA = np.array([(0, 0), (0, 1), (1, 1)], float); TB = np.array([(0, 0), (1, 1), (1, 0)], float)
+        for fs, c, perms in cells:
+            g = np.arange(c + 2) - 0.5; xc, yc = np.meshgrid(g, g)
             xc = xc.ravel(); yc = yc.ravel(); pts = np.zeros((len(xc), 3)); nn = np.zeros((len(xc), 3))
-            TA = np.array([(0, 0), (0, c), (c, c)], float); TB = np.array([(0, 0), (c, c), (c, 0)], float)
-            for ti, (f, T) in enumerate(zip(fs, (TA, TB))):
+            for ti, (f, pm) in enumerate(zip(fs, perms)):
+                T = (TA if ti == 0 else TB) * c
                 m = (yc >= xc) if ti == 0 else (yc < xc)
                 if len(fs) == 1: m = np.ones(len(xc), bool)
                 Mx = np.array([[T[1, 0] - T[0, 0], T[2, 0] - T[0, 0]], [T[1, 1] - T[0, 1], T[2, 1] - T[0, 1]]]); lam = np.linalg.solve(Mx, np.stack([xc[m] - T[0, 0], yc[m] - T[0, 1]]))
-                l1, l2 = lam[0], lam[1]; l0 = 1 - l1 - l2; Sf = S[F[f]]
+                l1, l2 = lam[0], lam[1]; l0 = 1 - l1 - l2; Sf = S[F[f][pm]]; Nf = Nc[f][pm]
                 pts[m] = l0[:, None] * Sf[0] + l1[:, None] * Sf[1] + l2[:, None] * Sf[2]
-                Nk = l0[:, None] * Nc[f, 0] + l1[:, None] * Nc[f, 1] + l2[:, None] * Nc[f, 2]; nn[m] = Nk / (np.linalg.norm(Nk, axis=1, keepdims=True) + 1e-9)
-            col = texel_color(pts, nn, int(sel[fs[0]])).reshape(c + 2, c + 2, 3)
-            tiles.append(col); cellrefs.append((name, fs, c, len(tiles) - 1))
+                Nk = l0[:, None] * Nf[0] + l1[:, None] * Nf[1] + l2[:, None] * Nf[2]; nn[m] = Nk / (np.linalg.norm(Nk, axis=1, keepdims=True) + 1e-9)
+            pend.append((pts, nn, int(sel[fs[0]]), c, fs, perms)); pn += len(pts)
+            if pn > 150000: flush()
+        flush()
         out_uv[name] = uvp; out_sel[name] = sel
     # 詰め込み(棚詰め)して拡張アトラスを作る
     order = sorted(range(len(tiles)), key=lambda i: -tiles[i].shape[0]); pos = {}; x = 0; y = Ht; rowh = 0
@@ -159,11 +204,11 @@ def bake_group(group, part, views, pieces, force_view=None, maxw=2048, erode=3):
     H2 = y + rowh if tiles else Ht
     atlas = np.zeros((H2, Wt, 3), np.float32); atlas[:Ht] = rgb2
     for i, (ox, oy) in pos.items(): t = tiles[i].shape[0]; atlas[oy:oy + t, ox:ox + t] = tiles[i]
-    for name, fs, c, ti in cellrefs:
-        ox, oy = pos[ti]; uvp = out_uv[name]; F = pieces[name]['F']
+    for name, fs, c, ti, perms in cellrefs:
+        ox, oy = pos[ti]; uvp = out_uv[name]
         TA = [(0, 0), (0, c), (c, c)]; TB = [(0, 0), (c, c), (c, 0)]
-        for f, T in zip(fs, (TA, TB)):
-            for k in range(3): uvp[f, k] = (ox + 1 + T[k][0], oy + 1 + T[k][1])
+        for f, T, pm in zip(fs, (TA, TB), perms):
+            for k in range(3): uvp[f, pm[k]] = (ox + 1 + T[k][0], oy + 1 + T[k][1])
     for name in pieces:
         uvp = out_uv[name]; out_uv[name] = np.stack([uvp[..., 0] / Wt, 1 - uvp[..., 1] / H2], -1)
     Image.fromarray(np.clip(atlas + 0.5, 0, 255).astype(np.uint8)).save(f'{WORK}/tex/{group}.png')
