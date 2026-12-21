@@ -1,0 +1,8 @@
+asset {'version': '2.0', 'generator': 'cpp-head-trial'} nodes ['armor', 'mechanism', 'cables_black', 'cables_red']
+armor          verts= 15302 tris= 30600 signedVolume=+0.11779 openEdges=0 dupDirectedEdges=0 faceVsVertexNormalAgree=0.9994 unitNormals=1.000
+mechanism      verts=  3426 tris=  3976 signedVolume=+0.09873 openEdges=0 dupDirectedEdges=0 faceVsVertexNormalAgree=1.0000 unitNormals=1.000
+cables_black   verts=  4760 tris=  8928 signedVolume=+0.01789 openEdges=0 dupDirectedEdges=0 faceVsVertexNormalAgree=0.9970 unitNormals=1.000
+cables_red     verts=   280 tris=   504 signedVolume=+0.00030 openEdges=0 dupDirectedEdges=0 faceVsVertexNormalAgree=1.0000 unitNormals=1.000
+bbox min [-0.28526092 -0.2700007  -0.6518985 ] max [0.28566533 0.735      0.12683626] size [0.57092625 1.0050007  0.77873474]
+TOTAL TRIS 44008 LIMIT 50000 OK
+RESULT PASS
