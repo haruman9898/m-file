@@ -1,123 +1,123 @@
 {
  "parts": {
   "slot_head": {
-   "tris": 20382,
+   "tris": 19207,
    "size_xyz": [
-    0.258,
-    0.315,
-    0.358
+    0.269,
+    0.332,
+    0.367
    ],
-   "volume": 0.00706,
-   "open_edges_high": 0
+   "volume": 0.00727,
+   "open_edges_high": 53
   },
   "slot_torso": {
-   "tris": 34496,
+   "tris": 33318,
    "size_xyz": [
     0.421,
-    0.59,
+    0.606,
     0.5
    ],
-   "volume": 0.04778,
+   "volume": 0.04802,
    "open_edges_high": 16
   },
   "slot_legs_pelvis": {
-   "tris": 9406,
+   "tris": 12546,
    "size_xyz": [
     0.268,
-    0.318,
+    0.32,
     0.319
    ],
-   "volume": 0.00709,
+   "volume": 0.00742,
    "open_edges_high": 8
   },
   "slot_arm_L_upper": {
-   "tris": 10192,
+   "tris": 10191,
    "size_xyz": [
-    0.188,
-    0.405,
-    0.273
+    0.201,
+    0.408,
+    0.281
    ],
-   "volume": 0.00644,
-   "open_edges_high": 0
+   "volume": 0.00675,
+   "open_edges_high": 2
   },
   "slot_arm_R_upper": {
-   "tris": 10192,
+   "tris": 10191,
    "size_xyz": [
-    0.188,
-    0.405,
-    0.273
+    0.201,
+    0.408,
+    0.281
    ],
-   "volume": 0.00644,
-   "open_edges_high": 0
+   "volume": 0.00675,
+   "open_edges_high": 2
   },
   "slot_arm_L_fore": {
-   "tris": 6663,
+   "tris": 6664,
    "size_xyz": [
     0.163,
-    0.29,
+    0.305,
     0.21
    ],
-   "volume": 0.00223,
-   "open_edges_high": 2
+   "volume": 0.0023,
+   "open_edges_high": 5
   },
   "slot_arm_R_fore": {
-   "tris": 6663,
+   "tris": 6664,
    "size_xyz": [
     0.163,
-    0.29,
+    0.305,
     0.21
    ],
-   "volume": 0.00223,
-   "open_edges_high": 2
+   "volume": 0.0023,
+   "open_edges_high": 5
   },
   "slot_arm_L_hand": {
-   "tris": 7056,
+   "tris": 7055,
    "size_xyz": [
-    0.11,
-    0.218,
+    0.109,
+    0.232,
     0.171
    ],
-   "volume": 0.00069,
-   "open_edges_high": 4
+   "volume": 0.00072,
+   "open_edges_high": 7
   },
   "slot_arm_R_hand": {
-   "tris": 7056,
+   "tris": 7055,
    "size_xyz": [
-    0.11,
-    0.218,
+    0.109,
+    0.232,
     0.171
    ],
-   "volume": 0.00069,
-   "open_edges_high": 4
+   "volume": 0.00072,
+   "open_edges_high": 7
   },
   "slot_legs_L_upper": {
-   "tris": 10192,
+   "tris": 10191,
    "size_xyz": [
-    0.198,
-    0.699,
+    0.201,
+    0.671,
     0.251
    ],
-   "volume": 0.01375,
-   "open_edges_high": 0
+   "volume": 0.01368,
+   "open_edges_high": 14
   },
   "slot_legs_R_upper": {
-   "tris": 10192,
+   "tris": 10191,
    "size_xyz": [
-    0.198,
-    0.699,
+    0.201,
+    0.671,
     0.251
    ],
-   "volume": 0.01375,
-   "open_edges_high": 0
+   "volume": 0.01368,
+   "open_edges_high": 14
   },
   "slot_legs_L_lower": {
    "tris": 6664,
    "size_xyz": [
     0.152,
     0.424,
-    0.23
+    0.263
    ],
-   "volume": 0.00419,
+   "volume": 0.00425,
    "open_edges_high": 0
   },
   "slot_legs_R_lower": {
@@ -125,9 +125,9 @@
    "size_xyz": [
     0.152,
     0.424,
-    0.23
+    0.263
    ],
-   "volume": 0.00419,
+   "volume": 0.00425,
    "open_edges_high": 0
   },
   "slot_legs_L_foot": {
@@ -137,7 +137,7 @@
     0.194,
     0.347
    ],
-   "volume": 0.00112,
+   "volume": 0.00115,
    "open_edges_high": 0
   },
   "slot_legs_R_foot": {
@@ -147,10 +147,11 @@
     0.194,
     0.347
    ],
-   "volume": 0.00112,
+   "volume": 0.00115,
    "open_edges_high": 0
   }
  },
  "errors": [],
- "total_tris": 156010
+ "height": 1.9997,
+ "total_tris": 156793
 }
