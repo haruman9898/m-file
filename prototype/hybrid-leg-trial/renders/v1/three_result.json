@@ -1,0 +1,240 @@
+{
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_front_white.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_right_white.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_back_white.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_left_white.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_q_front34_white.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_q_back34_white.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_close_white.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_front_gray.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_right_gray.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_back_gray.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_left_gray.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_q_front34_gray.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_q_back34_gray.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ },
+ "/home/user/m-file/prototype/hybrid-leg-trial/renders/v1/leg_close_gray.png": {
+  "ok": true,
+  "meshes": 4,
+  "names": [
+   "armor",
+   "mechanism",
+   "cables_black",
+   "cables_red"
+  ],
+  "tris": 37608,
+  "size": [
+   0.476,
+   0.985,
+   0.291
+  ],
+  "errs": []
+ }
+}

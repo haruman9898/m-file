@@ -1,0 +1,5 @@
+rast
+leggen
+*.ids
+*.rgba
+__pycache__/
