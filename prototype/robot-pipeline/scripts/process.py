@@ -108,7 +108,7 @@ def add_rebuilt(ob,part):
 def rebuilt_tris(part):   # 管は左右2本
     return sum(2*(2*R_['sides']*(len(R_['path'])-1)+2*(R_['sides']-2)) for R_ in S.get('rebuild',[]) if R_['part']==part)
 
-def lowpoly(high,name,target,symmetric,part):
+def lowpoly(high,name,target,part):
     target-=rebuilt_tris(part)
     lo=high.copy();lo.data=high.data.copy();lo.name=name;sc.collection.objects.link(lo)
     select(lo,active=lo)
@@ -116,7 +116,6 @@ def lowpoly(high,name,target,symmetric,part):
         n=ntris(lo)
         if n<=target: break
         m=lo.modifiers.new('d','DECIMATE');m.ratio=target*0.98/n;m.use_collapse_triangulate=True
-        if symmetric: m.use_symmetry=True;m.symmetry_axis='X'
         bpy.ops.object.modifier_apply(modifier=m.name)
     add_rebuilt(lo,part)
     cap_faces=[p.index for p in lo.data.polygons if p.material_index==1]
@@ -205,7 +204,7 @@ for var in a.variants.split(','):
     zs=[];V=S['variants'][var];d=os.path.join(a.outdir,var);os.makedirs(d,exist_ok=True);rep={'parts':{},'errors':[]}
     for n,(high,open_edges) in highs.items():
         P=S['parts'][n];sym='_L_' not in n
-        lo,cap_faces=lowpoly(high,f'{var}_{n}',P['max_tris']*V['tri_scale'],sym,n)
+        lo,cap_faces=lowpoly(high,f'{var}_{n}',P['max_tris']*V['tri_scale'],n)
         print('CAPS',n,sum(p.material_index==1 for p in high.data.polygons),len(cap_faces),flush=True)
         bake(high,lo,V['texture'],cap_faces)
         todo=[(n,lo,P)]
@@ -219,6 +218,8 @@ for var in a.variants.split(','):
             if [x.get('name') for x in J_['nodes']]!=[pn]: rep['errors'].append(f'{pn}: ノード名が違う')
             H_=highs[n][0];W=np.array([v.co[:] for v in H_.data.vertices]);U=np.array([v.co[:] for v in ob.data.vertices])
             if pn!=n: W=W*(-1,1,1)
+            extra=[bl((s*p[0],p[1],p[2]))[:] for R_ in S.get('rebuild',[]) if R_['part']==pn for p in R_['path'] for s in (1,-1)]
+            if extra: W=np.vstack([W,extra])   # 作り直した管の範囲も元の形に含める
             gap=float(max(np.abs(U.min(0)-W.min(0)).max(),np.abs(U.max(0)-W.max(0)).max()))
             if gap>S['check']['part_bbox_tol']: rep['errors'].append(f'{pn}: 外接箱が元の形から {gap*1000:.1f}mm ずれ')
             zs.extend((U[:,2].min(),U[:,2].max()))

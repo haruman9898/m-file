@@ -44,6 +44,7 @@ def precut(bm,S):
     """区切りの位置で面を割り、切り口をまっすぐにする"""
     done=set()
     for r in S['regions']:
+        if r.get('nocut'): continue
         for key,axis,sg in (('ax',0,(1,-1)),('y',2,(1,)),('z',1,(-1,))):
             for v in r.get(key,()):
                 if 0<abs(v)<5:
