@@ -1,0 +1,9 @@
+{
+ "_comment": "全身図 input/body_4view.jpg の px を基準に配置する。ref: 目標点 [正面x, 正面y, 側面x]、pivot: 部品座標での同じ点、scale: 部品1単位あたりの px [x,y,z]、rot: [前後(x軸), 開き(z軸)] 度",
+ "frame": {"x0": 399, "sole_y": 1351, "z0": 1000, "height_px": 1245, "height_world": 1.8},
+ "head":  {"glb": "../hybrid-head-trial/output/head.glb",   "pivot": [0, 0.724, 0.38],     "ref": [399, 106.5, 1118], "scale": [215, 215, 215], "rot": [0, 0], "gain": 1.2},
+ "torso": {"glb": "../hybrid-torso-trial/output/torso.glb", "pivot": [0, 0, 0],            "ref": [399, 668, 983],    "scale": [441, 441, 441], "rot": [0, 0], "gain": 0.8},
+ "arm_R": {"glb": "../hybrid-arm-trial/output/arm.glb",     "pivot": [-0.022, 0.69, -0.011], "ref": [188, 547, 958],  "scale": [452, 452, 452], "rot": [-9.5, -17.5], "gain": 0.72},
+ "arm_L": {"mirror_of": "arm_R"},
+ "legs":  {"glb": "../hybrid-leg-trial/output/leg.glb",     "pivot": [0, 0.007, -0.033],   "ref": [399, 1351, 994],   "scale": [860, 795, 835], "rot": [0, 0], "gain": 0.74}
+}
