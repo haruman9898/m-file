@@ -105,6 +105,10 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     flat|=greyT
     blurflat=flat&(best>0.02)&~capdown&~darkT&~fingT&~greyT
     print('blur-sampled grazing tris',int(blurflat.sum()))
+    # inner faces of the legs are hidden in every drawing: give them the outer-side painting of the same view (the legs are near-symmetric front to back)
+    inner=(fn[:,0]*np.sign(cen[:,0])<-0.45)&(cen[:,1]<0.70)&(np.abs(cen[:,0])>0.03)
+    sel=np.where(inner,np.where(cen[:,0]>0,1,3),sel); flat=flat&~inner; blurflat=blurflat&~inner
+    print('inner-face triangles mirrored',int(inner.sum()))
     print('triangles',T,'flat',int(flat.sum()),'per view',[int(((sel==i)&~flat).sum()) for i in range(4)])
     X0,X1,Y0,Y1=170,2495,545,1440; Wt=X1-X0; Hc=Y1-Y0; STRIP=96; Ht=2*Hc+STRIP
     atlas=np.zeros((Ht,Wt,3),np.float32); atlas[:Hc]=src2[Y0:Y1,X0:X1]
@@ -130,6 +134,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
         tm=TM[gi]; k2=(tm==2)[:,None]; k3=(tm==3)[:,None]   # cables: charcoal material colour + thin painted dirt
         newc=np.where(k2,0.60*newc+0.40*np.array([38.,38,42]),newc); newc=np.where(k3,0.5*newc+0.5*np.array([122.,31,31]),newc)
         k12=((tm==1)|(tm==2))[:,None]; newc=np.where(k12,255.0*(np.clip(newc,0,255)/255.0)**0.72,newc)   # lift the dark metal so ring bands / highlights read
+        if v=='back': newc=np.where((TM[gi]==0)[:,None],np.minimum(newc*1.14,252.0),newc)   # the back is unlit in viewers: lift its white armour
         atlas[ys-Y0,xs-X0]=newc; nblend+=len(ys)
     print('blended px',nblend)
     # uv
