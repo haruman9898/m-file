@@ -123,7 +123,7 @@ export async function loadPlayer(heightM = 4.2, opts = {}) {
   function animate(st) {
     const dt = st.dt || 0; clock += dt;
     const dist = started ? Math.hypot(root.position.x - last.x, root.position.z - last.z) : 0; last.copy(root.position); started = true;
-    phase += dist / 3.2 * Math.PI * 2;                       // 2歩で3.2ユニット
+    phase += dist / 6.0 * Math.PI * 2;                       // 走り: 2歩で6ユニット(移動速度9で毎秒約3歩)
     const k = r => 1 - Math.exp(-r * dt);
     walk = lerp(walk, st.moving ? 1 : 0, k(12));
     if (st.shooting === 'sr') kneelHold = 0.7; else kneelHold = Math.max(0, kneelHold - dt);
@@ -137,7 +137,7 @@ export async function loadPlayer(heightM = 4.2, opts = {}) {
     // 脚: 構え(左足を前) → 歩き → 片ひざ をまぜる。x が負でももは前、ひざは正で曲がる
     for (const [s, off, stanceHip, kHip, kKnee] of [['L', 0, -0.34, -1.52, 1.52], ['R', Math.PI, 0.04, 0.05, 1.6]]) {
       const ph = phase + off;
-      let hip = lerp(stanceHip, -Math.sin(ph) * 0.65 - 0.1, walk), knee = lerp(0.36, 0.22 + Math.max(0, Math.cos(ph)) * 1.1, walk);
+      let hip = lerp(stanceHip, -Math.sin(ph) * 0.8 - 0.15, walk), knee = lerp(0.36, 0.22 + Math.max(0, Math.cos(ph)) * 1.1, walk);
       hip = lerp(hip, kHip, kneel); knee = lerp(knee, kKnee, kneel);
       hip = lerp(hip, s === 'L' ? -0.9 : -0.2, dead); knee = lerp(knee, 1.5, dead);
       const foot = -(hip + knee) * (s === 'R' ? 1 - kneel * 0.6 : 1);
