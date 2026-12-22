@@ -41,13 +41,34 @@ def place(cfg, fr):
         n = (p['nrm'] / S) @ R.T; p['nrm'] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     return prims, img
 
+def drop(prims, rules):
+    """rules の箱に収まる連結成分（同じ位置の頂点はつながっているとみなす）を外す。"""
+    for r in rules:
+        hit = 0
+        for p in prims:
+            if p['name'] != r['mesh']: continue
+            _, w = np.unique(np.round(p['pos']*4000).astype(np.int64), axis=0, return_inverse=True); w = w.ravel()
+            par = list(range(w.max()+1))
+            def f(x):
+                while par[x] != x: par[x] = par[par[x]]; x = par[x]
+                return x
+            for t in w[p['idx']]:
+                for q in t[1:]: par[f(q)] = f(t[0])
+            lab = np.array([f(w[t[0]]) for t in p['idx']]); keep = np.ones(len(lab), bool)
+            for l in np.unique(lab):
+                P = p['pos'][p['idx'][lab == l]].reshape(-1, 3)
+                if (P.min(0) >= r['min']).all() and (P.max(0) <= r['max']).all(): keep[lab == l] = False; hit += 1
+            p['idx'] = p['idx'][keep]
+        print('drop', hit, 'parts:', r['why'])
+        assert hit, r
+
 def mirror(prims):
     out = []
     for p in prims:
         q = dict(p); q['pos'] = p['pos'] * [-1, 1, 1]; q['nrm'] = p['nrm'] * [-1, 1, 1]; q['idx'] = p['idx'][:, ::-1]; out.append(q)
     return out
 
-def write(path, parts):
+def write(path, parts, gains, fr):
     bin_ = bytearray(); bvs, acs, meshes, nodes, mats, images, texs = [], [], [], [], [], [], []; texof = {}
     def bv(b, target=None):
         while len(bin_) % 4: bin_.append(0)
@@ -67,8 +88,8 @@ def write(path, parts):
                  'TEXCOORD_0': ac(p['uv'].astype('<f4'), 5126, 'VEC2', 34962)}
             i = ac(p['idx'].astype('<u4'), 5125, 'SCALAR', 34963)
             pbr = p['pbr']
-            mats.append({'name': f"{name}_{p['name']}", 'emissiveTexture': {'index': t}, 'emissiveFactor': [round(0.40*g, 3)]*3,
-                         'pbrMetallicRoughness': {'baseColorTexture': {'index': t}, 'baseColorFactor': [round(0.64*g, 3)]*3 + [1],
+            mats.append({'name': f"{name}_{p['name']}", 'emissiveTexture': {'index': t}, 'emissiveFactor': [round(fr['emissive']*g, 3)]*3,
+                         'pbrMetallicRoughness': {'baseColorTexture': {'index': t}, 'baseColorFactor': [round(fr['base']*g, 3)]*3 + [1],
                                                   'metallicFactor': pbr.get('metallicFactor', 0.1), 'roughnessFactor': pbr.get('roughnessFactor', 0.6)}})
             ps.append({'attributes': a, 'indices': i, 'material': len(mats)-1, 'mode': 4})
         meshes.append({'name': name, 'primitives': ps}); nodes.append({'name': name, 'mesh': len(meshes)-1})
@@ -81,11 +102,17 @@ def write(path, parts):
         f.write(struct.pack('<III', 0x46546C67, 2, 28+len(j)+len(bin_))); f.write(struct.pack('<II', len(j), 0x4E4F534A)); f.write(j)
         f.write(struct.pack('<II', len(bin_), 0x004E4942)); f.write(bytes(bin_))
 
-cfg = json.load(open('placement.json')); fr = cfg['frame']; placed = {}; parts = []; gains = {}
-for name in ('head', 'torso', 'arm_R', 'arm_L', 'legs'):
-    c = cfg[name]
-    prims, img = (mirror(placed[c['mirror_of']][0]), placed[c['mirror_of']][1]) if 'mirror_of' in c else place(c, fr)
-    gains[name] = c.get('gain', cfg.get(c.get('mirror_of', ''), {}).get('gain', 1.0))
-    placed[name] = (prims, img); parts.append((name, prims, img))
-    P = np.vstack([p['pos'] for p in prims]); print(name, 'min', P.min(0).round(3), 'max', P.max(0).round(3), 'tris', sum(len(p['idx']) for p in prims))
-write('output/body.glb', parts)
+def build():
+    cfg = json.load(open('placement.json')); fr = cfg['frame']; placed = {}; parts = []; gains = {}
+    for name in ('head', 'torso', 'arm_R', 'arm_L', 'legs'):
+        c = cfg[name]
+        prims, img = (mirror(placed[c['mirror_of']][0]), placed[c['mirror_of']][1]) if 'mirror_of' in c else place(c, fr)
+        if 'drop' in c: drop(prims, c['drop'])
+        gains[name] = c.get('gain', cfg.get(c.get('mirror_of', ''), {}).get('gain', 1.0))
+        placed[name] = (prims, img); parts.append((name, prims, img))
+        P = np.vstack([p['pos'] for p in prims]); print(name, 'min', P.min(0).round(3), 'max', P.max(0).round(3), 'tris', sum(len(p['idx']) for p in prims))
+    return cfg, parts, gains
+
+if __name__ == '__main__':
+    cfg, parts, gains = build()
+    write('output/body.glb', parts, gains, cfg['frame'])
