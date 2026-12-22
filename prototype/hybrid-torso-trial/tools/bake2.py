@@ -64,7 +64,7 @@ def main(out='output/torso_b2.glb'):
             hid=np.where((mesh!=0)[:,None],np.minimum(hid*0.7,90),hid)     # 隠れた機械部は暗く
             t=np.clip(ws/0.06,0,1)[:,None]; colr=vis_col*t+hid*(1-t)
             # 上向きの白装甲はどの図にも写らない：輪郭の画素を引き伸ばさず装甲の白で塗る
-            u=0.55*np.clip((N[:,1]-0.75)/0.2,0,1)*(mesh==0); colr=colr*(1-u[:,None])+np.array([208.,207,203])*u[:,None]
+            u=0.2*np.clip((N[:,1]-0.75)/0.2,0,1)*(mesh==0); colr=colr*(1-u[:,None])+np.array([208.,207,203])*u[:,None]
             colr=np.where((mesh==2)[:,None],0.75*colr+0.25*np.array([38.,38,42]),colr)
             colr=np.where((mesh==3)[:,None],0.55*colr+0.45*np.array([122.,31,31]),colr)
             # どの図からも斜めにしか見えない白装甲は、引き伸ばした絵をやめて装甲の白にする

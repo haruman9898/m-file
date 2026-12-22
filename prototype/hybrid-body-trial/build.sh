@@ -6,4 +6,4 @@ set -e
 (cd ../hybrid-torso-trial && g++ -O2 -w -o torsogen src/torsogen.cpp && g++ -O2 -w -o rast src/rast.cpp && BODY=1 ./torsogen output/untextured_body.glb | tail -1 && python3 tools/bake2.py)
 (cd ../hybrid-leg-trial && g++ -O2 -w -o leggen src/leggen.cpp && g++ -O2 -w -o rast src/rast.cpp && BODY=1 ./leggen output/untextured_body.glb | tail -1 && python3 tools/check_winding.py | tail -1 && BODY=1 python3 tools/bake2.py)
 python3 tools/assemble.py                      # placement.json に従って配置 -> output/body.glb
-python3 tools/evaluate.py renders/${1:-v9}     # 全身図と同じ縮尺の4面比較、斜め、継ぎ目の拡大
+python3 tools/evaluate.py renders/${1:-v11}     # 全身図と同じ縮尺の4面比較、斜め、継ぎ目の拡大

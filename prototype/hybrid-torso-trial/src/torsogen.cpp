@@ -20,6 +20,7 @@ static Mesh armor, mech, cblk, cred;
 static const V3 DARKT{0.2f,0.2f,0.2f};
 #include <map>
 #include <string>
+#include <algorithm>
 #include <array>
 static map<string,float> PRM;
 static const bool BODY=getenv("BODY")!=nullptr;
@@ -54,6 +55,28 @@ static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch
   double sc=0; for(size_t k=i0;k<m.idx.size();k+=3){ V3 a=m.pos[m.idx[k]],b=m.pos[m.idx[k+1]],c=m.pos[m.idx[k+2]]; V3 n=cross(b-a,c-a); V3 cen=(a+b+c)*(1.f/3); sc+=dot(n,V3{cen.x,0,cen.z-0.0f}); }
   if(sc<0) for(size_t k=i0;k<m.idx.size();k+=3) swap(m.idx[k+1],m.idx[k+2]);
   if(false&&NAo>0){ vector<uint32_t> ni; for(size_t k=i0;k<m.idx.size();k+=3) for(int q=0;q<3;q++){ int o=m.idx[k+q]; ni.push_back(m.addV(m.pos[o],m.col[o])); } m.idx.resize(i0); for(auto q:ni) m.idx.push_back(q); }   // facets: flat normals
+}
+// 2方向の輪郭（胴の四面図の px）から角ばった塊を作る：y ごとに、奥行き z は右側面図、横 |x| は背面図か正面図から取る
+typedef vector<array<float,2>> Poly;
+static bool cutY(const Poly&P,bool isX,float cx,float sg,float Y,float&lo,float&hi){ lo=1e9f; hi=-1e9f;
+  for(size_t i=0;i<P.size();i++){ auto a=P[i],b=P[(i+1)%P.size()]; if((a[1]-Y)*(b[1]-Y)>0||a[1]==b[1]) continue; float X=a[0]+(b[0]-a[0])*(Y-a[1])/(b[1]-a[1]); float v=sg*(X-cx)/470.f; lo=min(lo,v); hi=max(hi,v); }
+  return hi>=lo; }
+static void hull(Mesh&m,int s,const Poly&SIDE,const Poly&FB,bool back,float n=5.f,float dome=0.f){
+  float a0=1e9f,a1=-1e9f,b0=1e9f,b1=-1e9f; for(auto&p:SIDE){ a0=min(a0,p[1]); a1=max(a1,p[1]); } for(auto&p:FB){ b0=min(b0,p[1]); b1=max(b1,p[1]); }
+  float Y0=max(a0,b0)+1.5f, Y1=min(a1,b1)-1.5f; const int NY=22,S=28; vector<vector<V3>> R;
+  for(int j=0;j<=NY;j++){ float Y=Y0+(Y1-Y0)*j/(float)NY, z0,z1,x0,x1; if(!cutY(SIDE,false,1015.f,1.f,Y,z0,z1)||!cutY(FB,true,back?1686.f:418.f,back?-1.f:-1.f,Y,x0,x1)) continue;
+    float y=(701.f-Y)/470.f, cx=(x0+x1)/2, hx=(x1-x0)/2, cz=(z0+z1)/2, hz=(z1-z0)/2; vector<V3> r;
+    for(int i=0;i<S;i++){ float a=2*PI*(i+0.5f)/S; r.push_back({s*(cx+hx*sgnpow(cos(a),2.f/n)),y,cz+hz*sgnpow(sin(a),2.f/n)}); } R.push_back(r); }
+  if(dome>0){   // 上端を丸く閉じる（平らな切り口にしない）
+    vector<V3> top=R[0]; V3 c{0,0,0}; for(auto&q:top) c=c+q; c=c*(1.f/S);
+    for(int k=1;k<=5;k++){ float a=k/6.f*PI/2, sc=cos(a); vector<V3> r; for(auto&q:top) r.push_back({c.x+(q.x-c.x)*sc,c.y+dome*sin(a),c.z+(q.z-c.z)*sc}); R.insert(R.begin(),r); } }
+  if(R.front()[0].y>R.back()[0].y) reverse(R.begin(),R.end());
+  size_t i0=m.idx.size();
+  auto tri=[&](V3 a,V3 b,V3 c){ m.tri(m.addV(a),m.addV(b),m.addV(c)); };   // 面ごとに頂点を分けて平らな法線にする
+  for(size_t j=0;j+1<R.size();j++) for(int i=0;i<S;i++){ int k=(i+1)%S; int a=m.addV(R[j][i]),b=m.addV(R[j][k]),c=m.addV(R[j+1][k]),d=m.addV(R[j+1][i]); m.quad(a,b,c,d); }
+  for(int e=0;e<2;e++){ auto&r=R[e?R.size()-1:0]; V3 c{0,0,0}; for(auto&q:r) c=c+q; c=c*(1.f/S); for(int i=0;i<S;i++){ int k=(i+1)%S; if(e) tri(c,r[k],r[i]); else tri(c,r[i],r[k]); } }
+  V3 o=R[R.size()/2][0]; double v=0; for(size_t q=i0;q<m.idx.size();q+=3){ V3 a=m.pos[m.idx[q]]-o,b=m.pos[m.idx[q+1]]-o,c=m.pos[m.idx[q+2]]-o; v+=dot(a,cross(b,c)); }
+  if(v<0) for(size_t q=i0;q<m.idx.size();q+=3) swap(m.idx[q+1],m.idx[q+2]);
 }
 static void loft(Mesh&m,float y0,float y1,float step,float kx,float kz,float n,int S){
   vector<vector<int>> ring; vector<float> ys; for(float y=y0;y<y1+1e-4f;y+=step) ys.push_back(min(y,y1));
@@ -142,17 +165,41 @@ int main(int argc,char**argv){
   // --- shoulders: boxy domed pauldrons (superellipsoids), tilted outward
   for(int s=-1;s<=1;s+=2){
     const char*sd= s>0?"R":"L"; auto K=[&](const char*k){ return string(k)+sd; };
-    ellipsoid(armor,{s*P(K("pcx").c_str(),0.365f),P(K("pcy").c_str(),0.685f),P(K("pcz").c_str(),-0.01f)},{P(K("prx").c_str(),0.128f),P(K("pry").c_str(),0.170f),P(K("prz").c_str(),0.150f)},-s*14.f,0.f,28,18,0.56f,false);
+    if(!BODY){ ellipsoid(armor,{s*P(K("pcx").c_str(),0.365f),P(K("pcy").c_str(),0.685f),P(K("pcz").c_str(),-0.01f)},{P(K("prx").c_str(),0.128f),P(K("pry").c_str(),0.170f),P(K("prz").c_str(),0.150f)},-s*14.f,0.f,28,18,0.56f,false);
     ellipsoid(armor,{s*P(K("bcx").c_str(),0.185f),P(K("bcy").c_str(),0.800f),P(K("bcz").c_str(),-0.235f)},{P(K("brx").c_str(),0.150f)*(BODY?0.90f:1.f),P(K("bry").c_str(),0.120f)*(BODY?0.90f:1.f),P(K("brz").c_str(),0.105f)*(BODY?0.92f:1.f)},-s*8.f,0.f,24,16,0.58f,false);
     ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{BODY?0.105f:0.120f,BODY?0.098f:0.110f,0.070f},-s*6.f,0.f,20,12,0.6f,false);
+    }
     ellipsoid(armor,{s*0.165f,0.875f,-0.07f},{0.115f,0.060f,0.130f},-s*22.f,0.f,20,10,0.62f,false);
+  }
+  if(BODY) for(int s=-1;s<=1;s+=2){   // 肩と背中ユニット：胴の四面図の輪郭をなぞって作る
+    // 肩アーマー（側面／正面）
+    hull(armor,s,{{948,342},{958,322},{975,310},{1004,304},{1030,309},{1050,322},{1064,340},{1070,400},{1055,422},{1035,440},{1005,442},{985,430},{960,400},{945,375},{946,350}},
+                 {{226,312},{240,316},{280,307},{289,324},{302,350},{292,366},{288,384},{266,396},{246,404},{226,418},{212,446},{202,450},{192,432},{187,404},{187,380},{194,360},{204,346}},false,2.4f);
+    // 上の噴射ポッド（側面／背面）
+    hull(armor,s,{{872,274},{937,267},{946,294},{945,325},{935,348},{905,368},{865,355},{859,347},{862,297}},
+                 {{1597,270},{1620,268},{1635,292},{1641,322},{1640,357},{1630,370},{1597,371},{1576,355},{1574,310},{1584,287}},true,5.f);
+    // 肩甲板
+    hull(armor,s,{{891,372},{915,369},{924,390},{928,422},{910,450},{890,425},{888,390}},
+                 {{1581,370},{1629,377},{1637,400},{1635,420},{1616,447},{1576,425},{1572,410}},true,6.f);
+    // 外側の下の板
+    hull(armor,s,{{871,357},{890,367},{889,415},{905,447},{912,462},{895,467},{869,422},{867,405}},
+                 {{1575,360},{1592,366},{1600,420},{1602,446},{1597,472},{1590,485},{1562,480},{1560,472}},true,6.f);
+    // 下の噴射口の覆い
+    hull(armor,s,{{910,454},{950,487},{940,512},{930,520},{892,490},{902,465}},
+                 {{1622,445},{1642,450},{1656,477},{1652,507},{1642,512},{1597,492},{1607,470}},true,4.f);
+    // 肩の関節（腕の上端の切り口を隠す）
+    ellipsoid(mech,{s*0.376f,0.588f,-0.082f},{0.086f,0.058f,0.096f},-s*18.f,0.f,20,12,0.85f,false);
+    addCyl(mech,{s*0.270f,0.640f,-0.015f},{s*0.378f,0.598f,-0.082f},0.050f,0.062f,16);
+    // 肩の取っ手
+    V3 h[4]={{s*0.418f,0.779f,-0.048f},{s*0.428f,0.822f,-0.036f},{s*0.428f,0.822f,0.028f},{s*0.418f,0.774f,0.042f}};
+    for(int k=0;k<3;k++) addCyl(mech,h[k],h[k+1],0.008f,0.008f,8);
   }
   // --- mechanism: neck holder (black collar), thrusters, spine nodes, hip block
   addCyl(mech,{0,0.86f,-0.05f},{0,0.95f,-0.05f},0.115f,0.090f,32);
   for(int s=-1;s<=1;s+=2){
-    thruster(mech,{s*0.185f,0.800f,-0.250f},{0,0.01f,-1},0.066f,0.140f,28,0.016f,0.05f,false,true);                    // upper-back thruster (grey)
-    thruster(mech,{s*0.375f,0.535f,-0.120f},{0,0,1},0.050f,0.135f,24,0.014f,0.03f);   // lower side thruster: short stub under the pauldron, mouth facing front (black ring in the front view)
-    if(BODY) thruster(mech,{s*0.155f,0.480f,-0.200f},{0,-0.86f,-0.52f},0.055f,0.165f,28,0.016f,0.03f,false,false); else thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.060f,0.115f,28,0.016f,0.03f,false,false);   // lower back thruster (grey, back-down)
+    if(BODY) thruster(mech,{s*0.172f,0.795f,-0.288f},{0,0,-1},0.046f,0.078f,28,0.007f,0.026f,false,true); else thruster(mech,{s*0.185f,0.800f,-0.250f},{0,0.01f,-1},0.066f,0.140f,28,0.016f,0.05f,false,true);                    // upper-back thruster (grey)
+    if(!BODY) thruster(mech,{s*0.375f,0.535f,-0.120f},{0,0,1},0.050f,0.135f,24,0.014f,0.03f);   // lower side thruster: short stub under the pauldron, mouth facing front (black ring in the front view)
+    if(BODY) thruster(mech,{s*0.138f,0.420f,-0.198f},{s*0.20f,-0.80f,-0.56f},0.038f,0.096f,28,0.006f,0.022f,false,false); else thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.060f,0.115f,28,0.016f,0.03f,false,false);   // lower back thruster (grey, back-down)
   }
   for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz-0.004f},{hw,0.022f,0.040f}); }   // vertebra plates (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
