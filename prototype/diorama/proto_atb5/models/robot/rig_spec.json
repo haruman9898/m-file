@@ -1,0 +1,1163 @@
+{
+ "version": "0.4",
+ "status": "区切りと方針はユーザー確認済み",
+ "coords": {
+  "up": "+Y",
+  "front": "+Z",
+  "handedness": "right",
+  "unit": "m",
+  "left": "+X",
+  "ground_y": 0,
+  "center_x": 0
+ },
+ "height": 2.0,
+ "height_basis": "concept/MUSE_HANDOFF.md 全高の目安2m前後",
+ "source": {
+  "mirror_plane_x": 0.0,
+  "mirror_keep": "+X"
+ },
+ "joints": {
+  "root": [
+   0,
+   0,
+   0
+  ],
+  "hips": [
+   0,
+   1.1,
+   0.03
+  ],
+  "spine": [
+   0,
+   1.18,
+   0.03
+  ],
+  "neck": [
+   0,
+   1.72,
+   0.01
+  ],
+  "head": [
+   0,
+   1.82,
+   0.05
+  ],
+  "backpack_mount": [
+   0,
+   1.58,
+   -0.1
+  ],
+  "shoulder_L": [
+   0.265,
+   1.56,
+   0.0
+  ],
+  "shoulder_R": [
+   -0.265,
+   1.56,
+   0.0
+  ],
+  "elbow_L": [
+   0.31,
+   1.29,
+   -0.03
+  ],
+  "elbow_R": [
+   -0.31,
+   1.29,
+   -0.03
+  ],
+  "wrist_L": [
+   0.375,
+   1.0,
+   0.035
+  ],
+  "wrist_R": [
+   -0.375,
+   1.0,
+   0.035
+  ],
+  "weapon_L": [
+   0.385,
+   0.93,
+   0.04
+  ],
+  "weapon_R": [
+   -0.385,
+   0.93,
+   0.04
+  ],
+  "hip_L": [
+   0.13,
+   1.08,
+   0.055
+  ],
+  "hip_R": [
+   -0.13,
+   1.08,
+   0.055
+  ],
+  "knee_L": [
+   0.167,
+   0.585,
+   0.056
+  ],
+  "knee_R": [
+   -0.167,
+   0.585,
+   0.056
+  ],
+  "ankle_L": [
+   0.21,
+   0.107,
+   -0.009
+  ],
+  "ankle_R": [
+   -0.21,
+   0.107,
+   -0.009
+  ]
+ },
+ "bones": {
+  "root": null,
+  "hips": "root",
+  "spine": "hips",
+  "neck": "spine",
+  "head": "neck",
+  "backpack_mount": "spine",
+  "shoulder_L": "spine",
+  "elbow_L": "shoulder_L",
+  "wrist_L": "elbow_L",
+  "weapon_L": "wrist_L",
+  "hip_L": "hips",
+  "knee_L": "hip_L",
+  "ankle_L": "knee_L",
+  "shoulder_R": "spine",
+  "elbow_R": "shoulder_R",
+  "wrist_R": "elbow_R",
+  "weapon_R": "wrist_R",
+  "hip_R": "hips",
+  "knee_R": "hip_R",
+  "ankle_R": "knee_R"
+ },
+ "parts": {
+  "slot_head": {
+   "slot": "head",
+   "bone": "neck",
+   "r14": "head",
+   "max_tris": 2450
+  },
+  "slot_torso": {
+   "slot": "torso",
+   "bone": "spine",
+   "r14": "torso",
+   "max_tris": 4600
+  },
+  "slot_legs_pelvis": {
+   "slot": "legs",
+   "bone": "hips",
+   "r14": "pelvis",
+   "max_tris": 1600
+  },
+  "slot_arm_L_upper": {
+   "slot": "arm_L",
+   "bone": "shoulder_L",
+   "r14": "upperarm_L",
+   "max_tris": 1300
+  },
+  "slot_arm_L_fore": {
+   "slot": "arm_L",
+   "bone": "elbow_L",
+   "r14": "forearm_L",
+   "max_tris": 850
+  },
+  "slot_arm_L_hand": {
+   "slot": "arm_L",
+   "bone": "wrist_L",
+   "r14": "hand_L",
+   "max_tris": 900
+  },
+  "slot_legs_L_upper": {
+   "slot": "legs",
+   "bone": "hip_L",
+   "r14": "thigh_L",
+   "max_tris": 1300
+  },
+  "slot_legs_L_lower": {
+   "slot": "legs",
+   "bone": "knee_L",
+   "r14": "shin_L",
+   "max_tris": 850
+  },
+  "slot_legs_L_foot": {
+   "slot": "legs",
+   "bone": "ankle_L",
+   "r14": "foot_L",
+   "max_tris": 650
+  },
+  "slot_arm_R_upper": {
+   "slot": "arm_R",
+   "bone": "shoulder_R",
+   "r14": "upperarm_R",
+   "max_tris": 1300
+  },
+  "slot_arm_R_fore": {
+   "slot": "arm_R",
+   "bone": "elbow_R",
+   "r14": "forearm_R",
+   "max_tris": 850
+  },
+  "slot_arm_R_hand": {
+   "slot": "arm_R",
+   "bone": "wrist_R",
+   "r14": "hand_R",
+   "max_tris": 900
+  },
+  "slot_legs_R_upper": {
+   "slot": "legs",
+   "bone": "hip_R",
+   "r14": "thigh_R",
+   "max_tris": 1300
+  },
+  "slot_legs_R_lower": {
+   "slot": "legs",
+   "bone": "knee_R",
+   "r14": "shin_R",
+   "max_tris": 850
+  },
+  "slot_legs_R_foot": {
+   "slot": "legs",
+   "bone": "ankle_R",
+   "r14": "foot_R",
+   "max_tris": 650
+  }
+ },
+ "total_max_tris": 20000,
+ "default_part": "slot_torso",
+ "regions": [
+  {
+   "part": "slot_torso",
+   "ax": [
+    0,
+    0.2
+   ],
+   "y": [
+    1.45,
+    1.76
+   ],
+   "z": [
+    -9,
+    -0.11
+   ]
+  },
+  {
+   "part": "slot_head",
+   "ax": [
+    0,
+    0.135
+   ],
+   "y": [
+    1.73,
+    9
+   ]
+  },
+  {
+   "part": "slot_head",
+   "ax": [
+    0,
+    0.085
+   ],
+   "y": [
+    1.685,
+    9
+   ],
+   "z": [
+    -0.05,
+    9
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_upper",
+   "poly_xy": [
+    [
+     0.198,
+     1.75
+    ],
+    [
+     0.172,
+     1.625
+    ],
+    [
+     0.19,
+     1.56
+    ],
+    [
+     0.222,
+     1.45
+    ],
+    [
+     0.6,
+     1.45
+    ],
+    [
+     0.6,
+     1.75
+    ]
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_hand",
+   "ax": [
+    0.26,
+    9
+   ],
+   "y": [
+    0.7,
+    0.995
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_fore",
+   "ax": [
+    0.25,
+    9
+   ],
+   "y": [
+    0.995,
+    1.285
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_upper",
+   "ax": [
+    0.222,
+    9
+   ],
+   "y": [
+    1.285,
+    1.45
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_foot",
+   "ax": [
+    0,
+    9
+   ],
+   "y": [
+    -9,
+    0.135
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_foot",
+   "ax": [
+    0,
+    9
+   ],
+   "y": [
+    0.135,
+    0.21
+   ],
+   "z": [
+    -0.125,
+    -0.05
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_upper",
+   "ax": [
+    0.07,
+    0.3
+   ],
+   "poly_zy": [
+    [
+     0.3,
+     0.48
+    ],
+    [
+     0.088,
+     0.48
+    ],
+    [
+     0.056,
+     0.524
+    ],
+    [
+     -0.005,
+     0.556
+    ],
+    [
+     -0.005,
+     0.57
+    ],
+    [
+     0.3,
+     0.57
+    ]
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_lower",
+   "ax": [
+    0,
+    9
+   ],
+   "y": [
+    0.135,
+    0.555
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_upper",
+   "ax": [
+    0.033,
+    0.3
+   ],
+   "y": [
+    0.555,
+    0.94
+   ],
+   "nocut": true
+  },
+  {
+   "part": "slot_legs_{s}_upper",
+   "ax": [
+    0.055,
+    0.3
+   ],
+   "y": [
+    0.555,
+    1.03
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_upper",
+   "ax": [
+    0.125,
+    0.275
+   ],
+   "y": [
+    1.03,
+    1.17
+   ]
+  },
+  {
+   "part": "slot_legs_pelvis",
+   "ax": [
+    0,
+    0.2
+   ],
+   "y": [
+    0.85,
+    1.16
+   ],
+   "z": [
+    0,
+    9
+   ]
+  },
+  {
+   "part": "slot_legs_pelvis",
+   "z": [
+    -9,
+    0
+   ],
+   "poly_xy": [
+    [
+     0,
+     0.85
+    ],
+    [
+     0.2,
+     0.85
+    ],
+    [
+     0.2,
+     1.185
+    ],
+    [
+     0.095,
+     1.19
+    ],
+    [
+     0.06,
+     1.17
+    ],
+    [
+     0.03,
+     1.14
+    ],
+    [
+     0,
+     1.14
+    ]
+   ]
+  }
+ ],
+ "internal_frame": {
+  "color": "#1b1b1e",
+  "joint_radius": 0.035,
+  "bone_radius": 0.012,
+  "joint_radii": {
+   "wrist": 0.022,
+   "ankle": 0.025,
+   "elbow": 0.03,
+   "neck": 0.03,
+   "head": 0.03
+  }
+ },
+ "mixamo": {
+  "hips": "Hips",
+  "spine": "Spine",
+  "neck": "Neck",
+  "head": "Head",
+  "shoulder_L": "LeftArm",
+  "elbow_L": "LeftForeArm",
+  "wrist_L": "LeftHand",
+  "hip_L": "LeftUpLeg",
+  "knee_L": "LeftLeg",
+  "ankle_L": "LeftFoot",
+  "shoulder_R": "RightArm",
+  "elbow_R": "RightForeArm",
+  "wrist_R": "RightHand",
+  "hip_R": "RightUpLeg",
+  "knee_R": "RightLeg",
+  "ankle_R": "RightFoot"
+ },
+ "variants": {
+  "game": {
+   "tri_scale": 1,
+   "texture": 1024
+  },
+  "high": {
+   "tri_scale": 8,
+   "texture": 2048
+  }
+ },
+ "bake": {
+  "cage_extrusion": 0.008,
+  "max_ray_distance": 0.02,
+  "margin": 8,
+  "ao_samples": 24
+ },
+ "closeups": [
+  [
+   "waist",
+   [
+    0,
+    1.17,
+    0
+   ],
+   -35,
+   0.34
+  ],
+  [
+   "knee",
+   [
+    0.17,
+    0.58,
+    0.03
+   ],
+   90,
+   0.3
+  ],
+  [
+   "wrist",
+   [
+    0.37,
+    0.98,
+    0.03
+   ],
+   0,
+   0.24
+  ],
+  [
+   "crotch",
+   [
+    0,
+    0.96,
+    0.03
+   ],
+   0,
+   0.3
+  ],
+  [
+   "elbow",
+   [
+    0.31,
+    1.28,
+    0
+   ],
+   0,
+   0.24
+  ],
+  [
+   "spine",
+   [
+    0,
+    1.27,
+    -0.05
+   ],
+   180,
+   0.34
+  ],
+  [
+   "spineq",
+   [
+    0,
+    1.27,
+    -0.05
+   ],
+   145,
+   0.34
+  ],
+  [
+   "piston",
+   [
+    0.155,
+    0.69,
+    0.02
+   ],
+   180,
+   0.3
+  ],
+  [
+   "pistonside",
+   [
+    0.155,
+    0.69,
+    0.02
+   ],
+   90,
+   0.3
+  ],
+  [
+   "pistonq",
+   [
+    0.155,
+    0.69,
+    0.02
+   ],
+   145,
+   0.3
+  ]
+ ],
+ "poses": {
+  "pose": {
+   "shoulder_L": [
+    -75,
+    0,
+    0
+   ],
+   "elbow_L": [
+    -40,
+    0,
+    0
+   ],
+   "shoulder_R": [
+    30,
+    0,
+    0
+   ],
+   "elbow_R": [
+    -90,
+    0,
+    0
+   ],
+   "hip_L": [
+    -60,
+    0,
+    0
+   ],
+   "knee_L": [
+    75,
+    0,
+    0
+   ],
+   "ankle_L": [
+    -15,
+    0,
+    0
+   ]
+  },
+  "bend": {
+   "neck": [
+    20,
+    35,
+    0
+   ],
+   "spine": [
+    18,
+    25,
+    8
+   ],
+   "wrist_L": [
+    -45,
+    0,
+    0
+   ],
+   "wrist_R": [
+    0,
+    0,
+    35
+   ],
+   "elbow_L": [
+    -45,
+    0,
+    0
+   ],
+   "elbow_R": [
+    -45,
+    0,
+    0
+   ]
+  }
+ },
+ "pose_closeups": {
+  "pose": [
+   [
+    "knee_side",
+    [
+     0.167,
+     0.83,
+     0.47
+    ],
+    90,
+    0.36
+   ],
+   [
+    "knee_front",
+    [
+     0.167,
+     0.83,
+     0.47
+    ],
+    -40,
+    0.36
+   ],
+   [
+    "knee_back",
+    [
+     0.167,
+     0.585,
+     0.02
+    ],
+    180,
+    0.36
+   ]
+  ]
+ },
+ "overlap": {
+  "length": 0.008,
+  "inset": 0.002,
+  "parent": {
+   "slot_head": "slot_torso",
+   "slot_torso": "slot_legs_pelvis",
+   "slot_arm_L_upper": "slot_torso",
+   "slot_arm_L_fore": "slot_arm_L_upper",
+   "slot_arm_L_hand": "slot_arm_L_fore",
+   "slot_arm_R_upper": "slot_torso",
+   "slot_arm_R_fore": "slot_arm_R_upper",
+   "slot_arm_R_hand": "slot_arm_R_fore",
+   "slot_legs_L_upper": "slot_legs_pelvis",
+   "slot_legs_L_foot": "slot_legs_L_lower",
+   "slot_legs_R_upper": "slot_legs_pelvis",
+   "slot_legs_R_foot": "slot_legs_R_lower"
+  }
+ },
+ "check": {
+  "height_tol": 0.01,
+  "part_bbox_tol": 0.012,
+  "max_flipped_edges": 100
+ },
+ "rebuild": [
+  {
+   "part": "slot_legs_pelvis",
+   "radius": 0.0055,
+   "sides": 8,
+   "remove": {
+    "ax": [
+     0.012,
+     0.056
+    ],
+    "y": [
+     0.88,
+     0.932
+    ],
+    "z": [
+     0.072,
+     0.1
+    ]
+   },
+   "path": [
+    [
+     0.025,
+     0.946,
+     0.086
+    ],
+    [
+     0.025,
+     0.937,
+     0.086
+    ],
+    [
+     0.02,
+     0.922,
+     0.086
+    ],
+    [
+     0.025,
+     0.908,
+     0.086
+    ],
+    [
+     0.035,
+     0.9,
+     0.086
+    ],
+    [
+     0.047,
+     0.901,
+     0.086
+    ],
+    [
+     0.058,
+     0.905,
+     0.084
+    ]
+   ],
+   "type": "tube",
+   "mirror": true,
+   "color": "#1b1b1e",
+   "rough": 0.7,
+   "metal": 0.3
+  },
+  {
+   "part": "slot_torso",
+   "type": "plate",
+   "center": [
+    0,
+    1.35
+   ],
+   "back": -0.086,
+   "depth": 0.04,
+   "width": 0.078,
+   "bottom_width": 0.0546,
+   "height": 0.036,
+   "chamfer": 0.005,
+   "color": "#afafad",
+   "rough": 0.55,
+   "metal": 0.05
+  },
+  {
+   "part": "slot_torso",
+   "type": "plate",
+   "center": [
+    0,
+    1.35
+   ],
+   "back": -0.091,
+   "depth": 0.01,
+   "width": 0.018,
+   "bottom_width": 0.016,
+   "height": 0.026,
+   "chamfer": 0.002,
+   "color": "#afafad",
+   "rough": 0.55,
+   "metal": 0.05
+  },
+  {
+   "part": "slot_torso",
+   "type": "plate",
+   "center": [
+    0,
+    1.308
+   ],
+   "back": -0.07,
+   "depth": 0.04,
+   "width": 0.072,
+   "bottom_width": 0.0504,
+   "height": 0.036,
+   "chamfer": 0.005,
+   "color": "#afafad",
+   "rough": 0.55,
+   "metal": 0.05
+  },
+  {
+   "part": "slot_torso",
+   "type": "plate",
+   "center": [
+    0,
+    1.308
+   ],
+   "back": -0.07500000000000001,
+   "depth": 0.01,
+   "width": 0.018,
+   "bottom_width": 0.016,
+   "height": 0.026,
+   "chamfer": 0.002,
+   "color": "#afafad",
+   "rough": 0.55,
+   "metal": 0.05
+  },
+  {
+   "part": "slot_torso",
+   "type": "plate",
+   "center": [
+    0,
+    1.266
+   ],
+   "back": -0.058,
+   "depth": 0.04,
+   "width": 0.066,
+   "bottom_width": 0.0462,
+   "height": 0.036,
+   "chamfer": 0.005,
+   "color": "#afafad",
+   "rough": 0.55,
+   "metal": 0.05
+  },
+  {
+   "part": "slot_torso",
+   "type": "plate",
+   "center": [
+    0,
+    1.266
+   ],
+   "back": -0.063,
+   "depth": 0.01,
+   "width": 0.018,
+   "bottom_width": 0.016,
+   "height": 0.026,
+   "chamfer": 0.002,
+   "color": "#afafad",
+   "rough": 0.55,
+   "metal": 0.05
+  },
+  {
+   "part": "slot_torso",
+   "type": "plate",
+   "center": [
+    0,
+    1.224
+   ],
+   "back": -0.052,
+   "depth": 0.04,
+   "width": 0.06,
+   "bottom_width": 0.042,
+   "height": 0.036,
+   "chamfer": 0.005,
+   "color": "#afafad",
+   "rough": 0.55,
+   "metal": 0.05
+  },
+  {
+   "part": "slot_torso",
+   "type": "plate",
+   "center": [
+    0,
+    1.224
+   ],
+   "back": -0.056999999999999995,
+   "depth": 0.01,
+   "width": 0.018,
+   "bottom_width": 0.016,
+   "height": 0.026,
+   "chamfer": 0.002,
+   "color": "#afafad",
+   "rough": 0.55,
+   "metal": 0.05
+  },
+  {
+   "part": "slot_legs_L_upper",
+   "type": "tube",
+   "mirror": false,
+   "radius": 0.0105,
+   "sides": 8,
+   "path": [
+    [
+     0.132,
+     0.778,
+     0.012
+    ],
+    [
+     0.1395,
+     0.69,
+     0.006
+    ]
+   ],
+   "color": "#2c2d31",
+   "rough": 0.45,
+   "metal": 0.6,
+   "remove": {
+    "ax": [
+     0.12,
+     0.19
+    ],
+    "y": [
+     0.62,
+     0.76
+    ],
+    "z": [
+     -0.03,
+     0.038
+    ]
+   }
+  },
+  {
+   "part": "slot_legs_L_upper",
+   "type": "tube",
+   "mirror": false,
+   "radius": 0.0062,
+   "sides": 8,
+   "path": [
+    [
+     0.1387,
+     0.7,
+     0.0067
+    ],
+    [
+     0.148,
+     0.595,
+     0.016
+    ]
+   ],
+   "color": "#9a9da2",
+   "rough": 0.3,
+   "metal": 0.9
+  },
+  {
+   "part": "slot_legs_L_upper",
+   "type": "tube",
+   "mirror": false,
+   "radius": 0.0105,
+   "sides": 8,
+   "path": [
+    [
+     0.158,
+     0.778,
+     0.012
+    ],
+    [
+     0.166,
+     0.69,
+     0.006
+    ]
+   ],
+   "color": "#2c2d31",
+   "rough": 0.45,
+   "metal": 0.6
+  },
+  {
+   "part": "slot_legs_L_upper",
+   "type": "tube",
+   "mirror": false,
+   "radius": 0.0062,
+   "sides": 8,
+   "path": [
+    [
+     0.1651,
+     0.7,
+     0.0067
+    ],
+    [
+     0.175,
+     0.595,
+     0.016
+    ]
+   ],
+   "color": "#9a9da2",
+   "rough": 0.3,
+   "metal": 0.9
+  }
+ ],
+ "ref_views": {
+  "head_y": 47,
+  "foot_y": 615,
+  "views": [
+   [
+    "front",
+    0,
+    181
+   ],
+   [
+    "right_of_sheet",
+    -90,
+    452
+   ],
+   [
+    "back",
+    180,
+    740
+   ],
+   [
+    "left_of_sheet",
+    90,
+    1020
+   ]
+  ],
+  "half_width": 130,
+  "details": [
+   [
+    "head",
+    "front",
+    [
+     310,
+     30,
+     490,
+     210
+    ]
+   ],
+   [
+    "chest",
+    "front",
+    [
+     270,
+     150,
+     530,
+     420
+    ]
+   ],
+   [
+    "lower back",
+    "back",
+    [
+     290,
+     380,
+     510,
+     640
+    ]
+   ],
+   [
+    "back of legs",
+    "back",
+    [
+     260,
+     620,
+     540,
+     1000
+    ]
+   ]
+  ]
+ },
+ "web": {
+  "game": {
+   "texture": 1024,
+   "small_texture": 512,
+   "small_parts": [
+    "fore",
+    "hand",
+    "lower",
+    "foot"
+   ]
+  },
+  "high": {
+   "texture": 2048,
+   "small_texture": 2048,
+   "small_parts": []
+  },
+  "color_quality": 85,
+  "data_quality": 92
+ }
+}

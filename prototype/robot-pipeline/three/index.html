@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ロボット組み立て確認</title>
+<style>
+html,body{margin:0;height:100%;background:#2a2d31;color:#ddd;font:13px sans-serif}
+body{display:flex;flex-direction:column}
+#view{flex:1;min-height:0;touch-action:none}
+#ui{padding:8px 12px;max-height:38%;overflow:auto;background:#1d1f22}
+.row{display:flex;gap:8px;align-items:center;margin:3px 0;flex-wrap:nowrap}button{white-space:nowrap}#info{min-width:0;font-size:11px}.row span{width:6em}.row input[type=range]{flex:1}
+button{background:#3a3e44;color:#eee;border:0;border-radius:4px;padding:6px 10px}
+#info{opacity:.7}
+</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="view"></div>
+<div id="ui">
+  <div class="row">
+    <button id="variant">高精細に切替</button>
+    <button id="armor">装甲を外す</button>
+    <button id="reset">姿勢を戻す</button>
+    <span id="info"></span>
+  </div>
+  <div id="sliders"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadSpec, setupLighting, RobotAssembler } from './robot.js';
+
+const view = document.getElementById('view'), info = document.getElementById('info');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8d9096);
+setupLighting(renderer, scene);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
+camera.position.set(1.6, 1.3, 4.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+new ResizeObserver(() => {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h;
+  camera.zoom = Math.min(1, camera.aspect / 0.6);
+  camera.updateProjectionMatrix();
+}).observe(view);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+const spec = await loadSpec('../rig_spec.json');
+const robot = new RobotAssembler(spec);
+scene.add(robot.root);
+let variant = 'game';
+const show = async () => {
+  info.textContent = '読込中';
+  try { await robot.equip(robot.partUrls(`../web/${variant}`)); info.textContent = `${variant === 'game' ? 'プレイ用' : '高精細'} ${robot.parts.size}部位`; }
+  catch (e) { info.textContent = '読込に失敗: ' + e.message; throw e; }
+};
+
+// [表示名, [[ボーン, 軸, 符号]], 最小, 最大](度)
+const POSE = [
+  ['首の向き', [['neck', 'y', 1]], -60, 60], ['首の上下', [['neck', 'x', 1]], -30, 40],
+  ['胴のひねり', [['spine', 'y', 1]], -45, 45],
+  ['左肩', [['shoulder_L', 'x', -1]], -40, 120], ['右肩', [['shoulder_R', 'x', -1]], -40, 120],
+  ['左ひじ', [['elbow_L', 'x', -1]], 0, 120], ['右ひじ', [['elbow_R', 'x', -1]], 0, 120],
+  ['左もも', [['hip_L', 'x', -1]], -30, 90], ['右もも', [['hip_R', 'x', -1]], -30, 90],
+  ['左ひざ', [['knee_L', 'x', 1]], 0, 110], ['右ひざ', [['knee_R', 'x', 1]], 0, 110],
+];
+const sliders = POSE.map(([label, targets, min, max]) => {
+  const row = document.createElement('label'); row.className = 'row';
+  row.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" value="0">`;
+  const input = row.querySelector('input');
+  input.oninput = () => { for (const [b, axis, s] of targets) robot.skeleton.bones[b].rotation[axis] = THREE.MathUtils.degToRad(s * input.value); };
+  document.getElementById('sliders').appendChild(row);
+  return input;
+});
+document.getElementById('reset').onclick = () => sliders.forEach(i => { i.value = 0; i.oninput(); });
+document.getElementById('variant').onclick = async e => {
+  variant = variant === 'game' ? 'high' : 'game';
+  e.target.textContent = variant === 'game' ? '高精細に切替' : 'プレイ用に切替';
+  await show();
+};
+document.getElementById('armor').onclick = async e => {
+  if (robot.parts.size) { Object.keys(spec.parts).forEach(n => robot.unequip(n)); e.target.textContent = '装甲を付ける'; info.textContent = '内部の関節のみ'; }
+  else { await show(); e.target.textContent = '装甲を外す'; }
+};
+
+await show();
+window.app = { THREE, robot, spec, renderer, scene, camera, controls, sliders };
+</script>
+</body></html>
