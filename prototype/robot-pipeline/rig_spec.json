@@ -1,6 +1,6 @@
 {
- "version": "0.1-draft",
- "status": "ユーザー確認待ち",
+ "version": "0.2",
+ "status": "区切りと方針はユーザー確認済み",
  "coords": {
   "up": "+Y",
   "front": "+Z",
@@ -90,12 +90,12 @@
   "hip_L": [
    0.13,
    1.08,
-   0.035
+   0.055
   ],
   "hip_R": [
    -0.13,
    1.08,
-   0.035
+   0.055
   ],
   "knee_L": [
    0.167,
@@ -145,130 +145,109 @@
    "slot": "head",
    "bone": "neck",
    "r14": "head",
-   "max_tris": 3000
+   "max_tris": 2600
   },
   "slot_torso": {
    "slot": "torso",
    "bone": "spine",
    "r14": "torso",
-   "max_tris": 3000
-  },
-  "slot_backpack": {
-   "slot": "backpack",
-   "bone": "backpack_mount",
-   "r14": "backpack",
-   "max_tris": 3000
+   "max_tris": 4400
   },
   "slot_legs_pelvis": {
    "slot": "legs",
    "bone": "hips",
    "r14": "pelvis",
-   "max_tris": 3000
+   "max_tris": 1200
   },
   "slot_arm_L_upper": {
    "slot": "arm_L",
    "bone": "shoulder_L",
    "r14": "upperarm_L",
-   "max_tris": 3000
+   "max_tris": 1300
   },
   "slot_arm_L_fore": {
    "slot": "arm_L",
    "bone": "elbow_L",
    "r14": "forearm_L",
-   "max_tris": 3000
+   "max_tris": 850
   },
   "slot_arm_L_hand": {
    "slot": "arm_L",
    "bone": "wrist_L",
    "r14": "hand_L",
-   "max_tris": 3000
+   "max_tris": 900
   },
   "slot_legs_L_upper": {
    "slot": "legs",
    "bone": "hip_L",
    "r14": "thigh_L",
-   "max_tris": 3000
+   "max_tris": 1300
   },
   "slot_legs_L_lower": {
    "slot": "legs",
    "bone": "knee_L",
    "r14": "shin_L",
-   "max_tris": 3000
+   "max_tris": 850
   },
   "slot_legs_L_foot": {
    "slot": "legs",
    "bone": "ankle_L",
    "r14": "foot_L",
-   "max_tris": 3000
+   "max_tris": 650
   },
   "slot_arm_R_upper": {
    "slot": "arm_R",
    "bone": "shoulder_R",
    "r14": "upperarm_R",
-   "max_tris": 3000
+   "max_tris": 1300
   },
   "slot_arm_R_fore": {
    "slot": "arm_R",
    "bone": "elbow_R",
    "r14": "forearm_R",
-   "max_tris": 3000
+   "max_tris": 850
   },
   "slot_arm_R_hand": {
    "slot": "arm_R",
    "bone": "wrist_R",
    "r14": "hand_R",
-   "max_tris": 3000
+   "max_tris": 900
   },
   "slot_legs_R_upper": {
    "slot": "legs",
    "bone": "hip_R",
    "r14": "thigh_R",
-   "max_tris": 3000
+   "max_tris": 1300
   },
   "slot_legs_R_lower": {
    "slot": "legs",
    "bone": "knee_R",
    "r14": "shin_R",
-   "max_tris": 3000
+   "max_tris": 850
   },
   "slot_legs_R_foot": {
    "slot": "legs",
    "bone": "ankle_R",
    "r14": "foot_R",
-   "max_tris": 3000
+   "max_tris": 650
   }
  },
  "total_max_tris": 20000,
  "default_part": "slot_torso",
  "regions": [
   {
-   "part": "slot_backpack",
+   "part": "slot_torso",
    "ax": [
     0,
-    0.195
+    0.2
    ],
    "y": [
-    1.57,
-    1.74
+    1.45,
+    1.76
    ],
    "z": [
     -9,
     -0.11
-   ]
-  },
-  {
-   "part": "slot_backpack",
-   "ax": [
-    0,
-    0.14
-   ],
-   "y": [
-    1.27,
-    1.74
-   ],
-   "z": [
-    -9,
-    -0.125
    ]
   },
   {
@@ -295,6 +274,35 @@
    "z": [
     -0.05,
     9
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_upper",
+   "poly_xy": [
+    [
+     0.198,
+     1.75
+    ],
+    [
+     0.172,
+     1.625
+    ],
+    [
+     0.19,
+     1.56
+    ],
+    [
+     0.222,
+     1.45
+    ],
+    [
+     0.6,
+     1.45
+    ],
+    [
+     0.6,
+     1.75
+    ]
    ]
   },
   {
@@ -357,6 +365,31 @@
    ]
   },
   {
+   "part": "slot_legs_{s}_upper",
+   "ax": [
+    0.07,
+    0.3
+   ],
+   "poly_zy": [
+    [
+     0.3,
+     0.475
+    ],
+    [
+     0.088,
+     0.475
+    ],
+    [
+     0.015,
+     0.56
+    ],
+    [
+     0.3,
+     0.56
+    ]
+   ]
+  },
+  {
    "part": "slot_legs_{s}_lower",
    "ax": [
     0,
@@ -371,7 +404,7 @@
    "part": "slot_legs_{s}_upper",
    "ax": [
     0.055,
-    0.275
+    0.3
    ],
    "y": [
     0.555,
@@ -404,7 +437,7 @@
  "internal_frame": {
   "color": "#1b1b1e",
   "joint_radius": 0.035,
-  "bone_radius": 0.022
+  "bone_radius": 0.012
  },
  "mixamo": {
   "hips": "Hips",
@@ -423,5 +456,21 @@
   "hip_R": "RightUpLeg",
   "knee_R": "RightLeg",
   "ankle_R": "RightFoot"
+ },
+ "variants": {
+  "game": {
+   "tri_scale": 1,
+   "texture": 1024
+  },
+  "high": {
+   "tri_scale": 8,
+   "texture": 2048
+  }
+ },
+ "bake": {
+  "cage_extrusion": 0.008,
+  "max_ray_distance": 0.02,
+  "margin": 8,
+  "ao_samples": 24
  }
 }

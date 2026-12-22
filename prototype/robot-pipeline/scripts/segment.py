@@ -2,47 +2,12 @@
 blender -b -P segment.py -- --input raw.glb --spec rig_spec.json --outdir out
 (bpy を入れた Python でも: python segment.py -- --input ...)
 """
-import bpy,bmesh,sys,json,math,argparse,colorsys,collections,mathutils
-import numpy as np
-ap=argparse.ArgumentParser();[ap.add_argument(a,required=True) for a in ('--input','--spec','--outdir')]
-a=ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:])
-S=json.load(open(a.spec,encoding='utf-8'))
-bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=a.input)
-sc=bpy.context.scene;o=[x for x in sc.objects if x.type=='MESH'][0];me=o.data
-bm=bmesh.new();bm.from_mesh(me);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5)
-# 規格座標へ: 足底 y=0, 高さ=height, 前後は外接箱の中央
-P=np.array([v.co[:] for v in bm.verts]);lo,hi=P.min(0),P.max(0)
-k=S['height']/(hi[2]-lo[2]);x0=S['source']['mirror_plane_x'];cy=(lo[1]+hi[1])/2
-for v in bm.verts:
-  c=v.co;v.co=((c.x-x0)*k,(c.y-cy)*k,(c.z-lo[2])*k)
-bm.normal_update();bm.faces.ensure_lookup_table();bm.faces.index_update()
-C=np.array([f.calc_center_median()[:] for f in bm.faces])
-x,y,z=C[:,0],C[:,2],-C[:,1]  # Blender Z-up -> 規格 Y-up
-names=list(S['parts']);lab=np.full(len(C),-1)
-for r in S['regions']:
-  for s,side in (('L',x>=0),('R',x<0)):
-    m=(lab<0)&side
-    for key,val in (('ax',np.abs(x)),('y',y),('z',z)):
-      if key in r: m&=(val>=r[key][0])&(val<r[key][1])
-    lab[m]=names.index(r['part'].format(s=s))
-lab[lab<0]=names.index(S['default_part'])
-# 小さな飛び地は隣の部位へ(各部位の最大の塊以外で 1500面未満)
-for _ in range(3):
-  seen=np.zeros(len(C),bool);isl=collections.defaultdict(list)
-  for f in bm.faces:
-    if seen[f.index]: continue
-    l=lab[f.index];st=[f];seen[f.index]=True;g=[];nb=collections.Counter()
-    while st:
-      q=st.pop();g.append(q.index)
-      for e in q.edges:
-        for h in e.link_faces:
-          if lab[h.index]!=l: nb[lab[h.index]]+=1
-          elif not seen[h.index]: seen[h.index]=True;st.append(h)
-    isl[l].append((g,nb))
-  for l,L in isl.items():
-    L.sort(key=lambda t:-len(t[0]))
-    for g,nb in L[1:]:
-      if len(g)<1500 and nb: lab[g]=nb.most_common(1)[0][0]
+import os,sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from common import *
+import colorsys
+a=args('input','spec','outdir');S=json.load(open(a.spec,encoding='utf-8'))
+o,bm=load_source(a.input,S);symmetrize(bm);precut(bm,S);names,lab=classify(bm,S);me=o.data;sc=bpy.context.scene
 counts={n:int((lab==i).sum()) for i,n in enumerate(names)};print('faces',counts)
 # 左右は同じ色
 base=['head','torso','backpack','pelvis','arm_upper','arm_fore','arm_hand','legs_upper','legs_lower','legs_foot']
