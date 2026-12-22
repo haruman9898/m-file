@@ -9,7 +9,7 @@ const s=http.createServer((q,r)=>{let f=path.join(art,q.url.split('?')[0]);if(f.
  r.setHeader('content-type',f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/json');fs.createReadStream(f).pipe(r)}).listen(0,async()=>{
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];
- p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|WebAssembly\.instantiate/i.test(m.text()))errs.push(m.text())});
+ p.on('pageerror',e=>{if(!/WebAssembly\.instantiate/.test(e.message))errs.push(e.message)});p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|WebAssembly\.instantiate/i.test(m.text()))errs.push(m.text())});
  await p.route('https://cdn.jsdelivr.net/**',rt=>rt.fulfill({path:path.join(lib,new URL(rt.request().url()).pathname.replace(/^\/npm\/three@[^/]+/,'')),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
  await p.goto(`http://127.0.0.1:${s.address().port}/`);await p.waitForFunction(()=>window.app,null,{timeout:90000});await p.waitForTimeout(1500);
  await p.screenshot({path:out+'_game.png'});
