@@ -2,6 +2,10 @@
 import sys
 from PIL import Image
 ims=[Image.open(p).convert('RGB') for p in sys.argv[2:]]
-s=Image.new('RGB',(sum(i.width for i in ims),max(i.height for i in ims)));x=0
-for i in ims: s.paste(i,(x,0));x+=i.width
+rows=[ims[i:i+6] for i in range(0,len(ims),6)]   # 6枚で折り返す
+s=Image.new('RGB',(max(sum(i.width for i in r) for r in rows),sum(max(i.height for i in r) for r in rows)));y=0
+for r in rows:
+    x=0
+    for i in r: s.paste(i,(x,y));x+=i.width
+    y+=max(i.height for i in r)
 s.save(sys.argv[1])

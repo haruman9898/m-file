@@ -39,7 +39,7 @@ bash scripts/setup.sh                                   # コンテナごとに1
 python3 -I three/build_artifact.py <出力先> units/<名前>
 node three/check_artifact.cjs <出力先> <画像の接頭辞>
 ```
-非圧縮の `out/` を base64 で載せる。`WebAssembly` のCSPエラー1件は meshopt 版を読み込むだけで出るもので、表示に影響しない(表示は画像で確かめる)。
+非圧縮の `out/` を base64 で載せる。meshopt の `WebAssembly` が CSP で止まるが表示に影響しないので、検査では除外している。
 
 ## コンテキストの節約
 - ログは全部読まない。`build.sh` は `ERROR|TOTAL` と失敗時の該当行だけを出す。
