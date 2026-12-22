@@ -1,5 +1,5 @@
 {
- "version": "0.2",
+ "version": "0.3",
  "status": "区切りと方針はユーザー確認済み",
  "coords": {
   "up": "+Y",
@@ -145,19 +145,19 @@
    "slot": "head",
    "bone": "neck",
    "r14": "head",
-   "max_tris": 2600
+   "max_tris": 2450
   },
   "slot_torso": {
    "slot": "torso",
    "bone": "spine",
    "r14": "torso",
-   "max_tris": 4400
+   "max_tris": 4250
   },
   "slot_legs_pelvis": {
    "slot": "legs",
    "bone": "hips",
    "r14": "pelvis",
-   "max_tris": 1200
+   "max_tris": 1600
   },
   "slot_arm_L_upper": {
    "slot": "arm_L",
@@ -365,6 +365,17 @@
    ]
   },
   {
+   "part": "slot_legs_pelvis",
+   "ax": [
+    0,
+    0.068
+   ],
+   "y": [
+    0.86,
+    1.03
+   ]
+  },
+  {
    "part": "slot_legs_{s}_upper",
    "ax": [
     0.07,
@@ -373,19 +384,27 @@
    "poly_zy": [
     [
      0.3,
-     0.475
+     0.505
     ],
     [
      0.088,
-     0.475
+     0.505
     ],
     [
-     0.015,
-     0.56
+     0.056,
+     0.524
+    ],
+    [
+     -0.005,
+     0.556
+    ],
+    [
+     -0.005,
+     0.57
     ],
     [
      0.3,
-     0.56
+     0.57
     ]
    ]
   },
@@ -437,7 +456,14 @@
  "internal_frame": {
   "color": "#1b1b1e",
   "joint_radius": 0.035,
-  "bone_radius": 0.012
+  "bone_radius": 0.012,
+  "joint_radii": {
+   "wrist": 0.022,
+   "ankle": 0.025,
+   "elbow": 0.03,
+   "neck": 0.03,
+   "head": 0.03
+  }
  },
  "mixamo": {
   "hips": "Hips",
@@ -472,5 +498,232 @@
   "max_ray_distance": 0.02,
   "margin": 8,
   "ao_samples": 24
- }
+ },
+ "closeups": [
+  [
+   "waist",
+   [
+    0,
+    1.17,
+    0
+   ],
+   -35,
+   0.34
+  ],
+  [
+   "knee",
+   [
+    0.17,
+    0.58,
+    0.03
+   ],
+   90,
+   0.3
+  ],
+  [
+   "wrist",
+   [
+    0.37,
+    0.98,
+    0.03
+   ],
+   0,
+   0.24
+  ],
+  [
+   "crotch",
+   [
+    0,
+    0.96,
+    0.03
+   ],
+   0,
+   0.3
+  ],
+  [
+   "elbow",
+   [
+    0.31,
+    1.28,
+    0
+   ],
+   0,
+   0.24
+  ]
+ ],
+ "poses": {
+  "pose": {
+   "shoulder_L": [
+    -75,
+    0,
+    0
+   ],
+   "elbow_L": [
+    -40,
+    0,
+    0
+   ],
+   "shoulder_R": [
+    30,
+    0,
+    0
+   ],
+   "elbow_R": [
+    -90,
+    0,
+    0
+   ],
+   "hip_L": [
+    -60,
+    0,
+    0
+   ],
+   "knee_L": [
+    75,
+    0,
+    0
+   ],
+   "ankle_L": [
+    -15,
+    0,
+    0
+   ]
+  },
+  "bend": {
+   "neck": [
+    20,
+    35,
+    0
+   ],
+   "spine": [
+    18,
+    25,
+    8
+   ],
+   "wrist_L": [
+    -45,
+    0,
+    0
+   ],
+   "wrist_R": [
+    0,
+    0,
+    35
+   ],
+   "elbow_L": [
+    -45,
+    0,
+    0
+   ],
+   "elbow_R": [
+    -45,
+    0,
+    0
+   ]
+  }
+ },
+ "pose_closeups": {
+  "pose": [
+   [
+    "knee_side",
+    [
+     0.167,
+     0.83,
+     0.47
+    ],
+    90,
+    0.36
+   ],
+   [
+    "knee_front",
+    [
+     0.167,
+     0.83,
+     0.47
+    ],
+    -40,
+    0.36
+   ]
+  ]
+ },
+ "overlap": {
+  "length": 0.008,
+  "inset": 0.002,
+  "parent": {
+   "slot_head": "slot_torso",
+   "slot_torso": "slot_legs_pelvis",
+   "slot_arm_L_upper": "slot_torso",
+   "slot_arm_L_fore": "slot_arm_L_upper",
+   "slot_arm_L_hand": "slot_arm_L_fore",
+   "slot_arm_R_upper": "slot_torso",
+   "slot_arm_R_fore": "slot_arm_R_upper",
+   "slot_arm_R_hand": "slot_arm_R_fore",
+   "slot_legs_L_upper": "slot_legs_pelvis",
+   "slot_legs_L_foot": "slot_legs_L_lower",
+   "slot_legs_R_upper": "slot_legs_pelvis",
+   "slot_legs_R_foot": "slot_legs_R_lower"
+  }
+ },
+ "check": {
+  "height_tol": 0.01,
+  "part_bbox_tol": 0.012
+ },
+ "rebuild": [
+  {
+   "part": "slot_legs_pelvis",
+   "radius": 0.0055,
+   "sides": 8,
+   "remove": {
+    "ax": [
+     0.012,
+     0.056
+    ],
+    "y": [
+     0.88,
+     0.932
+    ],
+    "z": [
+     0.072,
+     0.1
+    ]
+   },
+   "path": [
+    [
+     0.025,
+     0.946,
+     0.086
+    ],
+    [
+     0.025,
+     0.937,
+     0.086
+    ],
+    [
+     0.02,
+     0.922,
+     0.086
+    ],
+    [
+     0.025,
+     0.908,
+     0.086
+    ],
+    [
+     0.035,
+     0.9,
+     0.086
+    ],
+    [
+     0.047,
+     0.901,
+     0.086
+    ],
+    [
+     0.058,
+     0.905,
+     0.084
+    ]
+   ]
+  }
+ ]
 }

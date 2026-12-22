@@ -7,7 +7,12 @@ from common import *
 a=args('input','spec','outdir',variants='game,high')
 S=json.load(open(a.spec,encoding='utf-8'));B=S['bake']
 o,bm=load_source(a.input,S)
-symmetrize(bm);precut(bm,S);names,lab=classify(bm,S)
+symmetrize(bm)
+for R_ in S.get('rebuild',[]):
+    q=R_['remove']
+    def hit(c): x,y,z=abs(c.x),c.z,-c.y; return all(q[k][0]<=v<q[k][1] for k,v in (('ax',x),('y',y),('z',z)))
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if hit(f.calc_center_median())],context='FACES')
+precut(bm,S);names,lab=classify(bm,S)
 for f in bm.faces: f.material_index=int(lab[f.index]);f.smooth=True
 src_mat=o.data.materials[0]
 bm.to_mesh(o.data);bm.free()
@@ -42,7 +47,20 @@ def set_mode(mode):
 def obj_from(name,keep):
     me=o.data.copy();ob=bpy.data.objects.new(name,me);sc.collection.objects.link(ob)
     b=bmesh.new();b.from_mesh(me)
-    bmesh.ops.delete(b,geom=[f for f in b.faces if f.material_index!=keep],context='FACES')
+    V=S['overlap'];pname=name[:-4];extra=set()
+    parent=V['parent'].get(pname)
+    if parent:   # 親の部位との境目から length 以内の親の面も取り込む
+        pi=names.index(parent)
+        seam=[v for v in b.verts if {keep,pi}<={f.material_index for f in v.link_faces}]
+        if seam:
+            kd=mathutils.kdtree.KDTree(len(seam))
+            for i,v in enumerate(seam): kd.insert(v.co,i)
+            kd.balance()
+            extra={f for f in b.faces if f.material_index==pi and kd.find(f.calc_center_median())[2]<V['length']}
+            b.normal_update()
+            sunk={v for f in extra for v in f.verts if all(g.material_index!=keep for g in v.link_faces)}
+            for v,n in [(v,v.normal.copy()) for v in sunk]: v.co-=n*V['inset']
+    bmesh.ops.delete(b,geom=[f for f in b.faces if f.material_index!=keep and f not in extra],context='FACES')
     for f in b.faces: f.material_index=0
     # 切り口に蓋
     old=set(b.faces)
@@ -66,7 +84,32 @@ def select(*obs,active):
 
 def ntris(ob): ob.data.calc_loop_triangles();return len(ob.data.loop_triangles)
 
-def lowpoly(high,name,target,symmetric):
+def tube(b,path,radius,sides):
+    pts=[bl(p) for p in path];rings=[];n=None
+    for i,p in enumerate(pts):
+        d=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized()
+        n=d.orthogonal().normalized() if n is None else (n-d*n.dot(d)).normalized()
+        m=d.cross(n)
+        rings.append([b.verts.new(p+(n*math.cos(k*math.tau/sides)+m*math.sin(k*math.tau/sides))*radius) for k in range(sides)])
+    fs=[b.faces.new((r0[k],r0[(k+1)%sides],r1[(k+1)%sides],r1[k])) for r0,r1 in zip(rings,rings[1:]) for k in range(sides)]
+    fs+=[b.faces.new(list(reversed(rings[0]))),b.faces.new(rings[-1])]
+    return fs
+
+def add_rebuilt(ob,part):
+    b=bmesh.new();b.from_mesh(ob.data)
+    for R_ in S.get('rebuild',[]):
+        if R_['part']!=part: continue
+        for sx in (1,-1):
+            fs=tube(b,[[sx*p[0],p[1],p[2]] for p in R_['path']],R_['radius'],R_['sides'])
+            bmesh.ops.recalc_face_normals(b,faces=fs)
+            for f in fs: f.material_index=1;f.smooth=True
+    bmesh.ops.triangulate(b,faces=b.faces[:]);b.to_mesh(ob.data);b.free()
+
+def rebuilt_tris(part):   # 管は左右2本
+    return sum(2*(2*R_['sides']*(len(R_['path'])-1)+2*(R_['sides']-2)) for R_ in S.get('rebuild',[]) if R_['part']==part)
+
+def lowpoly(high,name,target,symmetric,part):
+    target-=rebuilt_tris(part)
     lo=high.copy();lo.data=high.data.copy();lo.name=name;sc.collection.objects.link(lo)
     select(lo,active=lo)
     for _ in range(3):
@@ -75,6 +118,7 @@ def lowpoly(high,name,target,symmetric):
         m=lo.modifiers.new('d','DECIMATE');m.ratio=target*0.98/n;m.use_collapse_triangulate=True
         if symmetric: m.use_symmetry=True;m.symmetry_axis='X'
         bpy.ops.object.modifier_apply(modifier=m.name)
+    add_rebuilt(lo,part)
     cap_faces=[p.index for p in lo.data.polygons if p.material_index==1]
     lo.data.materials.clear()
     while lo.data.uv_layers: lo.data.uv_layers.remove(lo.data.uv_layers[0])
@@ -158,10 +202,10 @@ for i,n in enumerate(names):
 o.hide_render=True;bpy.data.objects.remove(o)
 report={}
 for var in a.variants.split(','):
-    V=S['variants'][var];d=os.path.join(a.outdir,var);os.makedirs(d,exist_ok=True);rep={'parts':{},'errors':[]}
+    zs=[];V=S['variants'][var];d=os.path.join(a.outdir,var);os.makedirs(d,exist_ok=True);rep={'parts':{},'errors':[]}
     for n,(high,open_edges) in highs.items():
         P=S['parts'][n];sym='_L_' not in n
-        lo,cap_faces=lowpoly(high,f'{var}_{n}',P['max_tris']*V['tri_scale'],sym)
+        lo,cap_faces=lowpoly(high,f'{var}_{n}',P['max_tris']*V['tri_scale'],sym,n)
         print('CAPS',n,sum(p.material_index==1 for p in high.data.polygons),len(cap_faces),flush=True)
         bake(high,lo,V['texture'],cap_faces)
         todo=[(n,lo,P)]
@@ -171,6 +215,13 @@ for var in a.variants.split(','):
             todo.append((rn,r,S['parts'][rn]))
         for pn,ob,PP in todo:
             export(ob,S['joints'][PP['bone']],os.path.join(d,pn+'.glb'),pn)
+            raw=open(os.path.join(d,pn+'.glb'),'rb').read();J_=json.loads(raw[20:20+int.from_bytes(raw[12:16],'little')])
+            if [x.get('name') for x in J_['nodes']]!=[pn]: rep['errors'].append(f'{pn}: ノード名が違う')
+            H_=highs[n][0];W=np.array([v.co[:] for v in H_.data.vertices]);U=np.array([v.co[:] for v in ob.data.vertices])
+            if pn!=n: W=W*(-1,1,1)
+            gap=float(max(np.abs(U.min(0)-W.min(0)).max(),np.abs(U.max(0)-W.max(0)).max()))
+            if gap>S['check']['part_bbox_tol']: rep['errors'].append(f'{pn}: 外接箱が元の形から {gap*1000:.1f}mm ずれ')
+            zs.extend((U[:,2].min(),U[:,2].max()))
             V3=np.array([v.co[:] for v in ob.data.vertices]);vol=0.0
             b=bmesh.new();b.from_mesh(ob.data);vol=b.calc_volume(signed=True);b.free()
             t=ntris(ob);size=(V3.max(0)-V3.min(0))[[0,2,1]]
@@ -179,6 +230,8 @@ for var in a.variants.split(','):
             if vol<=0: rep['errors'].append(f'{pn}: 法線が内向きの可能性(体積 {vol:.5f})')
             print('DONE',var,pn,t,flush=True)
             bpy.data.objects.remove(ob)
+    rep['height']=round(float(max(zs)-min(zs)),4)
+    if abs(rep['height']-S['height'])>S['check']['height_tol']: rep['errors'].append(f"全高が {rep['height']}m")
     rep['total_tris']=sum(p['tris'] for p in rep['parts'].values())
     if rep['total_tris']>S['total_max_tris']*V['tri_scale']: rep['errors'].append('合計三角形が上限超過')
     for pn in S['parts']:
