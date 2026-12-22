@@ -119,13 +119,14 @@ static float BX(float X){ return -(1460+X*0.5f-1688)/868.f; }        // back vie
 static void flank(Mesh&m,int s,vector<pair<float,float>> P,float f,float t){ vector<V3> O; float th=0; for(auto&q:P){ float y=PYv(q.second); th=max(th,HW(y)*0.40f); }
   for(auto&q:P){ float y=PYv(q.second); O.push_back({s*(XC(y)+HW(y)*f-th*0.5f),y,RZ(q.first)}); } slab(m,O,{(float)s,0,0},max(t,th),0.006f); }
 // curved armour shell over the core
-static void shell(Mesh&m,int s,float y0,float y1,float t0,float t1,float lift,float ch,int NA=28,int NY=16,float kx=0.93f,float kf=0.93f,float kb=0.93f,float innerDrop=0.f){
+static void shell(Mesh&m,int s,float y0,float y1,float t0,float t1,float lift,float ch,int NA=28,int NY=16,float kx=0.93f,float kf=0.93f,float kb=0.93f,float innerDrop=0.f,float sideDrop=0.f){
+  auto BOT=[&](float th){ float sn=sin(th*PI/180); return y0-sideDrop*sn*sn; };   // arched lower edge (notch in the middle, longer at the sides)
   auto TOP=[&](float th){ float sn=sin(th*PI/180); return y1-innerDrop*(smooth01((-sn+0.2f)/1.0f)+0.55f*sn*sn); };   // slanted, rounded top edge
   vector<vector<int>> g(NY+1,vector<int>(NA+1));
   auto pt=[&](float y,float th,float off){ V3 b=legPt(s,y,th,kx,kf,kb); V3 dth=legPt(s,y,th+0.5f,kx,kf,kb)-legPt(s,y,th-0.5f,kx,kf,kb), dy=legPt(s,y+0.004f,th,kx,kf,kb)-legPt(s,y-0.004f,th,kx,kf,kb); V3 nr=norm(cross(dth,dy)); V3 cen{s*XC(y),y,ZC(y)}; if(dot(nr,b-cen)<0) nr=nr*-1.f; return b+nr*off; };
   size_t i0=m.idx.size();
   auto TH=[&](int i){ return t0+(t1-t0)*i/(float)NA; };
-  auto YY=[&](int j,int i){ return y0+(TOP(TH(i))-y0)*j/(float)NY; };
+  auto YY=[&](int j,int i){ return BOT(TH(i))+(TOP(TH(i))-BOT(TH(i)))*j/(float)NY; };
   for(int j=0;j<=NY;j++) for(int i=0;i<=NA;i++){ float fy=(float)j/NY, fa=(float)i/NA; float e=min(min(fy,1-fy)*(y1-y0), min(fa,1-fa)*(t1-t0)*0.0013f); float off=lift*(0.3f+0.7f*smooth01(e/ch)); g[j][i]=m.addV(pt(YY(j,i),TH(i),off)); }
   for(int j=0;j<NY;j++) for(int i=0;i<NA;i++) m.quad(g[j][i],g[j+1][i],g[j+1][i+1],g[j][i+1]);
   auto skirt=[&](int j,int i,int j2,int i2){ int a=g[j][i],b=g[j2][i2]; int c=m.addV(pt(YY(j2,i2),TH(i2),-0.006f)),d=m.addV(pt(YY(j,i),TH(i),-0.006f)); m.quad(a,b,c,d); };
@@ -152,9 +153,9 @@ static void buildLeg(int s){
   legLoft(mech,s,0.135f,0.800f,0.01f,44);
   // --- white armour: thigh front shell, thigh back shell, shin front shell, calf-top shell
   shell(armor,s,0.520f,0.782f,-72.f,72.f,0.012f,0.022f,28,16,0.93f,0.93f,0.93f,0.060f);
-  shell(armor,s,0.605f,0.735f,118.f,242.f,0.012f,0.018f,20,10,0.93f,0.93f,0.90f,0.055f);
+  shell(armor,s,0.612f,0.735f,112.f,248.f,0.012f,0.018f,28,12,0.93f,0.93f,0.92f,0.055f,0.070f);
   shell(armor,s,0.135f,0.425f,-105.f,105.f,0.010f,0.018f);
-  shell(armor,s,0.335f,0.425f,128.f,232.f,0.010f,0.014f,16,8,0.93f,0.93f,0.90f);
+  shell(armor,s,0.362f,0.425f,118.f,242.f,0.010f,0.014f,24,8,0.93f,0.93f,0.92f,0.f,0.070f);
   // --- outer flank plates, outlines traced from the side drawing (so the painting lands exactly)
   flank(armor,s,{{200,192},{300,172},{392,262},{416,360},{368,446},{262,500},{172,405},{158,282}},0.99f,0.032f);      // hip cap
   flank(armor,s,{{262,512},{420,378},{478,432},{470,620},{445,762},{384,872},{300,800},{246,640},{232,532}},0.97f,0.026f); // thigh flank
@@ -169,7 +170,7 @@ static void buildLeg(int s){
   // --- knee: drum across the leg, boxy knee cap in front, piston rods from the thigh down the back
   { float y=PYv(915); V3 c{s*XC(y),y,RZ(268)}; drumX(mech,c,0.046f,0.034f); }
   { // knee cap: one plate, outline from the front drawing
-    auto K=[&](float X,float Y){ float y=PYv(Y); float dx=FX(X)-FX(222); return V3{s*(XC(y)-dx),y,0.040f}; };
+    auto K=[&](float X,float Y){ float y=PYv(Y); float dx=FX(X)-FX(222); return V3{s*(XC(y)-dx),y,0.050f}; };
     slab(armor,{K(196,822),K(250,825),K(272,880),K(264,985),K(235,1004),K(192,1000),K(172,900)},{0,0,1},0.042f,0.008f); }
   { float z=ZC(0.56f)-HD(0.56f)*0.80f;   // twin hydraulic cylinders behind the knee, placed exactly where the back drawing has them (so its painting lands on them)
     for(float X:{215.f,282.f}){ float x=s*BX(X);
@@ -221,6 +222,7 @@ static void buildPelvis(){
     SP({{404,36},{446,62},{528,185},{486,200}},0.106f); SP({{486,196},{532,190},{522,300},{468,384},{452,330}},0.110f);
     SP({{190,118},{244,110},{180,210},{146,200}},0.108f); SP({{146,200},{182,206},{160,420},{112,380},{108,268}},0.112f);
     // top rim
+    if(s>0) bar(armor,{-0.106f,0.970f,0.064f},{0.106f,0.970f,0.064f},0.022f,0.020f,0.022f,0.020f);   // closes the front of the rim
     bar(armor,{s*0.108f,0.968f,-0.082f},{s*0.100f,0.970f,0.062f},0.024f,0.022f,0.024f,0.022f);
     // twin pistons at the front top
     V3 a{s*(-FX(390)),PYv(70),0.085f}, b{s*(-FX(424)),PYv(150),0.100f}; addCyl(mech,a,b,0.0165f,0.0165f,20); addCyl(mech,b,b+(b-a)*0.45f,0.0085f,0.0085f,14); addCyl(mech,a+(b-a)*0.25f,a+(b-a)*0.40f,0.019f,0.019f,20);
