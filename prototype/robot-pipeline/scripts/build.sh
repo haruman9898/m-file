@@ -36,7 +36,11 @@ game)
   echo "見る: $W/asm.png $W/close.png $W/knee.png  (three.js 表示は verify_web.mjs)"
   run web_game node "$P/scripts/compress.mjs" --input "$W/out/game" --outdir "$W/web" --spec "$SPEC" --variant game
   (cd "$P" && run verify node scripts/verify_web.mjs --before "$W/out/game" --after "$W/web" --spec "$SPEC" --shots "$W/three")
-  sheet "$W/three.png" "$W"/three/after_{front,q,back}.png; echo "見る: $W/three.png" ;;
+  sheet "$W/three.png" "$W"/three/after_{front,q,back}.png; echo "見る: $W/three.png"
+  if [ -n "$REF" ]; then
+    run compare "$PY" "$P/scripts/compare.py" -- --parts "$W/out/game" --spec "$SPEC" --ref "$U/$REF" --raw "$RAW" --outdir "$W/cmp"
+    echo "見る: $W/cmp/compare_{side_by_side,outline,detail}.png"
+  fi ;;
 full)
   rm -rf "$W/out" "$W/chk"
   run process "$PY" "$P/scripts/process.py" -- --input "$RAW" --spec "$SPEC" --outdir "$W/out"

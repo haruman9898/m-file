@@ -23,13 +23,14 @@ bash scripts/setup.sh                                   # コンテナごとに1
 ## 手順(各段で画像を確認してから次へ)
 | 段 | コマンド `bash scripts/build.sh units/<名前> …` | 見るもの・やること |
 |---|---|---|
-| 1 | `rig` | 左右差の数値。`review/01` の色分けと関節。直して繰り返し、**ユーザーの確認を取る** |
+| 1 | `rig` | 左右差の数値(**`WARN` が出たら止まってユーザーに確認**)。4面図があれば `ref_views` を書き `source.ref` を入れる。`review/01` の色分けと関節。直して繰り返し、**ユーザーの確認を取る** |
 | 2 | `game` | `.work/asm.png` `close.png` `knee.png`。背面・膝裏・腰・曲げ姿勢を重点的に |
 | 3 | (同上) | **`.work/three.png` も必ず見る。** 黒い面は Blender の画像には出ない |
-| 4 | `game` を繰り返す | 4面図と比べ、失われた部品を `rebuild` で補う。不具合は `references/troubleshooting.md` |
+| 4 | `game` を繰り返す | `.work/cmp/` で4面図と比べ、失われた部品を `rebuild` で補う。不具合は `references/troubleshooting.md` |
 | 5 | `full` → `web` | 問題がなくなってから1回ずつ。`review/02〜14` を確認 |
 | 6 | `node three/check.mjs <画像先> units/<名前>` | 取り付け・換装・解放の検査。表示は `node three/serve.mjs` → `/three/?unit=units/<名前>/` |
 
+- `full` は両版で10分を超える。`run_in_background` で実行して完了通知を待つ。
 - 工程5の報告は「①不具合箇所 ②原因 ③修正値」の一覧にする。
 - 工程の区切りで止まり、画像を添えて報告する。ユーザーは先走りを嫌う。
 - ゲームへの組み込みは別セッション。引き継ぎは `ゲーム組み込み引き継ぎ.md` を手本にする。
