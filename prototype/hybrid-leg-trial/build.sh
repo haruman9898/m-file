@@ -8,5 +8,5 @@ python3 tools/fit_profile.py                # per-row profile of one leg -> work
 ./leggen output/untextured.glb
 python3 tools/check_winding.py              # fails if any closed part is inside-out
 python3 tools/cams.py                       # silhouette IoU
-python3 tools/bake.py                       # projection texture bake -> output/leg.glb
+python3 tools/bake2.py                      # projection texture bake -> output/leg.glb
 python3 tools/evaluate.py renders/v1 output/leg.glb

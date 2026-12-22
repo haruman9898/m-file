@@ -16,7 +16,7 @@ static float tab(const vector<float>&v,float y){ float f=clampf(y,0,1)/0.01f; in
 static float XC(float y){return tab(PXC,y);} static float ZC(float y){return tab(PZC,y);}
 static float HW(float y){return tab(PHW,y);} static float HD(float y){return tab(PHD,y);}
 static Mesh armor, mech, cblk, cred;
-static const V3 GR{0.7f,0.7f,0.7f}, GD{0.64f,0.64f,0.64f};   // grey metal (baked as flat two-tone)
+static const V3 GR{0.7f,0.7f,0.7f}, GD{0.64f,0.64f,0.64f}, DKP{0.2f,0.2f,0.2f};   // grey metal (baked as flat two-tone), DKP = black piston sleeve
 static float smooth01(float t){ t=clampf(t,0,1); return t*t*(3-2*t); }
 // point on leg s (+1 / -1) at height y, angle th from the front (+ toward the outer side)
 static V3 legPt(int s,float y,float thDeg,float kx,float kf,float kb,float n=2.7f){ float th=thDeg*PI/180, c=cos(th); return {s*(XC(y)+HW(y)*kx*sgnpow(sin(th),2.f/n)),y,ZC(y)+HD(y)*(c>0?kf:kb)*sgnpow(c,2.f/n)}; }
@@ -165,7 +165,7 @@ static void buildLeg(int s){
   bar(armor,{s*XC(0.515f),PYv(822),RZ(352)},{s*XC(0.48f),PYv(892),RZ(402)},0.030f,0.052f,0.034f,0.062f);
   bar(armor,{s*XC(0.48f),PYv(892),RZ(402)},{s*XC(0.44f),PYv(990),RZ(372)},0.034f,0.062f,0.022f,0.040f);
   for(int k=-1;k<=1;k+=2){ float x=s*XC(0.55f)+k*0.019f, z=ZC(0.56f)-HD(0.56f)*0.78f;
-    addCyl(mech,{x,0.622f,z},{x,0.560f,z+0.004f},0.0155f,0.0155f,24,GD); addCyl(mech,{x,0.562f,z+0.004f},{x,0.548f,z+0.005f},0.0185f,0.0185f,24,GR); addCyl(mech,{x,0.606f,z},{x,0.598f,z},0.0180f,0.0180f,24,GR);
+    addCyl(mech,{x,0.622f,z},{x,0.560f,z+0.004f},0.0165f,0.0165f,24,DKP); addCyl(mech,{x,0.562f,z+0.004f},{x,0.548f,z+0.005f},0.0185f,0.0185f,24,GR); addCyl(mech,{x,0.606f,z},{x,0.598f,z},0.0190f,0.0190f,24,GR); addCyl(mech,{x,0.578f,z+0.002f},{x,0.573f,z+0.002f},0.0178f,0.0178f,24,GD);
     addCyl(mech,{x,0.550f,z+0.005f},{x,0.488f,-0.056f},0.0095f,0.0095f,20,GR); addCyl(mech,{x,0.500f,-0.055f},{x,0.478f,-0.050f},0.015f,0.015f,20,GD); }
   // --- calf: thick cable down the back channel, the arcing hose of the side view, red lines
   cable(cblk,{{s*XC(0.34f),0.345f,ZC(0.34f)-HD(0.34f)*0.55f},{s*XC(0.28f),0.28f,ZC(0.28f)-HD(0.28f)*0.60f},{s*XC(0.20f),0.20f,ZC(0.20f)-HD(0.2f)*0.60f},{s*XC(0.13f),0.125f,-0.072f}},0.012f,{0.12f,0.55f,0.9f},14,0.015f,1.35f,0.008f);

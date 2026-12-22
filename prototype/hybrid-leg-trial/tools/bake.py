@@ -220,7 +220,7 @@ def write_glb(path,ms,A8):
         mats.append({'name':m['name']+'_mat','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'baseColorFactor':[1,1,1,1],'metallicFactor':me,'roughnessFactor':ro}})
     pad()
     js={'asset':{'version':'2.0','generator':'hybrid-leg-trial (C++ shape + projected 4-view texture)'},'scene':0,'scenes':[{'nodes':list(range(len(ms)))}],'nodes':nodes,'meshes':meshes,'materials':mats,
-        'textures':[{'source':0,'sampler':0}],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':33071,'wrapT':33071}],'images':[{'bufferView':img_bv,'mimeType':'image/png'}],
+        'textures':[{'source':0,'sampler':0}],'samplers':[{'magFilter':9729,'minFilter':9729,'wrapS':33071,'wrapT':33071}],'images':[{'bufferView':img_bv,'mimeType':'image/png'}],
         'buffers':[{'byteLength':len(bin_)}],'bufferViews':bvs,'accessors':acs}
     j=json.dumps(js,separators=(',',':')).encode(); j+=b' '*((4-len(j)%4)%4)
     total=12+8+len(j)+8+len(bin_)
