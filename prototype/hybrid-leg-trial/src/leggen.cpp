@@ -102,9 +102,12 @@ static void slab(Mesh&m,const vector<V3>&O,V3 ax,float t,float bulge=0.f){
   int n=O.size(); V3 c{0,0,0}; for(auto&q:O) c=c+q; c=c*(1.f/n); ax=norm(ax);
   auto at=[&](int k,float off,float sc){ return c+(O[k]-c)*sc+ax*off; };
   float xs[4]={-t/2,-t/5,t/5,t/2}, sc[4]={0.88f,1.0f,1.0f,0.88f};
-  size_t i0=m.idx.size(); auto tri=[&](V3 a,V3 b,V3 d){ m.tri(m.addV(a),m.addV(b),m.addV(d)); };
-  for(int l=0;l<3;l++) for(int k=0;k<n;k++){ int k2=(k+1)%n; tri(at(k,xs[l],sc[l]),at(k,xs[l+1],sc[l+1]),at(k2,xs[l+1],sc[l+1])); tri(at(k,xs[l],sc[l]),at(k2,xs[l+1],sc[l+1]),at(k2,xs[l],sc[l])); }
-  for(int k=0;k<n;k++){ int k2=(k+1)%n; tri(c+ax*(xs[0]-bulge),at(k,xs[0],sc[0]),at(k2,xs[0],sc[0])); tri(c+ax*(xs[3]+bulge),at(k2,xs[3],sc[3]),at(k,xs[3],sc[3])); }
+  size_t i0=m.idx.size();
+  // shared vertices: smooth shading over the rim and over each face (no flat facets), crisp edge between rim and face
+  vector<vector<int>> R(4,vector<int>(n)); for(int l=0;l<4;l++) for(int k=0;k<n;k++) R[l][k]=m.addV(at(k,xs[l],sc[l]));
+  for(int l=0;l<3;l++) for(int k=0;k<n;k++){ int k2=(k+1)%n; m.tri(R[l][k],R[l+1][k],R[l+1][k2]); m.tri(R[l][k],R[l+1][k2],R[l][k2]); }
+  for(int side=0;side<2;side++){ int l=side?3:0; vector<int> F(n); for(int k=0;k<n;k++) F[k]=m.addV(at(k,xs[l],sc[l])); int cc=m.addV(c+ax*(xs[l]+(side?bulge:-bulge)));
+    for(int k=0;k<n;k++){ int k2=(k+1)%n; if(side) m.tri(cc,F[k2],F[k]); else m.tri(cc,F[k],F[k2]); } }
   fixWinding(m,i0);
 }
 // pixel helpers: coordinates read on the 2x crops of the four drawings
@@ -159,14 +162,19 @@ static void buildLeg(int s){
   flank(armor,s,{{100,1062},{180,975},{270,970},{352,1062},{322,1180},{200,1212},{148,1150}},0.95f,0.018f);        // calf upper
   flank(armor,s,{{200,1212},{322,1180},{298,1330},{296,1478},{246,1516},{204,1440},{204,1300}},0.90f,0.016f);      // calf lower
   // --- hip socket: shallow grey discs on the outer face (textured from the side drawing), kept inside the silhouette
-  { float y=PYv(290), z=RZ(286), x=XC(y)+HW(y)*0.93f; addCyl(mech,{s*(x-0.010f),y,z},{s*(x+0.006f),y,z},0.033f,0.033f,32); addCyl(mech,{s*(x+0.005f),y,z},{s*(x+0.011f),y,z},0.022f,0.019f,32); }
+  { float y=PYv(290), z=RZ(286), x=XC(y)+HW(y)*0.93f;   // hip socket: clean stepped ring like the drawing
+    auto D=[&](float x0,float x1,float r,V3 tint){ addCyl(mech,{s*x0,y,z},{s*x1,y,z},r,r,40,tint); };
+    D(x-0.010f,x+0.008f,0.035f,GD); D(x+0.007f,x+0.011f,0.027f,GR); D(x+0.010f,x+0.013f,0.019f,DKP); D(x+0.012f,x+0.015f,0.012f,GD); }
   // --- knee: drum across the leg, boxy knee cap in front, piston rods from the thigh down the back
   { float y=PYv(915); V3 c{s*XC(y),y,RZ(268)}; drumX(mech,c,0.046f,0.034f); }
-  bar(armor,{s*XC(0.515f),PYv(822),RZ(352)},{s*XC(0.48f),PYv(892),RZ(402)},0.030f,0.052f,0.034f,0.062f);
-  bar(armor,{s*XC(0.48f),PYv(892),RZ(402)},{s*XC(0.44f),PYv(990),RZ(372)},0.034f,0.062f,0.022f,0.040f);
-  for(int k=-1;k<=1;k+=2){ float x=s*XC(0.55f)+k*0.019f, z=ZC(0.56f)-HD(0.56f)*0.78f;
-    addCyl(mech,{x,0.622f,z},{x,0.560f,z+0.004f},0.0165f,0.0165f,24,DKP); addCyl(mech,{x,0.562f,z+0.004f},{x,0.548f,z+0.005f},0.0185f,0.0185f,24,GR); addCyl(mech,{x,0.606f,z},{x,0.598f,z},0.0190f,0.0190f,24,GR); addCyl(mech,{x,0.578f,z+0.002f},{x,0.573f,z+0.002f},0.0178f,0.0178f,24,GD);
-    addCyl(mech,{x,0.550f,z+0.005f},{x,0.488f,-0.056f},0.0095f,0.0095f,20,GR); addCyl(mech,{x,0.500f,-0.055f},{x,0.478f,-0.050f},0.015f,0.015f,20,GD); }
+  { // knee cap: one plate, outline from the front drawing
+    auto K=[&](float X,float Y){ float y=PYv(Y); float dx=FX(X)-FX(222); return V3{s*(XC(y)-dx),y,0.040f}; };
+    slab(armor,{K(196,822),K(250,825),K(272,880),K(264,985),K(235,1004),K(192,1000),K(172,900)},{0,0,1},0.042f,0.008f); }
+  for(int k=-1;k<=1;k+=2){ float x=s*XC(0.55f)+k*0.021f, z=ZC(0.56f)-HD(0.56f)*0.80f;   // twin hydraulic cylinders behind the knee
+    addCyl(mech,{x,0.640f,z+0.010f},{x,0.552f,z},0.0180f,0.0180f,28,DKP);                       // black sleeve, tucked up into the thigh shell
+    addCyl(mech,{x,0.556f,z},{x,0.540f,z},0.0200f,0.0200f,28,GD);                               // gland
+    addCyl(mech,{x,0.542f,z},{x,0.486f,-0.056f},0.0085f,0.0085f,20,GR);                         // bright rod
+    addCyl(mech,{x-0.012f,0.482f,-0.055f},{x+0.012f,0.482f,-0.055f},0.0125f,0.0125f,20,GD); }   // eye on the knee drum
   // --- calf: thick cable down the back channel, the arcing hose of the side view, red lines
   cable(cblk,{{s*XC(0.34f),0.345f,ZC(0.34f)-HD(0.34f)*0.55f},{s*XC(0.28f),0.28f,ZC(0.28f)-HD(0.28f)*0.60f},{s*XC(0.20f),0.20f,ZC(0.20f)-HD(0.2f)*0.60f},{s*XC(0.13f),0.125f,-0.072f}},0.012f,{0.12f,0.55f,0.9f},14,0.015f,1.35f,0.008f);
   cable(cblk,{{s*XC(0.36f),PYv(1105),RZ(150)},{s*XC(0.33f),PYv(1125),RZ(90)},{s*XC(0.26f),PYv(1240),RZ(76)},{s*XC(0.19f),PYv(1370),RZ(108)},{s*XC(0.13f),PYv(1462),RZ(184)}},0.0095f,{0.95f},12,0.015f,1.5f,0.008f);

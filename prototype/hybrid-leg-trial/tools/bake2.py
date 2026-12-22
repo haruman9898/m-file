@@ -4,9 +4,22 @@ import sys, numpy as np
 sys.path.insert(0,'tools')
 import cams, bake
 from PIL import Image, ImageFilter
-ATLAS=3072; PW=4.0
+ATLAS=4096; MAXEDGE=0.045; PW=4.0
+def subdivide(m):
+    # split every triangle whose longest edge exceeds MAXEDGE (midpoint 4-split) so each chart has enough texels for its area
+    P=m['pos'].astype(np.float64); N=m['nrm'].astype(np.float64); C=m['col3'].astype(np.float64)
+    tris=np.stack([np.concatenate([P[m['idx']],N[m['idx']],C[m['idx']]],2)[:,k] for k in range(3)],1)   # (T,3,9)
+    done=[]
+    while len(tris):
+        e=np.linalg.norm(tris[:,[1,2,0],:3]-tris[:,:,:3],axis=2).max(1); big=e>MAXEDGE
+        done.append(tris[~big]); t=tris[big]
+        if not len(t): break
+        a,b,c=t[:,0],t[:,1],t[:,2]; ab,bc,ca=(a+b)/2,(b+c)/2,(c+a)/2
+        tris=np.concatenate([np.stack(x,1) for x in ((a,ab,ca),(ab,b,bc),(ca,bc,c),(ab,bc,ca))])
+    t=np.concatenate(done).reshape(-1,9)
+    return dict(name=m['name'],pos=t[:,:3],nrm=t[:,3:6],col3=t[:,6:9],idx=np.arange(len(t)).reshape(-1,3))
 def main(out='output/leg.glb'):
-    ms=bake.read_mesh('work/mesh.bin'); names=['front','right','back','left']
+    ms=[subdivide(m) for m in bake.read_mesh('work/mesh.bin')]; names=['front','right','back','left']
     nv=[len(m['pos']) for m in ms]; voff=np.cumsum([0]+nv)
     PV=np.concatenate([m['pos'] for m in ms]).astype(np.float64); NV=np.concatenate([m['nrm'] for m in ms]).astype(np.float64)
     CV=np.concatenate([m['col3'] for m in ms]).mean(1)
@@ -20,7 +33,7 @@ def main(out='output/leg.glb'):
         cams.rast(v,f'work/b_{v}'); Z[v]=cams.load_ids(f'work/b_{v}')['z']
     D={v:bake.cam_vec(v)[4] for v in names}
     # chart layout: two triangles per square cell
-    cols=int(np.ceil(np.sqrt((T+1)//2))); C=ATLAS//cols; pad=1.5
+    cols=int(np.ceil(np.sqrt((T+1)//2))); C=ATLAS//cols; pad=3.2
     yy,xx=np.mgrid[0:C,0:C]; px=xx+0.5; py=yy+0.5
     charts=[]
     for half in (0,1):
@@ -66,7 +79,7 @@ def main(out='output/leg.glb'):
             colr=np.where((mesh==0)[:,None],np.minimum(colr*(1+0.24*back),250),colr)
             tint=np.einsum('kj,nj->nk',bary,CV[F[ids]]).reshape(-1)
             colr[tint<0.5]=(34,34,37)
-            colr[(tint>0.6)&(tint<0.675)]=(72,72,78); colr[(tint>=0.675)&(tint<0.8)]=(168,168,176)
+            colr[(tint>0.6)&(tint<0.675)]=(72,72,78); colr[(tint>=0.675)&(tint<0.8)]=(196,196,204)
             X=(ox[ids][:,None]+tx[None]).reshape(-1); Y=(oy[ids][:,None]+ty[None]).reshape(-1)
             atlas[Y,X]=np.clip(colr+0.5,0,255).astype(np.uint8)
     Image.fromarray(atlas).save('work/atlas.png')
