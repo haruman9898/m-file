@@ -1,10 +1,10 @@
 """Per-texel bake: every triangle gets its own atlas chart and every texel blends the four drawings by its own normal and
 visibility.  No per-triangle view switching, so no sawtooth seams.  Writes output/leg.glb"""
-import sys, numpy as np
+import sys, os, numpy as np
 sys.path.insert(0,'tools')
 import cams, bake
 from PIL import Image, ImageFilter
-ATLAS=4096; MAXEDGE=0.06; PW=4.0
+ATLAS=4096; BODY=bool(os.environ.get('BODY')); MAXEDGE=0.06; PW=4.0
 def subdivide(m):
     # split every triangle whose longest edge exceeds MAXEDGE (midpoint 4-split) so each chart has enough texels for its area
     P=m['pos'].astype(np.float64); N=m['nrm'].astype(np.float64); C=m['col3'].astype(np.float64)
@@ -62,7 +62,7 @@ def main(out='output/leg.glb'):
                 nd=N@D[v]; vis=(dp>=Z[v][ri,ci]-0.014)&valid[ri,ci]
                 w=np.maximum(0,nd)**PW*vis
                 smp=bake.bil(src2,col,row)
-                if v=='back': smp=np.where((mesh==0)[:,None],np.minimum(smp*1.22,250),smp)
+                if v=='back' and not BODY: smp=np.where((mesh==0)[:,None],np.minimum(smp*1.22,250),smp)
                 acc+=smp*w[:,None]; ws+=w
                 wh=(np.maximum(0,nd)**2+0.02)*valid[ri,ci]; accH+=bake.bil(blur,col,row)*wh[:,None]; wH+=wh
             # inner faces of the legs face each other and are hidden in every drawing: mirror the outer side view onto them
@@ -78,7 +78,7 @@ def main(out='output/leg.glb'):
             colr=np.where((mesh==3)[:,None],0.55*colr+0.45*np.array([122.,31,31]),colr)
             colr=np.where((mesh==2)[:,None],255*(np.clip(colr,0,255)/255)**0.8,colr)
             back=np.clip(-N[:,2],0,1)[:,None]   # faces turned away from the usual key light: lift the white so it matches the back drawing
-            colr=np.where((mesh==0)[:,None],np.minimum(colr*(1+0.24*back),250),colr)
+            if not BODY: colr=np.where((mesh==0)[:,None],np.minimum(colr*(1+0.24*back),250),colr)
             tint=np.einsum('kj,nj->nk',bary,CV[F[ids]]).reshape(-1)
             kn=(tint>0.85)&(tint<0.95)
             if kn.any():
@@ -95,4 +95,4 @@ def main(out='output/leg.glb'):
         out_ms.append(dict(name=m['name'],pos=PV[gv].astype(np.float32),nrm=NV[gv].astype(np.float32),uv=UV[ids].reshape(-1,2).astype(np.float32),idx=np.arange(len(gv)).reshape(-1,3).astype(np.int32)))
     bake.write_glb(out,out_ms,atlas)
     print('charts',cols,'cell px',C,'tris',T)
-if __name__=='__main__': main()
+if __name__=='__main__': main('output/leg_body.glb' if BODY else 'output/leg.glb')

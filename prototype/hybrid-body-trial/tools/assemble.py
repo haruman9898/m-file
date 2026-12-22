@@ -68,6 +68,31 @@ def mirror(prims):
         q = dict(p); q['pos'] = p['pos'] * [-1, 1, 1]; q['nrm'] = p['nrm'] * [-1, 1, 1]; q['idx'] = p['idx'][:, ::-1]; out.append(q)
     return out
 
+def neck_cables(cfg, fr):
+    """首の後ろのケーブル束（後頭部 -> 背中上部）。点は全身図の px [正面x, y, 右側面x]。色は小さなアトラス。"""
+    from io import BytesIO
+    from PIL import Image
+    k = fr['height_world']/fr['height_px']
+    W = lambda x, y, z: np.array([(x-fr['x0'])*k, (fr['sole_y']-y)*k, (z-fr['z0'])*k])
+    u = np.linspace(0, 1, 64); d = np.clip(np.cos((u-0.3)*2*np.pi), 0, 1); im = np.zeros((64, 16, 3), np.uint8)
+    for x0, base in ((0, (38, 38, 43)), (8, (140, 36, 32))): im[:, x0:x0+8] = np.clip(np.array(base)*(0.5+0.8*d)[:, None, None] + (70*d**14)[:, None, None], 0, 255); b = BytesIO(); Image.fromarray(im).save(b, 'PNG')
+    pos, nrm, uv, idx = [], [], [], []
+    for c in cfg['cables']:
+        P = np.array([W(c['side']*dx+fr['x0'], y, z) for dx, y, z in c['pts']]); n0 = len(pos); NT, NS = 28, 8
+        t = np.linspace(0, 1, NT+1)[:, None]
+        C = (1-t)**3*P[0] + 3*(1-t)**2*t*P[1] + 3*(1-t)*t**2*P[2] + t**3*P[3]
+        for i in range(NT+1):
+            T = C[min(i+1, NT)] - C[max(i-1, 0)]; T /= np.linalg.norm(T)
+            U = np.cross(T, [1, 0, 0]); U /= np.linalg.norm(U); V = np.cross(T, U)
+            for j in range(NS+1):
+                a = 2*np.pi*j/NS; n = U*np.cos(a) + V*np.sin(a)
+                pos.append(C[i] + n*c['r']*k); nrm.append(n); uv.append([0.75 if c['red'] else 0.25, (j+0.5)/NS])
+        for i in range(NT):
+            for j in range(NS):
+                p, q = n0+i*(NS+1)+j, n0+i*(NS+1)+j+1
+                idx += [[p, q, q+NS+1], [p, q+NS+1, p+NS+1]]
+    return [dict(name='cables', pos=np.array(pos), nrm=np.array(nrm), uv=np.array(uv), idx=np.array(idx), pbr={'metallicFactor': 0.1, 'roughnessFactor': 0.45})], b.getvalue()
+
 def write(path, parts, gains, fr):
     bin_ = bytearray(); bvs, acs, meshes, nodes, mats, images, texs = [], [], [], [], [], [], []; texof = {}
     def bv(b, target=None):
@@ -111,6 +136,7 @@ def build():
         gains[name] = c.get('gain', cfg.get(c.get('mirror_of', ''), {}).get('gain', 1.0))
         placed[name] = (prims, img); parts.append((name, prims, img))
         P = np.vstack([p['pos'] for p in prims]); print(name, 'min', P.min(0).round(3), 'max', P.max(0).round(3), 'tris', sum(len(p['idx']) for p in prims))
+    prims, img = neck_cables(cfg, cfg['frame']); gains['neck_cables'] = 1.0; parts.append(('neck_cables', prims, img))
     return cfg, parts, gains
 
 if __name__ == '__main__':

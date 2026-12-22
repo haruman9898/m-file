@@ -3,3 +3,5 @@ leggen
 *.ids
 *.rgba
 __pycache__/
+output/leg_body.glb
+output/untextured_body.glb

@@ -138,9 +138,11 @@ static void shell(Mesh&m,int s,float y0,float y1,float t0,float t1,float lift,fl
 // closed loft of one leg's core; the back is recessed where the drawing shows open mechanism
 static float backK(float y,float thDeg){ auto dip=[&](float a,float b){ return smooth01((y-a)/0.055f)*smooth01((b-y)/0.055f); };   // shallow, gently ramped recess behind the pistons and in the calf
   return 0.90f-0.30f*max(dip(0.47f,0.64f),dip(0.12f,0.35f)); }
+static const bool BODY=getenv("BODY")!=nullptr;   // 全身組み立て用の形（単体の脚の出力は変えない）
 static void legLoft(Mesh&m,int s,float y0,float y1,float step,int S){
   size_t i0=m.idx.size(); vector<vector<int>> ring; vector<float> ys; for(float y=y0;y<y1+1e-4f;y+=step) ys.push_back(min(y,y1));
-  for(float y:ys){ vector<int> r; for(int i=0;i<S;i++) r.push_back(m.addV(legPt(s,y,360.f*i/S,0.90f,0.90f,backK(y,360.f*i/S)))); ring.push_back(r); }
+  for(float y:ys){ vector<int> r; float tp=BODY?1.f-0.45f*smooth01((y-0.72f)/0.08f):1.f;   // 太ももの上端は絞る（平らな切り口が水平線に見えた）
+    for(int i=0;i<S;i++) r.push_back(m.addV(legPt(s,y,360.f*i/S,0.90f*tp,0.90f*tp,backK(y,360.f*i/S)*tp))); ring.push_back(r); }
   for(size_t i=0;i+1<ring.size();i++) for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(ring[i][k],ring[i+1][k],ring[i+1][k2],ring[i][k2]); }
   for(int e=0;e<2;e++){ auto&r=ring[e?ring.size()-1:0]; V3 c{0,0,0}; for(int i:r) c=c+m.pos[i]; c=c*(1.f/S); int ci=m.addV(c); for(int i=0;i<S;i++){ int j=(i+1)%S; if(e==0) m.tri(ci,r[i],r[j]); else m.tri(ci,r[j],r[i]); } }
   fixWinding(m,i0);
@@ -163,9 +165,10 @@ static void buildLeg(int s){
   flank(armor,s,{{100,1062},{180,975},{270,970},{352,1062},{322,1180},{200,1212},{148,1150}},0.95f,0.018f);        // calf upper
   flank(armor,s,{{200,1212},{322,1180},{298,1330},{296,1478},{246,1516},{204,1440},{204,1300}},0.90f,0.016f);      // calf lower
   // --- hip socket: shallow grey discs on the outer face (textured from the side drawing), kept inside the silhouette
-  { float y=PYv(290), z=RZ(286), x=XC(y)+HW(y)*0.93f;   // hip socket: clean stepped ring like the drawing
+  { float y=PYv(290), z=RZ(286), x=XC(y)+HW(y)*(BODY?0.89f:0.93f);   // hip socket: clean stepped ring like the drawing
     auto D=[&](float x0,float x1,float r,V3 tint){ addCyl(mech,{s*x0,y,z},{s*x1,y,z},r,r,40,tint); };
-    D(x-0.010f,x+0.008f,0.035f,GD); D(x+0.007f,x+0.011f,0.028f,GR); D(x+0.010f,x+0.013f,0.021f,GD); D(x+0.012f,x+0.015f,0.017f,GR); }
+    const V3 A1=BODY?V3{1,1,1}:GD, A2=BODY?V3{1,1,1}:GR;
+    D(x-0.010f,x+0.008f,BODY?0.030f:0.035f,A1); D(x+0.007f,x+0.011f,0.026f,A2); D(x+0.010f,x+0.013f,0.020f,A1); D(x+0.012f,x+0.015f,0.014f,A2); }
   // --- knee: drum across the leg, boxy knee cap in front, piston rods from the thigh down the back
   { float y=PYv(915); V3 c{s*XC(y),y,RZ(268)}; drumX(mech,c,0.046f,0.034f); }
   { // knee cap: a single closed block lofted from the front-drawing outline (back face, shoulder, chamfered front face)
@@ -191,7 +194,7 @@ static void buildLeg(int s){
   cable(cred,{{s*(XC(0.66f)-0.030f),0.66f,ZC(0.66f)-0.050f},{s*(XC(0.58f)-0.020f),0.58f,ZC(0.58f)-0.040f},{s*XC(0.50f),0.50f,-0.058f}},0.006f,{},8);
   // --- ankle drum and the clawed foot (black bars traced from the side drawing)
   V3 A{s*XC(0.10f),PYv(1555),RZ(206)};
-  drumX(mech,A,0.040f,0.031f);
+  drumX(mech,A,BODY?0.031f:0.040f,BODY?0.029f:0.031f);
   auto F=[&](float X,float Y,float dx){ float y=PYv(Y); return V3{s*XC(y)+dx,y,RZ(X)}; };
   auto foot=[&](V3 p,V3 q,float w0,float t0,float w1,float t1){ bar(mech,p,q,w0,t0,w1,t1); };
   auto pad=[&](vector<pair<float,float>> P,float dx,float wid){ vector<V3> O; for(auto&q:P) O.push_back(F(q.first,q.second,dx)); slab(mech,O,{1,0,0},wid); };

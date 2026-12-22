@@ -20,7 +20,9 @@ static Mesh armor, mech, cblk, cred;
 static const V3 DARKT{0.2f,0.2f,0.2f};
 #include <map>
 #include <string>
+#include <array>
 static map<string,float> PRM;
+static const bool BODY=getenv("BODY")!=nullptr;
 static float P(const char*k,float d){ auto it=PRM.find(k); return it==PRM.end()?d:it->second; }
 static void loadParams(const char*path){ FILE*f=fopen(path,"r"); if(!f) return; char k[64]; float v; while(fscanf(f,"%63s %f",k,&v)==2) PRM[k]=v; fclose(f); }
 static float bandOff(const char*pre,float y){ static const float K[4]={0.05f,0.35f,0.60f,0.85f}; float v[4]; char b[32]; for(int i=0;i<4;i++){ snprintf(b,32,"%s%d",pre,i); v[i]=P(b,0.f);} if(y<=K[0])return v[0]; for(int i=0;i<3;i++) if(y<=K[i+1]){ float t=(y-K[i])/(K[i+1]-K[i]); return v[i]*(1-t)+v[i+1]*t;} return v[3]; }
@@ -30,6 +32,7 @@ static float ZBf(float y){ return lerpTab(TY,TZB,NT,y)+bandOff("dzb",y); }
 static float smooth01(float t){ t=clampf(t,0,1); return t*t*(3-2*t); }
 // Armour plate: a patch of the trunk loft (theta from the front, deg, +x side positive) between y0..y1, stood off the core by `lift`,
 // edges rolled in (chamfer width `ch`) and closed to the core with a skirt so the plate reads as a slab with thickness.
+static float TOPC=0.f;   // >0: 板の上端を中央で TOPC だけ下げる（胸板の上縁を全身図の斜めの線にする）
 static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch,float n=3.0f,float tilt=0.f,int NAo=0,int NYo=0){
   int NY=NYo>0?NYo:10,NA=NAo>0?NAo:max(6,(int)((t1-t0)/6)); vector<vector<int>> g(NY+1,vector<int>(NA+1)); vector<vector<int>> sk;
   auto base=[&](float y,float thDeg){ float hw=HWf(y), zf=ZFf(y), zb=ZBf(y); float zc=(zf+zb)/2, rz=(zf-zb)/2; float th=thDeg*PI/180;
@@ -37,13 +40,13 @@ static void plate(Mesh&m,float y0,float y1,float t0,float t1,float lift,float ch
   auto pt=[&](float y,float thDeg,float off){ V3 b=base(y,thDeg); V3 dth=base(y,thDeg+0.5f)-base(y,thDeg-0.5f), dy=base(y+0.004f,thDeg)-base(y-0.004f,thDeg); V3 nrm=norm(cross(dth,dy));
     float zc=(ZFf(y)+ZBf(y))*0.5f; if(dot(nrm,V3{b.x,0,b.z-zc})<0) nrm=nrm*-1.f; return b+nrm*off; };
   size_t i0=m.idx.size();
-  for(int j=0;j<=NY;j++) for(int i=0;i<=NA;i++){ float fy=(float)j/NY, fa=(float)i/NA; float y=y0+(y1-y0)*fy, th=t0+(t1-t0)*fa;
+  for(int j=0;j<=NY;j++) for(int i=0;i<=NA;i++){ float fy=(float)j/NY, fa=(float)i/NA; float th=t0+(t1-t0)*fa, yt=y1-TOPC*(1.f-smooth01(fabs(th)/62.f)); float y=y0+(yt-y0)*fy;
     float ey=min(fy,1-fy)*(y1-y0), ea=min(fa,1-fa)*(t1-t0)*0.0035f;   // edge distances in model units (1 deg ~ 0.0035)
     float e=min(ey,ea); float roll=smooth01(e/ch); float off=lift*(0.35f+0.65f*roll);
     g[j][i]=m.addV(pt(y,th+tilt*(fy-0.5f),off)); }
   for(int j=0;j<NY;j++) for(int i=0;i<NA;i++) m.quad(g[j][i],g[j+1][i],g[j+1][i+1],g[j][i+1]);
   // skirt: boundary -> core surface (off=0)
-  auto skirt=[&](int j,int i,int j2,int i2){ float y=y0+(y1-y0)*j/(float)NY, th=t0+(t1-t0)*i/(float)NA, y2=y0+(y1-y0)*j2/(float)NY, th2=t0+(t1-t0)*i2/(float)NA;
+  auto skirt=[&](int j,int i,int j2,int i2){ float th=t0+(t1-t0)*i/(float)NA, th2=t0+(t1-t0)*i2/(float)NA; auto Y=[&](int jj,float tt){ float yt=y1-TOPC*(1.f-smooth01(fabs(tt)/62.f)); return y0+(yt-y0)*jj/(float)NY; }; float y=Y(j,th), y2=Y(j2,th2);
     int a=g[j][i],b=g[j2][i2]; int c=m.addV(pt(y2,th2,-0.004f)),d=m.addV(pt(y,th,-0.004f)); m.quad(a,b,c,d); };
   for(int i=0;i<NA;i++){ skirt(0,i+1,0,i); skirt(NY,i,NY,i+1); }
   for(int j=0;j<NY;j++){ skirt(j,0,j+1,0); skirt(j+1,NA,j,NA); }
@@ -100,7 +103,7 @@ static void cable(Mesh&m,vector<V3> ctrl,float r,vector<float> collars,int S,flo
 static void thruster(Mesh&m,V3 c,V3 ax,float r,float len,int S=28,float rimW=0.016f,float depth=0.04f,bool bands=true,bool lens=false){
   V3 T=norm(ax); V3 u0=fabs(T.y)<0.9f? V3{0,1,0}:V3{1,0,0}; V3 u=norm(u0-T*dot(u0,T)); V3 v=cross(T,u);
   auto ring=[&](float d,float rad,V3 tint={1,1,1}){ vector<int> o; for(int k=0;k<S;k++){ float a=2*PI*k/S; o.push_back(m.addV(c+T*d+(u*cos(a)+v*sin(a))*rad,tint)); } return o; };
-  const V3 DK{0.2f,0.2f,0.2f}, GR{0.7f,0.7f,0.7f}, GD{0.64f,0.64f,0.64f};   // DK = dark bore, GR = grey barrel metal (both baked as flat colours; only the mouth ring takes the painting)
+  const V3 DK{0.2f,0.2f,0.2f}, GR=BODY?V3{1,1,1}:V3{0.7f,0.7f,0.7f}, GD=BODY?V3{1,1,1}:V3{0.64f,0.64f,0.64f};   // DK = dark bore, GR = grey barrel metal (both baked as flat colours; only the mouth ring takes the painting)
   float rimR=r*1.14f, rin=r*0.78f, dRim=len-rimW, dFloor=len-depth;
   auto wall=[&](vector<int>&a,vector<int>&b,bool outward){ for(int k=0;k<S;k++){ int k2=(k+1)%S; if(outward) m.quad(a[k],a[k2],b[k2],b[k]); else m.quad(a[k],b[k],b[k2],a[k2]); } };
   auto annulus=[&](vector<int>&in,vector<int>&out){ for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(in[k],out[k],out[k2],in[k2]); } };
@@ -129,7 +132,7 @@ int main(int argc,char**argv){
   loft(mech,0.0f,0.975f,0.01f,0.94f,0.95f,3.0f,56);
   // --- armour plates: separate chamfered slabs standing proud of the core (chest pecs, abdomen segments, back plates, flank strips)
   const float L=0.020f,C=0.028f;
-  plate(armor,0.50f,0.80f, 3.f, 74.f,L,C,3.f,0.f,12,8); plate(armor,0.50f,0.80f,-74.f,-3.f,L,C,3.f,0.f,12,8);      // pectorals
+  TOPC=BODY?0.075f:0.f; plate(armor,0.50f,BODY?0.755f:0.80f, 3.f, 74.f,L,C,3.f,0.f,12,8); plate(armor,0.50f,BODY?0.755f:0.80f,-74.f,-3.f,L,C,3.f,0.f,12,8); TOPC=0.f;      // pectorals
   plate(armor,0.385f,0.492f,-40.f,40.f,0.016f,0.020f,4.5f,0.f,10,4); plate(armor,0.272f,0.372f,-35.f,35.f,0.016f,0.020f,4.5f,0.f,10,4);            // abdomen segments
   plate(armor,0.150f,0.258f,-31.f,31.f,0.016f,0.020f,4.5f,0.f,10,4); plate(armor,0.020f,0.138f,-27.f,27.f,0.016f,0.020f,4.5f,0.f,10,4);
   plate(armor,0.45f,0.80f,163.f,197.f,L,C,3.f,0.f,3,5);                                                       // back centre plate
@@ -140,8 +143,8 @@ int main(int argc,char**argv){
   for(int s=-1;s<=1;s+=2){
     const char*sd= s>0?"R":"L"; auto K=[&](const char*k){ return string(k)+sd; };
     ellipsoid(armor,{s*P(K("pcx").c_str(),0.365f),P(K("pcy").c_str(),0.685f),P(K("pcz").c_str(),-0.01f)},{P(K("prx").c_str(),0.128f),P(K("pry").c_str(),0.170f),P(K("prz").c_str(),0.150f)},-s*14.f,0.f,28,18,0.56f,false);
-    ellipsoid(armor,{s*P(K("bcx").c_str(),0.185f),P(K("bcy").c_str(),0.800f),P(K("bcz").c_str(),-0.235f)},{P(K("brx").c_str(),0.150f),P(K("bry").c_str(),0.120f),P(K("brz").c_str(),0.105f)},-s*8.f,0.f,24,16,0.58f,false);
-    ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{0.120f,0.110f,0.070f},-s*6.f,0.f,20,12,0.6f,false);
+    ellipsoid(armor,{s*P(K("bcx").c_str(),0.185f),P(K("bcy").c_str(),0.800f),P(K("bcz").c_str(),-0.235f)},{P(K("brx").c_str(),0.150f)*(BODY?0.90f:1.f),P(K("bry").c_str(),0.120f)*(BODY?0.90f:1.f),P(K("brz").c_str(),0.105f)*(BODY?0.92f:1.f)},-s*8.f,0.f,24,16,0.58f,false);
+    ellipsoid(armor,{s*0.200f,0.600f,-0.270f},{BODY?0.105f:0.120f,BODY?0.098f:0.110f,0.070f},-s*6.f,0.f,20,12,0.6f,false);
     ellipsoid(armor,{s*0.165f,0.875f,-0.07f},{0.115f,0.060f,0.130f},-s*22.f,0.f,20,10,0.62f,false);
   }
   // --- mechanism: neck holder (black collar), thrusters, spine nodes, hip block
@@ -149,10 +152,23 @@ int main(int argc,char**argv){
   for(int s=-1;s<=1;s+=2){
     thruster(mech,{s*0.185f,0.800f,-0.250f},{0,0.01f,-1},0.066f,0.140f,28,0.016f,0.05f,false,true);                    // upper-back thruster (grey)
     thruster(mech,{s*0.375f,0.535f,-0.120f},{0,0,1},0.050f,0.135f,24,0.014f,0.03f);   // lower side thruster: short stub under the pauldron, mouth facing front (black ring in the front view)
-    thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.060f,0.115f,28,0.016f,0.03f,false,false);   // lower back thruster (grey, back-down)
+    if(BODY) thruster(mech,{s*0.155f,0.480f,-0.200f},{0,-0.86f,-0.52f},0.055f,0.165f,28,0.016f,0.03f,false,false); else thruster(mech,{s*0.170f,0.492f,-0.215f},{0,-0.085f,-0.090f},0.060f,0.115f,28,0.016f,0.03f,false,false);   // lower back thruster (grey, back-down)
   }
   for(int k=0;k<7;k++){ float y=0.13f+0.055f*k; float zz=ZBf(y)+0.008f; float hw=(k%2==0)?0.078f:0.058f; addBoxAA(mech,{0,y,zz-0.004f},{hw,0.022f,0.040f}); }   // vertebra plates (back, centre)
   // --- black cables: gaps between plates (front abdomen diagonals, sides, waist loops, neck->chest bundles)
+  if(BODY){
+    for(int s=-1;s<=1;s+=2){
+      // ピストン（銀の筒＋黒いロッド）。全身図の正面で測った位置。絵をそのまま焼けるよう mechanism に入れる
+      V3 T0{s*0.180f,0.370f,0.262f}, M0{s*0.150f,0.308f,0.280f}, M1{s*0.108f,0.224f,0.292f}, B0{s*0.058f,0.128f,0.292f};
+      addCyl(mech,T0,M0,0.011f,0.011f,12); addCyl(mech,M0,M1,0.019f,0.019f,16); addCyl(mech,M1,B0,0.012f,0.012f,12);
+      for(float f:{0.0f,0.5f,0.92f}){ V3 c=M0+(M1-M0)*f; addCyl(mech,c,c+(M1-M0)*0.08f,0.022f,0.022f,16); }
+      cable(cblk,{{s*0.085f,0.90f,0.060f},{s*0.200f,0.78f,0.120f},{s*0.290f,0.63f,0.135f},{s*0.280f,0.52f,0.150f}},0.026f,{0.40f,0.75f},10,0.02f,1.3f,0.007f);
+      // 脇の細い配線の束（太い管の代わり）
+      for(int i=0;i<4;i++){ float o=0.017f*i; cable(cblk,{{s*(0.262f-o),0.470f,0.150f+o},{s*(0.205f-o*0.6f),0.350f,0.170f+o*1.4f},{s*(0.200f-o),0.220f,0.130f+o*1.5f},{s*(0.170f-o),0.090f,0.110f+o*1.2f}},0.011f,{},8); }
+      cable(cblk,{{s*0.150f,0.45f,-0.205f},{s*0.180f,0.34f,-0.140f},{s*0.185f,0.20f,-0.085f},{s*0.165f,0.05f,-0.065f}},0.017f,{0.5f},10,0.02f,1.25f,0.005f);
+      cable(cblk,{{s*0.060f,0.20f,-0.095f},{s*0.120f,0.12f,-0.110f},{s*0.080f,0.04f,-0.100f}},0.030f,{},10);
+    }
+  } else
   for(int s=-1;s<=1;s+=2){
     cable(cblk,{{s*0.305f,0.545f,0.150f},{s*0.262f,0.450f,0.222f},{s*0.205f,0.320f,0.272f},{s*0.158f,0.190f,0.290f},{s*0.118f,0.070f,0.298f}},0.036f,{0.18f,0.40f,0.62f,0.84f},14,0.018f,1.34f,0.009f);
     cable(cblk,{{s*0.130f,0.46f,0.275f},{s*0.115f,0.34f,0.300f},{s*0.100f,0.22f,0.312f},{s*0.090f,0.10f,0.312f}},0.024f,{0.3f,0.65f},10,0.02f,1.3f,0.007f);
@@ -162,7 +178,7 @@ int main(int argc,char**argv){
   }
   // --- waist swirl: concentric loops of thick black pipe on each flank (seen in the side view and beside the hip plates in the front view)
   for(int s=-1;s<=1;s+=2){
-    for(int ri=0;ri<4;ri++){ float R=0.036f+0.024f*ri, x=s*(0.206f+0.007f*ri), z0=0.100f, y0=0.122f; vector<V3> cp; float a0=-210.f+18.f*ri, a1=60.f+10.f*ri;
+    for(int ri=0;ri<(BODY?0:4);ri++){ float R=0.036f+0.024f*ri, x=s*(0.206f+0.007f*ri), z0=0.100f, y0=0.122f; vector<V3> cp; float a0=-210.f+18.f*ri, a1=60.f+10.f*ri;
       for(int k=0;k<=9;k++){ float a=(a0+(a1-a0)*k/9.f)*PI/180.f; cp.push_back({x,y0+R*sin(a),z0+R*cos(a)}); }
       cable(cblk,cp,0.0205f,{0.35f,0.7f},10,0.015f,1.2f,0.006f); }
     cable(cred,{{s*0.2f,0.215f,0.050f},{s*0.216f,0.150f,0.020f},{s*0.222f,0.080f,0.060f},{s*0.214f,0.060f,0.140f}},0.0065f,{},8);
@@ -170,13 +186,24 @@ int main(int argc,char**argv){
   // --- red cables (thin, one per side beside the abdomen + one on the back)
   for(int s=-1;s<=1;s+=2){
     cable(cred,{{s*0.228f,0.47f,0.225f},{s*0.188f,0.34f,0.272f},{s*0.150f,0.20f,0.295f}},0.0105f,{},8);
-    cable(cred,{{s*0.335f,0.545f,0.165f},{s*0.292f,0.450f,0.232f},{s*0.232f,0.320f,0.282f},{s*0.184f,0.190f,0.298f},{s*0.145f,0.075f,0.304f}},0.0115f,{},8);   // red line riding the flank pipe
+    if(!BODY) cable(cred,{{s*0.335f,0.545f,0.165f},{s*0.292f,0.450f,0.232f},{s*0.232f,0.320f,0.282f},{s*0.184f,0.190f,0.298f},{s*0.145f,0.075f,0.304f}},0.0115f,{},8);   // red line riding the flank pipe
     cable(cred,{{s*0.095f,0.30f,-0.130f},{s*0.140f,0.18f,-0.100f},{s*0.120f,0.06f,-0.090f}},0.008f,{},8);
   }
   for(int s=-1;s<=1;s+=2){   // red lines along the neck->chest pipes and beside the spine (as in the reference)
     cable(cred,{{s*0.105f,0.835f,0.065f},{s*0.205f,0.735f,0.125f},{s*0.300f,0.645f,0.140f}},0.0100f,{},8);
     cable(cred,{{s*0.140f,0.440f,-0.205f},{s*0.150f,0.320f,-0.150f},{s*0.145f,0.200f,-0.100f}},0.0100f,{},8);
   }
+  if(BODY) for(Mesh* m: {&armor,&mech,&cblk,&cred}) for(auto&p:m->pos) if(p.y<0.26f) p.x*=1.f-0.16f*(0.26f-p.y)/0.26f;   // 腰の下は全身図より広いので詰める
+  if(BODY) for(int s=-1;s<=1;s+=2){   // 腰の白い斜めの帯（全身図：脇腹の後ろ寄りから股板へ）
+    V3 P[5]={{s*0.052f,0.050f,0.318f},{s*0.108f,0.120f,0.318f},{s*0.168f,0.200f,0.292f},{s*0.214f,0.255f,0.222f},{s*0.232f,0.290f,0.110f}};
+    V3 N[5]={{s*0.15f,0,1},{s*0.3f,0,1},{s*0.55f,0,0.85f},{s*0.85f,0,0.55f},{(float)s,0,0.1f}};
+    size_t i0=armor.idx.size(); vector<array<int,4>> R;
+    for(int k=0;k<5;k++){ V3 T=norm(P[min(k+1,4)]-P[max(k-1,0)]), n=norm(N[k]), w=norm(cross(T,n))*0.020f, h=n*0.008f;
+      R.push_back({armor.addV(P[k]-w-h),armor.addV(P[k]+w-h),armor.addV(P[k]+w+h),armor.addV(P[k]-w+h)}); }
+    for(int k=0;k<4;k++) for(int e=0;e<4;e++){ int f=(e+1)%4; armor.quad(R[k][e],R[k][f],R[k+1][f],R[k+1][e]); }
+    armor.quad(R[0][0],R[0][3],R[0][2],R[0][1]); armor.quad(R[4][0],R[4][1],R[4][2],R[4][3]);
+    double v=0; for(size_t q=i0;q<armor.idx.size();q+=3){ V3 a=armor.pos[armor.idx[q]]-P[2],b=armor.pos[armor.idx[q+1]]-P[2],c=armor.pos[armor.idx[q+2]]-P[2]; v+=dot(a,cross(b,c)); }
+    if(v<0) for(size_t q=i0;q<armor.idx.size();q+=3) swap(armor.idx[q+1],armor.idx[q+2]); }
   armor.computeNormals(); mech.computeNormals(); cblk.computeNormals(); cred.computeNormals();
   for(Mesh* m: {&armor,&mech,&cblk,&cred}){
     vector<uint32_t> ni; for(size_t i=0;i<m->idx.size();i+=3){ V3 a=m->pos[m->idx[i]],b=m->pos[m->idx[i+1]],c=m->pos[m->idx[i+2]]; if(len(cross(b-a,c-a))>1e-12f){ ni.push_back(m->idx[i]);ni.push_back(m->idx[i+1]);ni.push_back(m->idx[i+2]); } }
