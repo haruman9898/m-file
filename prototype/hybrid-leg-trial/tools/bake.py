@@ -217,7 +217,7 @@ def write_glb(path,ms,A8):
         a3=addac(addbv(m['idx'].astype('<u4').tobytes(),34963),5125,m['idx'].size,'SCALAR')
         meshes.append({'name':m['name'],'primitives':[{'attributes':{'POSITION':a0,'NORMAL':a1,'TEXCOORD_0':a2},'indices':a3,'material':i,'mode':4}]})
         nodes.append({'name':m['name'],'mesh':i}); me,ro=rough[m['name']]
-        mats.append({'name':m['name']+'_mat','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'baseColorFactor':[1,1,1,1],'metallicFactor':me,'roughnessFactor':ro}})
+        mats.append({'name':m['name']+'_mat','emissiveTexture':{'index':0},'emissiveFactor':[0.24,0.24,0.24],'pbrMetallicRoughness':{'baseColorTexture':{'index':0},'baseColorFactor':[0.80,0.80,0.80,1],'metallicFactor':me*0.6,'roughnessFactor':ro}})
     pad()
     js={'asset':{'version':'2.0','generator':'hybrid-leg-trial (C++ shape + projected 4-view texture)'},'scene':0,'scenes':[{'nodes':list(range(len(ms)))}],'nodes':nodes,'meshes':meshes,'materials':mats,
         'textures':[{'source':0,'sampler':0}],'samplers':[{'magFilter':9729,'minFilter':9729,'wrapS':33071,'wrapT':33071}],'images':[{'bufferView':img_bv,'mimeType':'image/png'}],
