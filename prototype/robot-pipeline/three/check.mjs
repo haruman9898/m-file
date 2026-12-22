@@ -1,4 +1,4 @@
-// 工程7の検査:  node three/check.mjs <画像の出力先>
+// 工程7の検査:  node three/check.mjs <画像の出力先> [機体フォルダ(robot-pipeline からの相対。省略は unit01)]
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -9,13 +9,14 @@ let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/node_modules/playwright')); }
 const out = process.argv[2] ?? 'three_shots';
 fs.mkdirSync(out, { recursive: true });
+const unit = process.argv[3] ? process.argv[3].replace(/\/$/, '') + '/' : '';
 const server = await serve();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 540, height: 960 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto(`http://127.0.0.1:${server.address().port}/three/`);
+await page.goto(`http://127.0.0.1:${server.address().port}/three/?unit=${unit}`);
 await page.waitForFunction('window.app', null, { timeout: 60000 });
 const frame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const shot = async n => { await frame(); await page.screenshot({ path: path.join(out, n + '.png') }); };
@@ -36,18 +37,18 @@ check(r.gap < 1e-6, `関節位置のずれ ${r.gap}`);
 check(!r.bad.length, `取り付け先が違う: ${r.bad}`);
 
 const base = await mem();
-for (let i = 0; i < 3; i++) for (const v of ['high', 'game']) await page.evaluate(v => app.robot.equip(app.robot.partUrls(`../web/${v}`)), v);
+for (let i = 0; i < 3; i++) for (const v of ['high', 'game']) await page.evaluate(v => app.robot.equip(app.robot.partUrls(`${app.base}web/${v}`)), v);
 const after = await mem();
 check(after.geometries === base.geometries && after.textures === base.textures, `換装でメモリが増えた ${JSON.stringify(base)} -> ${JSON.stringify(after)}`);
 
 // 続けて要求したときは最後の要求が残る。読めないURLがあれば何も変えない
 const s = await page.evaluate(async () => {
   const { robot } = app;
-  await Promise.all([robot.equip(robot.partUrls('../web/high')), robot.equip(robot.partUrls('../web/game'))]);
+  await Promise.all([robot.equip(robot.partUrls(`${app.base}web/high`)), robot.equip(robot.partUrls(`${app.base}web/game`))]);
   const last = [...robot.parts.values()].every(p => p.url.includes('/game/'));
   let threw = false;
   const before = robot.parts.get('slot_head').object;
-  try { await robot.equip({ slot_head: '../web/high/slot_head.glb', slot_torso: '../web/none.glb' }); } catch { threw = true; }
+  try { await robot.equip({ slot_head: `${app.base}web/high/slot_head.glb`, slot_torso: `${app.base}web/none.glb` }); } catch { threw = true; }
   return { last, threw, kept: robot.parts.get('slot_head').object === before, n: robot.parts.size };
 });
 check(s.last, '古い要求が後から上書きした');
@@ -68,4 +69,5 @@ const end = await page.evaluate(async () => { app.robot.dispose(); await new Pro
 console.log('memory', JSON.stringify({ equipped: base, afterSwaps: again, unequipped: empty, disposed: end }));
 console.log('errors', errors.length);
 errors.forEach(e => console.log('ERROR', e));
+if (errors.length) process.exitCode = 1;
 await browser.close(); server.close();

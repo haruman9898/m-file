@@ -1,5 +1,6 @@
 // 圧縮前後のGLBを three.js の GLTFLoader + MeshoptDecoder で読み、比べる(工程6の検査)
-// node scripts/verify_web.mjs --before out/game --after web/game --spec rig_spec.json --shots dir
+// node scripts/verify_web.mjs --before out/game --after web/game --spec rig_spec.json --shots dir [--mode noao|nonrm|geo]
+// --mode は黒い面などの原因の切り分け用(AOなし・法線マップなし・形だけ)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -31,6 +32,10 @@ window.run=async(set,az)=>{
     g.traverse(o=>{if(o===g)return;nodes.push(o.name);if(o.isMesh){tris+=o.geometry.index.count/3;const m=o.material;orm=orm&&!!m.aoMap&&m.aoMap.source===m.roughnessMap.source&&m.roughnessMap===m.metalnessMap}});
     const b=new THREE.Box3().setFromObject(g,true);
     info[name]={nodes,tris,orm,min:b.min.toArray(),max:b.max.toArray()};
+    g.traverse(o=>{if(!o.isMesh)return;const m=o.material;
+      if(window.MODE==='noao')m.aoMap=null;
+      if(window.MODE==='nonrm')m.normalMap=null;
+      if(window.MODE==='geo')o.material=new THREE.MeshNormalMaterial({side:THREE.DoubleSide});});
     g.position.fromArray(spec.joints[P.bone]);scene.add(g);
   }
   const H=spec.height,h=H*1.08,cam=new THREE.OrthographicCamera(-h/3,h/3,h/2,-h/2,0.1,20);
@@ -55,6 +60,7 @@ const page = await browser.newPage({ viewport: { width: 800, height: 1200 } });
 page.on('pageerror', e => console.log('PAGE', e.message));
 await page.goto(`http://127.0.0.1:${server.address().port}/`);
 await page.waitForFunction('window.ready');
+await page.evaluate(m => { window.MODE = m; }, arg.mode ?? '');
 fs.mkdirSync(arg.shots, { recursive: true });
 const info = {}, errors = [];
 for (const set of ['before', 'after']) for (const [n, az] of [['front', 0], ['q', 40], ['back', 180]]) {
@@ -72,4 +78,5 @@ for (const [n, a] of Object.entries(info.before)) {
 if (gap > 0.001) errors.push(`外接箱のずれ ${(gap * 1000).toFixed(2)}mm`);
 console.log('parts', Object.keys(info.after).length, 'bbox gap mm', (gap * 1000).toFixed(4), 'errors', errors.length);
 errors.forEach(e => console.log('ERROR', e));
+if (errors.length) process.exitCode = 1;
 await browser.close(); server.close();

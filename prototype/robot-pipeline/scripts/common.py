@@ -42,6 +42,7 @@ def _cut(bm,axis,val,near=None):
 
 def precut(bm,S):
     """区切りの位置で面を割り、切り口をまっすぐにする"""
+    C_={'zy_max_x':0.25,'xy_max_x':0.5,'zy_band':[0.05,0.3],'near':0.04,**S.get('cut',{})}
     done=set()
     for r in S['regions']:
         if r.get('nocut'): continue
@@ -55,7 +56,7 @@ def precut(bm,S):
             if not P: continue
             for i in range(len(P)):
                 (u0,v0),(u1,v1)=P[i],P[(i+1)%len(P)]
-                if max(abs(u0),abs(u1))>0.25 and key=='poly_zy' or max(u0,u1)>0.5: continue
+                if max(abs(u0),abs(u1))>C_['zy_max_x'] and key=='poly_zy' or max(u0,u1)>C_['xy_max_x']: continue
                 for side in (1,-1):
                     if key=='poly_xy': a,b,ai=(side*u0,0,v0),(side*u1,0,v1),1
                     else: a,b,ai=(0,-u0,v0),(0,-u1,v1),0
@@ -64,7 +65,7 @@ def precut(bm,S):
                     def near(c,a=a,d=d,ai=ai,side=side,key=key,r=r):
                         q=c-a;q[ai]=0;t=q.dot(d)/d.dot(d)
                         if 'z' in r and not r['z'][0]-0.01<=-c.y<r['z'][1]+0.01: return False
-                        return -0.05<t<1.05 and (q-d*t).length<0.04 and (c.x*side>0 if key=='poly_xy' else 0.05<c.x*side<0.3)
+                        return -0.05<t<1.05 and (q-d*t).length<C_['near'] and (c.x*side>0 if key=='poly_xy' else C_['zy_band'][0]<c.x*side<C_['zy_band'][1])
                     fs=[f for f in bm.faces if near(f.calc_center_median())]
                     g=set(fs)
                     for f in fs: g.update(f.edges);g.update(f.verts)
@@ -106,7 +107,7 @@ def classify(bm,S):
         for l,L in isl.items():
             L.sort(key=lambda t:-len(t[0]))
             for g,nb in L[1:]:
-                if len(g)<1500 and nb: lab[g]=nb.most_common(1)[0][0]
+                if len(g)<S.get('cleanup',{}).get('island_faces',1500) and nb: lab[g]=nb.most_common(1)[0][0]
     return names,lab
 
 def setup_render(w_,h_,height,samples=16):

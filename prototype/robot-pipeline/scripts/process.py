@@ -26,7 +26,7 @@ for R_ in S.get('rebuild',[]):
             for e in a_.edges:
                 for h in e.link_faces:
                     if h not in seen: seen.add(h);st.append(h)
-        if len(g)<3000: junk+=g
+        if len(g)<S.get('cleanup',{}).get('scrap_faces',3000): junk+=g
     bmesh.ops.delete(bm,geom=junk,context='FACES')
 precut(bm,S);names,lab=classify(bm,S)
 for f in bm.faces: f.material_index=int(lab[f.index]);f.smooth=True
@@ -257,7 +257,7 @@ for i,n in enumerate(names):
     highs[n]=obj_from(n+'_src',i)
     print('PART',n,ntris(highs[n][0]),'open_edges',highs[n][1],flush=True)
 o.hide_render=True;bpy.data.objects.remove(o)
-report={}
+report={};failed=0
 for var in a.variants.split(','):
     zs=[];V=S['variants'][var];d=os.path.join(a.outdir,var);os.makedirs(d,exist_ok=True);rep={'parts':{},'errors':[]}
     for n,(high,open_edges) in highs.items():
@@ -299,4 +299,5 @@ for var in a.variants.split(','):
         if not os.path.exists(os.path.join(d,pn+'.glb')): rep['errors'].append('欠けている部位: '+pn)
     json.dump(rep,open(os.path.join(d,'report.json'),'w'),ensure_ascii=False,indent=1)
     for e in rep['errors']: print('ERROR',var,e)
-    print('TOTAL',var,rep['total_tris'],'errors',len(rep['errors']))
+    print('TOTAL',var,rep['total_tris'],'errors',len(rep['errors']));failed+=len(rep['errors'])
+if failed: sys.exit(1)
