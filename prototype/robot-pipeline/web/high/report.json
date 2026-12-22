@@ -1,0 +1,81 @@
+{
+ "parts": {
+  "slot_head": {
+   "before": 2786920,
+   "after": 2428780,
+   "texture": 2048
+  },
+  "slot_torso": {
+   "before": 3436516,
+   "after": 2753684,
+   "texture": 2048
+  },
+  "slot_legs_pelvis": {
+   "before": 2100072,
+   "after": 1877180,
+   "texture": 2048
+  },
+  "slot_arm_L_upper": {
+   "before": 1928296,
+   "after": 1748796,
+   "texture": 2048
+  },
+  "slot_arm_L_fore": {
+   "before": 1544176,
+   "after": 1429844,
+   "texture": 2048
+  },
+  "slot_arm_L_hand": {
+   "before": 1772956,
+   "after": 1649724,
+   "texture": 2048
+  },
+  "slot_legs_L_upper": {
+   "before": 2030352,
+   "after": 1845184,
+   "texture": 2048
+  },
+  "slot_legs_L_lower": {
+   "before": 1313468,
+   "after": 1199944,
+   "texture": 2048
+  },
+  "slot_legs_L_foot": {
+   "before": 1663116,
+   "after": 1569488,
+   "texture": 2048
+  },
+  "slot_arm_R_upper": {
+   "before": 1928296,
+   "after": 1748776,
+   "texture": 2048
+  },
+  "slot_arm_R_fore": {
+   "before": 1544176,
+   "after": 1429756,
+   "texture": 2048
+  },
+  "slot_arm_R_hand": {
+   "before": 1772956,
+   "after": 1649732,
+   "texture": 2048
+  },
+  "slot_legs_R_upper": {
+   "before": 2030352,
+   "after": 1845112,
+   "texture": 2048
+  },
+  "slot_legs_R_lower": {
+   "before": 1313468,
+   "after": 1199832,
+   "texture": 2048
+  },
+  "slot_legs_R_foot": {
+   "before": 1663116,
+   "after": 1569520,
+   "texture": 2048
+  }
+ },
+ "before": 28828236,
+ "after": 25945352
+}

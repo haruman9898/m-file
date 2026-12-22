@@ -769,7 +769,8 @@
  },
  "check": {
   "height_tol": 0.01,
-  "part_bbox_tol": 0.012
+  "part_bbox_tol": 0.012,
+  "max_flipped_edges": 100
  },
  "rebuild": [
   {

@@ -60,6 +60,20 @@ def set_mode(mode):
         if mode=='normal': t.links.new(p.outputs[0],out.inputs[0])
         else: t.links.new(srcs[mode],e.inputs[0]);t.links.new(e.outputs[0],out.inputs[0])
 
+def orient_to(b,fixed):
+    """蓋の面の向きを隣の面に合わせる。元の面は向きが正しいので変えない
+    (recalc_face_normals は開いた形だと元の面まで裏返し、ブラウザでAOが黒くなる)"""
+    seen=set(fixed);st=list(fixed)
+    while st:
+        f=st.pop()
+        for e in list(f.edges):   # normal_flip は巡回順を変えるので、先に一覧にする
+            if len(e.link_faces)!=2: continue
+            for g in list(e.link_faces):
+                if g in seen: continue
+                if not e.is_contiguous: g.normal_flip()
+                seen.add(g);st.append(g)
+    b.normal_update()
+
 def obj_from(name,keep):
     me=o.data.copy();ob=bpy.data.objects.new(name,me);sc.collection.objects.link(ob)
     b=bmesh.new();b.from_mesh(me)
@@ -87,7 +101,7 @@ def obj_from(name,keep):
     caps=[f for f in b.faces if f not in old]
     for f in caps: f.material_index=1;f.smooth=False
     bmesh.ops.triangulate(b,faces=b.faces[:])
-    bmesh.ops.recalc_face_normals(b,faces=b.faces[:])
+    orient_to(b,[f for f in b.faces if f.material_index==0])
     open_edges=sum(e.is_boundary for e in b.edges)
     me.materials.clear();me.materials.append(skin);me.materials.append(cap)
     b.to_mesh(me);b.free()
@@ -271,7 +285,9 @@ for var in a.variants.split(','):
             if gap>S['check']['part_bbox_tol']: rep['errors'].append(f'{pn}: 外接箱が元の形から {gap*1000:.1f}mm ずれ')
             zs.extend((U[:,2].min(),U[:,2].max()))
             V3=np.array([v.co[:] for v in ob.data.vertices]);vol=0.0
-            b=bmesh.new();b.from_mesh(ob.data);vol=b.calc_volume(signed=True);b.free()
+            b=bmesh.new();b.from_mesh(ob.data);vol=b.calc_volume(signed=True)
+            flip=sum(1 for e in b.edges if len(e.link_faces)==2 and not e.is_contiguous);b.free()
+            if flip>S['check']['max_flipped_edges']: rep['errors'].append(f'{pn}: 面の向きが乱れた辺 {flip}本(ブラウザで黒くなる)')
             t=ntris(ob);size=(V3.max(0)-V3.min(0))[[0,2,1]]
             rep['parts'][pn]={'tris':t,'size_xyz':np.round(size,3).tolist(),'volume':round(vol,5),'open_edges_high':open_edges}
             if t>PP['max_tris']*V['tri_scale']: rep['errors'].append(f'{pn}: 三角形 {t} が上限超過')

@@ -7,17 +7,17 @@
     0.333,
     0.367
    ],
-   "volume": 0.00703,
+   "volume": 0.00704,
    "open_edges_high": 45
   },
   "slot_torso": {
-   "tris": 4513,
+   "tris": 4512,
    "size_xyz": [
     0.421,
     0.62,
     0.498
    ],
-   "volume": 0.075,
+   "volume": 0.04853,
    "open_edges_high": 283
   },
   "slot_legs_pelvis": {
@@ -97,7 +97,7 @@
     0.69,
     0.252
    ],
-   "volume": 0.01347,
+   "volume": 0.01348,
    "open_edges_high": 20
   },
   "slot_legs_R_upper": {
@@ -107,7 +107,7 @@
     0.69,
     0.252
    ],
-   "volume": 0.01347,
+   "volume": 0.01348,
    "open_edges_high": 20
   },
   "slot_legs_L_lower": {
@@ -153,5 +153,5 @@
  },
  "errors": [],
  "height": 2.0008,
- "total_tris": 19950
+ "total_tris": 19949
 }
