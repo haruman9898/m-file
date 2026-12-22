@@ -1,0 +1,476 @@
+{
+ "version": "0.2",
+ "status": "区切りと方針はユーザー確認済み",
+ "coords": {
+  "up": "+Y",
+  "front": "+Z",
+  "handedness": "right",
+  "unit": "m",
+  "left": "+X",
+  "ground_y": 0,
+  "center_x": 0
+ },
+ "height": 2.0,
+ "height_basis": "concept/MUSE_HANDOFF.md 全高の目安2m前後",
+ "source": {
+  "mirror_plane_x": 0.0,
+  "mirror_keep": "+X"
+ },
+ "joints": {
+  "root": [
+   0,
+   0,
+   0
+  ],
+  "hips": [
+   0,
+   1.1,
+   0.03
+  ],
+  "spine": [
+   0,
+   1.18,
+   0.03
+  ],
+  "neck": [
+   0,
+   1.72,
+   0.01
+  ],
+  "head": [
+   0,
+   1.82,
+   0.05
+  ],
+  "backpack_mount": [
+   0,
+   1.58,
+   -0.1
+  ],
+  "shoulder_L": [
+   0.265,
+   1.56,
+   0.0
+  ],
+  "shoulder_R": [
+   -0.265,
+   1.56,
+   0.0
+  ],
+  "elbow_L": [
+   0.31,
+   1.29,
+   -0.03
+  ],
+  "elbow_R": [
+   -0.31,
+   1.29,
+   -0.03
+  ],
+  "wrist_L": [
+   0.375,
+   1.0,
+   0.035
+  ],
+  "wrist_R": [
+   -0.375,
+   1.0,
+   0.035
+  ],
+  "weapon_L": [
+   0.385,
+   0.93,
+   0.04
+  ],
+  "weapon_R": [
+   -0.385,
+   0.93,
+   0.04
+  ],
+  "hip_L": [
+   0.13,
+   1.08,
+   0.055
+  ],
+  "hip_R": [
+   -0.13,
+   1.08,
+   0.055
+  ],
+  "knee_L": [
+   0.167,
+   0.585,
+   0.056
+  ],
+  "knee_R": [
+   -0.167,
+   0.585,
+   0.056
+  ],
+  "ankle_L": [
+   0.21,
+   0.107,
+   -0.009
+  ],
+  "ankle_R": [
+   -0.21,
+   0.107,
+   -0.009
+  ]
+ },
+ "bones": {
+  "root": null,
+  "hips": "root",
+  "spine": "hips",
+  "neck": "spine",
+  "head": "neck",
+  "backpack_mount": "spine",
+  "shoulder_L": "spine",
+  "elbow_L": "shoulder_L",
+  "wrist_L": "elbow_L",
+  "weapon_L": "wrist_L",
+  "hip_L": "hips",
+  "knee_L": "hip_L",
+  "ankle_L": "knee_L",
+  "shoulder_R": "spine",
+  "elbow_R": "shoulder_R",
+  "wrist_R": "elbow_R",
+  "weapon_R": "wrist_R",
+  "hip_R": "hips",
+  "knee_R": "hip_R",
+  "ankle_R": "knee_R"
+ },
+ "parts": {
+  "slot_head": {
+   "slot": "head",
+   "bone": "neck",
+   "r14": "head",
+   "max_tris": 2600
+  },
+  "slot_torso": {
+   "slot": "torso",
+   "bone": "spine",
+   "r14": "torso",
+   "max_tris": 4400
+  },
+  "slot_legs_pelvis": {
+   "slot": "legs",
+   "bone": "hips",
+   "r14": "pelvis",
+   "max_tris": 1200
+  },
+  "slot_arm_L_upper": {
+   "slot": "arm_L",
+   "bone": "shoulder_L",
+   "r14": "upperarm_L",
+   "max_tris": 1300
+  },
+  "slot_arm_L_fore": {
+   "slot": "arm_L",
+   "bone": "elbow_L",
+   "r14": "forearm_L",
+   "max_tris": 850
+  },
+  "slot_arm_L_hand": {
+   "slot": "arm_L",
+   "bone": "wrist_L",
+   "r14": "hand_L",
+   "max_tris": 900
+  },
+  "slot_legs_L_upper": {
+   "slot": "legs",
+   "bone": "hip_L",
+   "r14": "thigh_L",
+   "max_tris": 1300
+  },
+  "slot_legs_L_lower": {
+   "slot": "legs",
+   "bone": "knee_L",
+   "r14": "shin_L",
+   "max_tris": 850
+  },
+  "slot_legs_L_foot": {
+   "slot": "legs",
+   "bone": "ankle_L",
+   "r14": "foot_L",
+   "max_tris": 650
+  },
+  "slot_arm_R_upper": {
+   "slot": "arm_R",
+   "bone": "shoulder_R",
+   "r14": "upperarm_R",
+   "max_tris": 1300
+  },
+  "slot_arm_R_fore": {
+   "slot": "arm_R",
+   "bone": "elbow_R",
+   "r14": "forearm_R",
+   "max_tris": 850
+  },
+  "slot_arm_R_hand": {
+   "slot": "arm_R",
+   "bone": "wrist_R",
+   "r14": "hand_R",
+   "max_tris": 900
+  },
+  "slot_legs_R_upper": {
+   "slot": "legs",
+   "bone": "hip_R",
+   "r14": "thigh_R",
+   "max_tris": 1300
+  },
+  "slot_legs_R_lower": {
+   "slot": "legs",
+   "bone": "knee_R",
+   "r14": "shin_R",
+   "max_tris": 850
+  },
+  "slot_legs_R_foot": {
+   "slot": "legs",
+   "bone": "ankle_R",
+   "r14": "foot_R",
+   "max_tris": 650
+  }
+ },
+ "total_max_tris": 20000,
+ "default_part": "slot_torso",
+ "regions": [
+  {
+   "part": "slot_torso",
+   "ax": [
+    0,
+    0.2
+   ],
+   "y": [
+    1.45,
+    1.76
+   ],
+   "z": [
+    -9,
+    -0.11
+   ]
+  },
+  {
+   "part": "slot_head",
+   "ax": [
+    0,
+    0.135
+   ],
+   "y": [
+    1.73,
+    9
+   ]
+  },
+  {
+   "part": "slot_head",
+   "ax": [
+    0,
+    0.085
+   ],
+   "y": [
+    1.685,
+    9
+   ],
+   "z": [
+    -0.05,
+    9
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_upper",
+   "poly_xy": [
+    [
+     0.198,
+     1.75
+    ],
+    [
+     0.172,
+     1.625
+    ],
+    [
+     0.19,
+     1.56
+    ],
+    [
+     0.222,
+     1.45
+    ],
+    [
+     0.6,
+     1.45
+    ],
+    [
+     0.6,
+     1.75
+    ]
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_hand",
+   "ax": [
+    0.26,
+    9
+   ],
+   "y": [
+    0.7,
+    0.995
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_fore",
+   "ax": [
+    0.25,
+    9
+   ],
+   "y": [
+    0.995,
+    1.285
+   ]
+  },
+  {
+   "part": "slot_arm_{s}_upper",
+   "ax": [
+    0.222,
+    9
+   ],
+   "y": [
+    1.285,
+    1.45
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_foot",
+   "ax": [
+    0,
+    9
+   ],
+   "y": [
+    -9,
+    0.135
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_foot",
+   "ax": [
+    0,
+    9
+   ],
+   "y": [
+    0.135,
+    0.21
+   ],
+   "z": [
+    -0.125,
+    -0.05
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_upper",
+   "ax": [
+    0.07,
+    0.3
+   ],
+   "poly_zy": [
+    [
+     0.3,
+     0.475
+    ],
+    [
+     0.088,
+     0.475
+    ],
+    [
+     0.015,
+     0.56
+    ],
+    [
+     0.3,
+     0.56
+    ]
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_lower",
+   "ax": [
+    0,
+    9
+   ],
+   "y": [
+    0.135,
+    0.555
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_upper",
+   "ax": [
+    0.055,
+    0.3
+   ],
+   "y": [
+    0.555,
+    1.03
+   ]
+  },
+  {
+   "part": "slot_legs_{s}_upper",
+   "ax": [
+    0.125,
+    0.275
+   ],
+   "y": [
+    1.03,
+    1.17
+   ]
+  },
+  {
+   "part": "slot_legs_pelvis",
+   "ax": [
+    0,
+    0.2
+   ],
+   "y": [
+    0.85,
+    1.16
+   ]
+  }
+ ],
+ "internal_frame": {
+  "color": "#1b1b1e",
+  "joint_radius": 0.035,
+  "bone_radius": 0.012
+ },
+ "mixamo": {
+  "hips": "Hips",
+  "spine": "Spine",
+  "neck": "Neck",
+  "head": "Head",
+  "shoulder_L": "LeftArm",
+  "elbow_L": "LeftForeArm",
+  "wrist_L": "LeftHand",
+  "hip_L": "LeftUpLeg",
+  "knee_L": "LeftLeg",
+  "ankle_L": "LeftFoot",
+  "shoulder_R": "RightArm",
+  "elbow_R": "RightForeArm",
+  "wrist_R": "RightHand",
+  "hip_R": "RightUpLeg",
+  "knee_R": "RightLeg",
+  "ankle_R": "RightFoot"
+ },
+ "variants": {
+  "game": {
+   "tri_scale": 1,
+   "texture": 1024
+  },
+  "high": {
+   "tri_scale": 8,
+   "texture": 2048
+  }
+ },
+ "bake": {
+  "cage_extrusion": 0.008,
+  "max_ray_distance": 0.02,
+  "margin": 8,
+  "ao_samples": 24
+ }
+}

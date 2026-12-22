@@ -1,0 +1,188 @@
+"""工程4: 対称化・部位分割・蓋・ローポリ化・ベイク・原点合わせ・GLB書き出し・検査
+blender -b -P process.py -- --input raw.glb --spec rig_spec.json --outdir out [--variants game,high]
+"""
+import os,sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from common import *
+a=args('input','spec','outdir',variants='game,high')
+S=json.load(open(a.spec,encoding='utf-8'));B=S['bake']
+o,bm=load_source(a.input,S)
+symmetrize(bm);precut(bm,S);names,lab=classify(bm,S)
+for f in bm.faces: f.material_index=int(lab[f.index]);f.smooth=True
+src_mat=o.data.materials[0]
+bm.to_mesh(o.data);bm.free()
+sc=bpy.context.scene;sc.render.engine="CYCLES"
+
+# 元テクスチャ
+def img_of(sock):
+    n=sock.links[0].from_node
+    while n.type!='TEX_IMAGE': n=[i for i in n.inputs if i.links][0].links[0].from_node
+    return n.image
+bsdf=[n for n in src_mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0]
+ALB=img_of(bsdf.inputs['Base Color']);NRM=img_of(bsdf.inputs['Normal']);ORM=img_of(bsdf.inputs['Roughness'])
+def hexlin(h): return tuple((int(h[i:i+2],16)/255)**2.2 for i in (1,3,5))+(1,)
+def bake_mat(name,cap):
+    m=bpy.data.materials.new(name);m.use_nodes=True;t=m.node_tree;t.nodes.clear()
+    out=t.nodes.new('ShaderNodeOutputMaterial');p=t.nodes.new('ShaderNodeBsdfPrincipled');e=t.nodes.new('ShaderNodeEmission')
+    srcs={}
+    for key,img,const in (('alb',ALB,hexlin(S['internal_frame']['color'])),('orm',ORM,(1,0.7,0.3,1))):
+        if cap: n=t.nodes.new('ShaderNodeRGB');n.outputs[0].default_value=const
+        else: n=t.nodes.new('ShaderNodeTexImage');n.image=img
+        srcs[key]=n.outputs[0]
+    if not cap:
+        n=t.nodes.new('ShaderNodeTexImage');n.image=NRM;nm=t.nodes.new('ShaderNodeNormalMap')
+        t.links.new(n.outputs[0],nm.inputs['Color']);t.links.new(nm.outputs[0],p.inputs['Normal'])
+    return m,(t,out,p,e,srcs)
+skin,skin_h=bake_mat('src',False);cap,cap_h=bake_mat('cap',True)
+def set_mode(mode):
+    for t,out,p,e,srcs in (skin_h,cap_h):
+        if mode=='normal': t.links.new(p.outputs[0],out.inputs[0])
+        else: t.links.new(srcs[mode],e.inputs[0]);t.links.new(e.outputs[0],out.inputs[0])
+
+def obj_from(name,keep):
+    me=o.data.copy();ob=bpy.data.objects.new(name,me);sc.collection.objects.link(ob)
+    b=bmesh.new();b.from_mesh(me)
+    bmesh.ops.delete(b,geom=[f for f in b.faces if f.material_index!=keep],context='FACES')
+    for f in b.faces: f.material_index=0
+    # 切り口に蓋
+    old=set(b.faces)
+    edges=[e for e in b.edges if e.is_boundary]
+    bmesh.ops.holes_fill(b,edges=edges,sides=0)
+    rest=[e for e in b.edges if e.is_boundary]
+    if rest: bmesh.ops.triangle_fill(b,edges=rest,use_beauty=True,use_dissolve=False)
+    caps=[f for f in b.faces if f not in old]
+    for f in caps: f.material_index=1;f.smooth=False
+    bmesh.ops.triangulate(b,faces=b.faces[:])
+    bmesh.ops.recalc_face_normals(b,faces=b.faces[:])
+    open_edges=sum(e.is_boundary for e in b.edges)
+    me.materials.clear();me.materials.append(skin);me.materials.append(cap)
+    b.to_mesh(me);b.free()
+    return ob,open_edges
+
+def select(*obs,active):
+    bpy.ops.object.select_all(action='DESELECT')
+    for x in obs: x.select_set(True)
+    bpy.context.view_layer.objects.active=active
+
+def ntris(ob): ob.data.calc_loop_triangles();return len(ob.data.loop_triangles)
+
+def lowpoly(high,name,target,symmetric):
+    lo=high.copy();lo.data=high.data.copy();lo.name=name;sc.collection.objects.link(lo)
+    select(lo,active=lo)
+    for _ in range(3):
+        n=ntris(lo)
+        if n<=target: break
+        m=lo.modifiers.new('d','DECIMATE');m.ratio=target*0.98/n;m.use_collapse_triangulate=True
+        if symmetric: m.use_symmetry=True;m.symmetry_axis='X'
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    cap_faces=[p.index for p in lo.data.polygons if p.material_index==1]
+    lo.data.materials.clear()
+    while lo.data.uv_layers: lo.data.uv_layers.remove(lo.data.uv_layers[0])
+    lo.data.uv_layers.new(name='UVMap')
+    bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=0.004)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(45))
+    return lo,cap_faces
+
+def paint_caps(lo,cap_faces,imgs,size):
+    """切り口の蓋を単色にする(ベイクだと周りを拾ってざらつく)"""
+    uv=lo.data.uv_layers[0].data;mask=np.zeros((size,size),bool)
+    for i in cap_faces:
+        P=np.array([uv[l].uv[:] for l in lo.data.polygons[i].loop_indices])*size-0.5
+        x0,y0=np.clip(np.floor(P.min(0)).astype(int)-2,0,size-1);x1,y1=np.clip(np.ceil(P.max(0)).astype(int)+3,0,size)
+        X,Y=np.meshgrid(np.arange(x0,x1),np.arange(y0,y1))
+        area=(P[1,0]-P[0,0])*(P[2,1]-P[0,1])-(P[1,1]-P[0,1])*(P[2,0]-P[0,0])
+        if abs(area)<1e-9: continue
+        inside=np.ones(X.shape,bool)
+        for k in range(3):
+            p0,p1=P[k],P[(k+1)%3];d=p1-p0;e=(d[0]*(Y-p0[1])-d[1]*(X-p0[0]))*np.sign(area)
+            inside&=e>=-1.5*np.linalg.norm(d)   # 1.5px の余白
+        mask[y0:y1,x0:x1]|=inside
+    h=S['internal_frame']['color']
+    fill={'alb':[int(h[i:i+2],16)/255 for i in (1,3,5)]+[1],'nrm':[0.5,0.5,1,1],'orm':[0.6,0.7,0.3,1]}
+    for k,img in imgs.items():
+        v=np.empty(size*size*4,np.float32);img.pixels.foreach_get(v);v=v.reshape(size,size,4);v[mask]=fill[k];img.pixels.foreach_set(v.ravel())
+
+def bake(high,lo,size,cap_faces):
+    m=bpy.data.materials.new(lo.name);m.use_nodes=True;t=m.node_tree;lo.data.materials.append(m)
+    node=t.nodes.new('ShaderNodeTexImage');t.nodes.active=node
+    for x in sc.objects: x.hide_render = x not in (high,lo)
+    maps={}
+    for key,typ,mode,samples,data in (('alb','EMIT','alb',4,False),('orm','EMIT','orm',4,True),('nrm','NORMAL','normal',4,True),('ao','AO','normal',B['ao_samples'],True)):
+        img=bpy.data.images.new(f'{lo.name}_{key}',size,size,alpha=True)
+        if data: img.colorspace_settings.name='Non-Color'
+        node.image=img;set_mode(mode);sc.cycles.samples=samples
+        if typ=='AO':   # AOはローポリ自身の形から
+            select(lo,active=lo);high.hide_render=True
+            bpy.ops.object.bake(type='AO',margin=B['margin'],use_selected_to_active=False)
+        else:
+            select(high,lo,active=lo)
+            bpy.ops.object.bake(type=typ,margin=B['margin'],use_selected_to_active=True,
+                cage_extrusion=B['cage_extrusion'],max_ray_distance=B['max_ray_distance'])
+        maps[key]=img
+    def arr(i): v=np.empty(size*size*4,np.float32);i.pixels.foreach_get(v);return v.reshape(-1,4)
+    orm=arr(maps['orm']);orm[:,0]=arr(maps['ao'])[:,0];orm[:,3]=1
+    maps['orm'].pixels.foreach_set(orm.ravel())
+    paint_caps(lo,cap_faces,{k:maps[k] for k in ('alb','orm','nrm')},size)
+    for k in ('alb','orm','nrm'): maps[k].pack()
+    # glTF用マテリアル
+    t.nodes.clear()
+    out=t.nodes.new('ShaderNodeOutputMaterial');p=t.nodes.new('ShaderNodeBsdfPrincipled');t.links.new(p.outputs[0],out.inputs[0])
+    def tex(i): n=t.nodes.new('ShaderNodeTexImage');n.image=i;return n
+    t.links.new(tex(maps['alb']).outputs[0],p.inputs['Base Color'])
+    sep=t.nodes.new('ShaderNodeSeparateColor');t.links.new(tex(maps['orm']).outputs[0],sep.inputs[0])
+    t.links.new(sep.outputs[1],p.inputs['Roughness']);t.links.new(sep.outputs[2],p.inputs['Metallic'])
+    nm=t.nodes.new('ShaderNodeNormalMap');t.links.new(tex(maps['nrm']).outputs[0],nm.inputs['Color']);t.links.new(nm.outputs[0],p.inputs['Normal'])
+    g=bpy.data.node_groups.get('glTF Material Output')
+    if not g:
+        g=bpy.data.node_groups.new('glTF Material Output','ShaderNodeTree')
+        g.interface.new_socket('Occlusion',in_out='INPUT',socket_type='NodeSocketFloat')
+    gn=t.nodes.new('ShaderNodeGroup');gn.node_tree=g;t.links.new(sep.outputs[0],gn.inputs['Occlusion'])
+    for x in sc.objects: x.hide_render=False
+
+def export(ob,joint,path,name):
+    e=ob.copy();e.data=ob.data.copy();sc.collection.objects.link(e)
+    e.data.transform(mathutils.Matrix.Translation(-bl(joint)))
+    ob.name=ob.name+'_tmp';e.name=name;e.data.name=name
+    select(e,active=e)
+    bpy.ops.export_scene.gltf(filepath=path,use_selection=True,export_yup=True,export_format='GLB',
+        export_image_format='WEBP',export_image_quality=92)
+    bpy.data.objects.remove(e)
+
+highs={}
+for i,n in enumerate(names):
+    if '_R_' in n: continue
+    highs[n]=obj_from(n+'_src',i)
+    print('PART',n,ntris(highs[n][0]),'open_edges',highs[n][1],flush=True)
+o.hide_render=True;bpy.data.objects.remove(o)
+report={}
+for var in a.variants.split(','):
+    V=S['variants'][var];d=os.path.join(a.outdir,var);os.makedirs(d,exist_ok=True);rep={'parts':{},'errors':[]}
+    for n,(high,open_edges) in highs.items():
+        P=S['parts'][n];sym='_L_' not in n
+        lo,cap_faces=lowpoly(high,f'{var}_{n}',P['max_tris']*V['tri_scale'],sym)
+        print('CAPS',n,sum(p.material_index==1 for p in high.data.polygons),len(cap_faces),flush=True)
+        bake(high,lo,V['texture'],cap_faces)
+        todo=[(n,lo,P)]
+        if not sym:
+            rn=n.replace('_L_','_R_');r=lo.copy();r.data=lo.data.copy();sc.collection.objects.link(r);r.name=f'{var}_{rn}'
+            r.data.transform(mathutils.Matrix.Scale(-1,4,(1,0,0)));r.data.flip_normals()
+            todo.append((rn,r,S['parts'][rn]))
+        for pn,ob,PP in todo:
+            export(ob,S['joints'][PP['bone']],os.path.join(d,pn+'.glb'),pn)
+            V3=np.array([v.co[:] for v in ob.data.vertices]);vol=0.0
+            b=bmesh.new();b.from_mesh(ob.data);vol=b.calc_volume(signed=True);b.free()
+            t=ntris(ob);size=(V3.max(0)-V3.min(0))[[0,2,1]]
+            rep['parts'][pn]={'tris':t,'size_xyz':np.round(size,3).tolist(),'volume':round(vol,5),'open_edges_high':open_edges}
+            if t>PP['max_tris']*V['tri_scale']: rep['errors'].append(f'{pn}: 三角形 {t} が上限超過')
+            if vol<=0: rep['errors'].append(f'{pn}: 法線が内向きの可能性(体積 {vol:.5f})')
+            print('DONE',var,pn,t,flush=True)
+            bpy.data.objects.remove(ob)
+    rep['total_tris']=sum(p['tris'] for p in rep['parts'].values())
+    if rep['total_tris']>S['total_max_tris']*V['tri_scale']: rep['errors'].append('合計三角形が上限超過')
+    for pn in S['parts']:
+        if not os.path.exists(os.path.join(d,pn+'.glb')): rep['errors'].append('欠けている部位: '+pn)
+    json.dump(rep,open(os.path.join(d,'report.json'),'w'),ensure_ascii=False,indent=1)
+    for e in rep['errors']: print('ERROR',var,e)
+    print('TOTAL',var,rep['total_tris'],'errors',len(rep['errors']))
