@@ -1,0 +1,156 @@
+{
+ "parts": {
+  "slot_head": {
+   "tris": 2546,
+   "size_xyz": [
+    0.257,
+    0.316,
+    0.358
+   ],
+   "volume": 0.00693,
+   "open_edges_high": 0
+  },
+  "slot_torso": {
+   "tris": 4310,
+   "size_xyz": [
+    0.421,
+    0.591,
+    0.501
+   ],
+   "volume": 0.04727,
+   "open_edges_high": 16
+  },
+  "slot_legs_pelvis": {
+   "tris": 1174,
+   "size_xyz": [
+    0.267,
+    0.302,
+    0.318
+   ],
+   "volume": 0.00679,
+   "open_edges_high": 8
+  },
+  "slot_arm_L_upper": {
+   "tris": 1274,
+   "size_xyz": [
+    0.188,
+    0.405,
+    0.273
+   ],
+   "volume": 0.0064,
+   "open_edges_high": 0
+  },
+  "slot_arm_R_upper": {
+   "tris": 1274,
+   "size_xyz": [
+    0.188,
+    0.405,
+    0.273
+   ],
+   "volume": 0.0064,
+   "open_edges_high": 0
+  },
+  "slot_arm_L_fore": {
+   "tris": 833,
+   "size_xyz": [
+    0.163,
+    0.29,
+    0.209
+   ],
+   "volume": 0.00221,
+   "open_edges_high": 2
+  },
+  "slot_arm_R_fore": {
+   "tris": 833,
+   "size_xyz": [
+    0.163,
+    0.29,
+    0.209
+   ],
+   "volume": 0.00221,
+   "open_edges_high": 2
+  },
+  "slot_arm_L_hand": {
+   "tris": 882,
+   "size_xyz": [
+    0.109,
+    0.218,
+    0.171
+   ],
+   "volume": 0.00066,
+   "open_edges_high": 4
+  },
+  "slot_arm_R_hand": {
+   "tris": 882,
+   "size_xyz": [
+    0.109,
+    0.218,
+    0.171
+   ],
+   "volume": 0.00066,
+   "open_edges_high": 4
+  },
+  "slot_legs_L_upper": {
+   "tris": 1274,
+   "size_xyz": [
+    0.198,
+    0.699,
+    0.25
+   ],
+   "volume": 0.01356,
+   "open_edges_high": 0
+  },
+  "slot_legs_R_upper": {
+   "tris": 1274,
+   "size_xyz": [
+    0.198,
+    0.699,
+    0.25
+   ],
+   "volume": 0.01356,
+   "open_edges_high": 0
+  },
+  "slot_legs_L_lower": {
+   "tris": 832,
+   "size_xyz": [
+    0.15,
+    0.425,
+    0.23
+   ],
+   "volume": 0.00417,
+   "open_edges_high": 0
+  },
+  "slot_legs_R_lower": {
+   "tris": 832,
+   "size_xyz": [
+    0.15,
+    0.425,
+    0.23
+   ],
+   "volume": 0.00417,
+   "open_edges_high": 0
+  },
+  "slot_legs_L_foot": {
+   "tris": 636,
+   "size_xyz": [
+    0.15,
+    0.193,
+    0.349
+   ],
+   "volume": 0.00107,
+   "open_edges_high": 0
+  },
+  "slot_legs_R_foot": {
+   "tris": 636,
+   "size_xyz": [
+    0.15,
+    0.193,
+    0.349
+   ],
+   "volume": 0.00107,
+   "open_edges_high": 0
+  }
+ },
+ "errors": [],
+ "total_tris": 19492
+}
