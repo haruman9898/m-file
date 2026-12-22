@@ -66,9 +66,10 @@ def main(out='output/leg.glb'):
                 acc+=smp*w[:,None]; ws+=w
                 wh=(np.maximum(0,nd)**2+0.02)*valid[ri,ci]; accH+=bake.bil(blur,col,row)*wh[:,None]; wH+=wh
             # inner faces of the legs face each other and are hidden in every drawing: mirror the outer side view onto them
-            inward=np.clip(-N[:,0]*np.sign(P[:,0]),0,1); leg=(P[:,1]<0.70)&(np.abs(P[:,0])>0.03)&(np.abs(P[:,0])<np.interp(P[:,1],pf[:,0],pf[:,1])-0.45*np.interp(P[:,1],pf[:,0],pf[:,2]))   # only the real inner wall of a leg
+            inward=np.clip(-N[:,0]*np.sign(P[:,0]),0,1); leg=(P[:,1]<0.72)&(np.abs(P[:,0])>0.03)&(np.abs(P[:,0])<np.interp(P[:,1],pf[:,0],pf[:,1])-0.45*np.interp(P[:,1],pf[:,0],pf[:,2]))   # only the real inner wall of a leg
             for v,side in (('right',P[:,0]>0),('left',P[:,0]<0)):
-                col,row,ci,ri=proj[v]; w=inward**PW*(leg&side)*valid[ri,ci]*0.9
+                col,row,ci,ri=proj[v]; q=np.clip((0.72-P[:,1])/0.12,0,1); ramp=q*q*(3-2*q)   # fade out toward the crotch, where the front view shows cables rather than armour
+                w=inward**PW*(leg&side)*valid[ri,ci]*0.9*ramp
                 acc+=bake.bil(src2,col,row)*w[:,None]; ws+=w
             vis_col=acc/np.maximum(ws,1e-9)[:,None]; hid=accH/np.maximum(wH,1e-9)[:,None]
             hid=np.where(wH[:,None]>1e-6,hid,60.0)
