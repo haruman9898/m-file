@@ -55,8 +55,8 @@ def obj_from(name,keep):
     bmesh.ops.triangulate(b,faces=b.faces[:])
     bmesh.ops.recalc_face_normals(b,faces=b.faces[:])
     open_edges=sum(e.is_boundary for e in b.edges)
-    b.to_mesh(me);b.free()
     me.materials.clear();me.materials.append(skin);me.materials.append(cap)
+    b.to_mesh(me);b.free()
     return ob,open_edges
 
 def select(*obs,active):
@@ -162,6 +162,7 @@ for var in a.variants.split(','):
     for n,(high,open_edges) in highs.items():
         P=S['parts'][n];sym='_L_' not in n
         lo,cap_faces=lowpoly(high,f'{var}_{n}',P['max_tris']*V['tri_scale'],sym)
+        print('CAPS',n,sum(p.material_index==1 for p in high.data.polygons),len(cap_faces),flush=True)
         bake(high,lo,V['texture'],cap_faces)
         todo=[(n,lo,P)]
         if not sym:
