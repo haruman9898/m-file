@@ -17,9 +17,14 @@ for i,y in enumerate(ys):
                 if e: v.append((abs((e[0]+e[1])/2-cx)/S,(e[1]-e[0])/2/S))
         if v: A[i,0],A[i,1]=np.mean(v,0)
     z=[]
-    e=ext(r,890,1200)
+    def main_run(a,b):
+        e=np.nonzero(M[r,a:b])[0]
+        if not len(e): return None
+        if y>0.40: return (e.min()+a,e.max()+a+1)
+        g=max(np.split(e,np.nonzero(np.diff(e)>1)[0]+1),key=len); return (g[0]+a,g[-1]+a+1)
+    e=main_run(890,1200)
     if e: z.append(((e[0]+e[1])/2-CXR, (e[1]-e[0])/2))
-    e=ext(r,2180,2490)
+    e=main_run(2180,2490)
     if e: z.append((CXL-(e[0]+e[1])/2, (e[1]-e[0])/2))
     if z: A[i,2],A[i,3]=np.mean(z,0)/S
 # above the crotch the two legs merge: thigh keeps its width, its centre follows the outer silhouette edge

@@ -106,7 +106,13 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
     blurflat=flat&(best>0.02)&~capdown&~darkT&~fingT&~greyT
     print('blur-sampled grazing tris',int(blurflat.sum()))
     # inner faces of the legs are hidden in every drawing: give them the outer-side painting of the same view (the legs are near-symmetric front to back)
-    inner=(fn[:,0]*np.sign(cen[:,0])<-0.45)&(cen[:,1]<0.70)&(np.abs(cen[:,0])>0.03)
+    inner=(fns[:,0]*np.sign(cen[:,0])<-0.45)&(cen[:,1]<0.70)&(np.abs(cen[:,0])>0.03)
+    soft=inner.astype(np.float64)
+    for _ in range(4):   # average with neighbours, then re-threshold: straight boundary instead of a sawtooth
+        vs=np.zeros(len(PV)); vc=np.zeros(len(PV))
+        for k in range(3): np.add.at(vs,F[:,k],soft); np.add.at(vc,F[:,k],1)
+        soft=(vs/np.maximum(vc,1))[F].mean(1)
+    inner=(soft>0.5)&(cen[:,1]<0.70)&(np.abs(cen[:,0])>0.03)
     sel=np.where(inner,np.where(cen[:,0]>0,1,3),sel); flat=flat&~inner; blurflat=blurflat&~inner
     print('inner-face triangles mirrored',int(inner.sum()))
     print('triangles',T,'flat',int(flat.sum()),'per view',[int(((sel==i)&~flat).sum()) for i in range(4)])
@@ -134,7 +140,7 @@ def main(DESHADE=True,SMOOTH=4,P_BLEND=6.0, GRAZE=0.26, GRAZE_DARK=0.45, out_glb
         tm=TM[gi]; k2=(tm==2)[:,None]; k3=(tm==3)[:,None]   # cables: charcoal material colour + thin painted dirt
         newc=np.where(k2,0.60*newc+0.40*np.array([38.,38,42]),newc); newc=np.where(k3,0.5*newc+0.5*np.array([122.,31,31]),newc)
         k12=((tm==1)|(tm==2))[:,None]; newc=np.where(k12,255.0*(np.clip(newc,0,255)/255.0)**0.72,newc)   # lift the dark metal so ring bands / highlights read
-        if v=='back': newc=np.where((TM[gi]==0)[:,None],np.minimum(newc*1.14,252.0),newc)   # the back is unlit in viewers: lift its white armour
+        if v=='back': newc=np.where((TM[gi]==0)[:,None],np.minimum(newc*1.24,250.0),newc)   # the back is unlit in viewers: lift its white armour
         atlas[ys-Y0,xs-X0]=newc; nblend+=len(ys)
     print('blended px',nblend)
     # uv

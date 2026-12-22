@@ -16,6 +16,7 @@ static float tab(const vector<float>&v,float y){ float f=clampf(y,0,1)/0.01f; in
 static float XC(float y){return tab(PXC,y);} static float ZC(float y){return tab(PZC,y);}
 static float HW(float y){return tab(PHW,y);} static float HD(float y){return tab(PHD,y);}
 static Mesh armor, mech, cblk, cred;
+static const V3 GR{0.7f,0.7f,0.7f}, GD{0.64f,0.64f,0.64f};   // grey metal (baked as flat two-tone)
 static float smooth01(float t){ t=clampf(t,0,1); return t*t*(3-2*t); }
 // point on leg s (+1 / -1) at height y, angle th from the front (+ toward the outer side)
 static V3 legPt(int s,float y,float thDeg,float kx,float kf,float kb,float n=2.7f){ float th=thDeg*PI/180, c=cos(th); return {s*(XC(y)+HW(y)*kx*sgnpow(sin(th),2.f/n)),y,ZC(y)+HD(y)*(c>0?kf:kb)*sgnpow(c,2.f/n)}; }
@@ -115,14 +116,16 @@ static float BX(float X){ return -(1460+X*0.5f-1688)/868.f; }        // back vie
 static void flank(Mesh&m,int s,vector<pair<float,float>> P,float f,float t){ vector<V3> O; float th=0; for(auto&q:P){ float y=PYv(q.second); th=max(th,HW(y)*0.40f); }
   for(auto&q:P){ float y=PYv(q.second); O.push_back({s*(XC(y)+HW(y)*f-th*0.5f),y,RZ(q.first)}); } slab(m,O,{(float)s,0,0},max(t,th),0.006f); }
 // curved armour shell over the core
-static void shell(Mesh&m,int s,float y0,float y1,float t0,float t1,float lift,float ch,int NA=28,int NY=16,float kx=0.93f,float kf=0.93f,float kb=0.93f){
+static void shell(Mesh&m,int s,float y0,float y1,float t0,float t1,float lift,float ch,int NA=28,int NY=16,float kx=0.93f,float kf=0.93f,float kb=0.93f,float innerDrop=0.f){
+  auto TOP=[&](float th){ return y1-innerDrop*smooth01((-sin(th*PI/180)+0.2f)/1.0f); };
   vector<vector<int>> g(NY+1,vector<int>(NA+1));
   auto pt=[&](float y,float th,float off){ V3 b=legPt(s,y,th,kx,kf,kb); V3 dth=legPt(s,y,th+0.5f,kx,kf,kb)-legPt(s,y,th-0.5f,kx,kf,kb), dy=legPt(s,y+0.004f,th,kx,kf,kb)-legPt(s,y-0.004f,th,kx,kf,kb); V3 nr=norm(cross(dth,dy)); V3 cen{s*XC(y),y,ZC(y)}; if(dot(nr,b-cen)<0) nr=nr*-1.f; return b+nr*off; };
   size_t i0=m.idx.size();
-  auto Y=[&](int j){ return y0+(y1-y0)*j/(float)NY; }; auto TH=[&](int i){ return t0+(t1-t0)*i/(float)NA; };
-  for(int j=0;j<=NY;j++) for(int i=0;i<=NA;i++){ float fy=(float)j/NY, fa=(float)i/NA; float e=min(min(fy,1-fy)*(y1-y0), min(fa,1-fa)*(t1-t0)*0.0013f); float off=lift*(0.3f+0.7f*smooth01(e/ch)); g[j][i]=m.addV(pt(Y(j),TH(i),off)); }
+  auto TH=[&](int i){ return t0+(t1-t0)*i/(float)NA; };
+  auto YY=[&](int j,int i){ return y0+(TOP(TH(i))-y0)*j/(float)NY; };
+  for(int j=0;j<=NY;j++) for(int i=0;i<=NA;i++){ float fy=(float)j/NY, fa=(float)i/NA; float e=min(min(fy,1-fy)*(y1-y0), min(fa,1-fa)*(t1-t0)*0.0013f); float off=lift*(0.3f+0.7f*smooth01(e/ch)); g[j][i]=m.addV(pt(YY(j,i),TH(i),off)); }
   for(int j=0;j<NY;j++) for(int i=0;i<NA;i++) m.quad(g[j][i],g[j+1][i],g[j+1][i+1],g[j][i+1]);
-  auto skirt=[&](int j,int i,int j2,int i2){ int a=g[j][i],b=g[j2][i2]; int c=m.addV(pt(Y(j2),TH(i2),-0.006f)),d=m.addV(pt(Y(j),TH(i),-0.006f)); m.quad(a,b,c,d); };
+  auto skirt=[&](int j,int i,int j2,int i2){ int a=g[j][i],b=g[j2][i2]; int c=m.addV(pt(YY(j2,i2),TH(i2),-0.006f)),d=m.addV(pt(YY(j,i),TH(i),-0.006f)); m.quad(a,b,c,d); };
   for(int i=0;i<NA;i++){ skirt(0,i+1,0,i); skirt(NY,i,NY,i+1); }
   for(int j=0;j<NY;j++){ skirt(j,0,j+1,0); skirt(j+1,NA,j,NA); }
   double sc=0; for(size_t k=i0;k<m.idx.size();k+=3){ V3 a=m.pos[m.idx[k]],b=m.pos[m.idx[k+1]],c=m.pos[m.idx[k+2]]; V3 n2=cross(b-a,c-a); V3 cen=(a+b+c)*(1.f/3); V3 axis{s*XC(cen.y),cen.y,ZC(cen.y)}; sc+=dot(n2,cen-axis); }
@@ -144,7 +147,7 @@ static void buildLeg(int s){
   // --- dark core following the four silhouettes
   legLoft(mech,s,0.135f,0.800f,0.01f,44);
   // --- white armour: thigh front shell, thigh back shell, shin front shell, calf-top shell
-  shell(armor,s,0.520f,0.775f,-72.f,72.f,0.012f,0.022f);
+  shell(armor,s,0.520f,0.782f,-72.f,72.f,0.012f,0.022f,28,16,0.93f,0.93f,0.93f,0.060f);
   shell(armor,s,0.605f,0.735f,118.f,242.f,0.012f,0.018f,20,10,0.93f,0.93f,0.90f);
   shell(armor,s,0.135f,0.425f,-105.f,105.f,0.010f,0.018f);
   shell(armor,s,0.335f,0.425f,128.f,232.f,0.010f,0.014f,16,8,0.93f,0.93f,0.90f);
@@ -161,27 +164,30 @@ static void buildLeg(int s){
   { float y=PYv(915); V3 c{s*XC(y),y,RZ(268)}; drumX(mech,c,0.046f,0.034f); }
   bar(armor,{s*XC(0.515f),PYv(822),RZ(352)},{s*XC(0.48f),PYv(892),RZ(402)},0.030f,0.052f,0.034f,0.062f);
   bar(armor,{s*XC(0.48f),PYv(892),RZ(402)},{s*XC(0.44f),PYv(990),RZ(372)},0.034f,0.062f,0.022f,0.040f);
-  for(int k=-1;k<=1;k+=2){ float x=s*XC(0.55f)+k*0.018f, z=ZC(0.56f)-HD(0.56f)*0.62f;
-    addCyl(mech,{x,0.618f,z},{x,0.560f,z+0.004f},0.0135f,0.0135f,20); addCyl(mech,{x,0.562f,z+0.004f},{x,0.550f,z+0.005f},0.016f,0.016f,20);
-    addCyl(mech,{x,0.552f,z+0.005f},{x,0.490f,-0.052f},0.0085f,0.0085f,16); }
+  for(int k=-1;k<=1;k+=2){ float x=s*XC(0.55f)+k*0.019f, z=ZC(0.56f)-HD(0.56f)*0.78f;
+    addCyl(mech,{x,0.622f,z},{x,0.560f,z+0.004f},0.0155f,0.0155f,24,GD); addCyl(mech,{x,0.562f,z+0.004f},{x,0.548f,z+0.005f},0.0185f,0.0185f,24,GR); addCyl(mech,{x,0.606f,z},{x,0.598f,z},0.0180f,0.0180f,24,GR);
+    addCyl(mech,{x,0.550f,z+0.005f},{x,0.488f,-0.056f},0.0095f,0.0095f,20,GR); addCyl(mech,{x,0.500f,-0.055f},{x,0.478f,-0.050f},0.015f,0.015f,20,GD); }
   // --- calf: thick cable down the back channel, the arcing hose of the side view, red lines
   cable(cblk,{{s*XC(0.34f),0.345f,ZC(0.34f)-HD(0.34f)*0.55f},{s*XC(0.28f),0.28f,ZC(0.28f)-HD(0.28f)*0.60f},{s*XC(0.20f),0.20f,ZC(0.20f)-HD(0.2f)*0.60f},{s*XC(0.13f),0.125f,-0.072f}},0.012f,{0.12f,0.55f,0.9f},14,0.015f,1.35f,0.008f);
-  cable(cblk,{{s*XC(0.36f),PYv(1105),RZ(150)},{s*XC(0.33f),PYv(1125),RZ(94)},{s*XC(0.26f),PYv(1240),RZ(82)},{s*XC(0.19f),PYv(1370),RZ(114)},{s*XC(0.13f),PYv(1462),RZ(182)}},0.0115f,{0.95f},12,0.015f,1.5f,0.008f);
+  cable(cblk,{{s*XC(0.36f),PYv(1105),RZ(150)},{s*XC(0.33f),PYv(1125),RZ(90)},{s*XC(0.26f),PYv(1240),RZ(76)},{s*XC(0.19f),PYv(1370),RZ(108)},{s*XC(0.13f),PYv(1462),RZ(184)}},0.0095f,{0.95f},12,0.015f,1.5f,0.008f);
   cable(cred,{{s*XC(0.37f),0.372f,ZC(0.37f)-HD(0.37f)*0.62f},{s*XC(0.33f),0.335f,ZC(0.33f)-HD(0.33f)*0.62f}},0.010f,{},10);
   cable(cred,{{s*(XC(0.66f)-0.030f),0.66f,ZC(0.66f)-0.050f},{s*(XC(0.58f)-0.020f),0.58f,ZC(0.58f)-0.040f},{s*XC(0.50f),0.50f,-0.058f}},0.006f,{},8);
   // --- ankle drum and the clawed foot (black bars traced from the side drawing)
   V3 A{s*XC(0.10f),PYv(1555),RZ(206)};
   drumX(mech,A,0.040f,0.031f);
   auto F=[&](float X,float Y,float dx){ float y=PYv(Y); return V3{s*XC(y)+dx,y,RZ(X)}; };
-  auto foot=[&](V3 p,V3 q,float w0,float t0,float w1,float t1){ bar(mech,p,q,w0*1.45f,t0*1.25f,w1*1.45f,t1*1.25f); };
-  foot(F(226,1475,0),A,0.034f,0.040f,0.040f,0.048f);                                   // ankle strut
-  foot(A,F(318,1622,0),0.038f,0.046f,0.032f,0.046f);                                  // instep
-  foot(F(318,1622,0),F(430,1668,0),0.030f,0.048f,0.022f,0.040f);
-  foot(F(430,1668,0),F(532,1708,0),0.022f,0.034f,0.006f,0.012f);                      // front claw
-  foot(A,F(148,1636,0),0.030f,0.034f,0.020f,0.028f);                                  // heel arm
-  foot(F(148,1636,0),F(52,1698,0),0.022f,0.030f,0.008f,0.016f);
-  foot(F(72,1472,0),F(178,1540,0),0.012f,0.014f,0.016f,0.020f);                       // rear spur
-  for(int k=-1;k<=1;k+=2){ foot(F(235,1580,k*0.022f),F(300,1660,k*0.038f),0.020f,0.020f,0.018f,0.020f); foot(F(300,1660,k*0.038f),F(372,1712,k*0.046f),0.018f,0.022f,0.008f,0.014f); }
+  auto foot=[&](V3 p,V3 q,float w0,float t0,float w1,float t1){ bar(mech,p,q,w0,t0,w1,t1); };
+  auto pad=[&](vector<pair<float,float>> P,float dx,float wid){ vector<V3> O; for(auto&q:P) O.push_back(F(q.first,q.second,dx)); slab(mech,O,{1,0,0},wid,0.004f); };
+  // flat-soled toe plate and heel plate, outlines from the side drawing (soles on the ground)
+  pad({{300,1668},{350,1628},{425,1640},{470,1672},{536,1704},{528,1720},{318,1720}},0.f,0.058f);
+  pad({{48,1700},{78,1668},{142,1656},{170,1690},{160,1720},{52,1720}},0.f,0.050f);
+  for(int k=-1;k<=1;k+=2){ pad({{262,1690},{300,1668},{372,1698},{392,1720},{270,1720}},k*0.047f,0.026f); }   // two outer toes (front view spread)
+  foot(F(226,1475,0),A,0.050f,0.050f,0.058f,0.060f);                                   // ankle strut
+  foot(A,F(330,1630,0),0.052f,0.056f,0.040f,0.054f);                                    // instep down to the toe plate
+  foot(F(330,1630,0),F(380,1690,0),0.034f,0.050f,0.026f,0.046f);
+  foot(A,F(150,1630,0),0.040f,0.040f,0.028f,0.034f); foot(F(150,1630,0),F(100,1690,0),0.030f,0.036f,0.022f,0.040f);   // heel arm
+  foot(F(72,1472,0),F(182,1545,0),0.016f,0.018f,0.022f,0.026f);                         // rear spur
+  for(int k=-1;k<=1;k+=2){ foot(F(225,1585,k*0.026f),F(300,1690,k*0.047f),0.028f,0.024f,0.022f,0.022f); addCyl(mech,A+V3{k*0.040f,0,0},A+V3{k*0.056f,0,0},0.022f,0.020f,28); }
 }
 
 static void buildPelvis(){
