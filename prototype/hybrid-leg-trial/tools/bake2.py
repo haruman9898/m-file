@@ -4,7 +4,7 @@ import sys, numpy as np
 sys.path.insert(0,'tools')
 import cams, bake
 from PIL import Image, ImageFilter
-ATLAS=4096; MAXEDGE=0.045; PW=4.0
+ATLAS=4096; MAXEDGE=0.06; PW=4.0
 def subdivide(m):
     # split every triangle whose longest edge exceeds MAXEDGE (midpoint 4-split) so each chart has enough texels for its area
     P=m['pos'].astype(np.float64); N=m['nrm'].astype(np.float64); C=m['col3'].astype(np.float64)
@@ -44,6 +44,7 @@ def main(out='output/leg.glb'):
         b1=np.clip(q[0],0,1); b2=np.clip(q[1],0,1); s=np.maximum(b1+b2,1); b1/=s; b2/=s
         charts.append((c,np.nonzero(sel),np.stack([1-b1-b2,b1,b2],1)))
     atlas=np.zeros((ATLAS,ATLAS,3),np.uint8); UV=np.zeros((T,3,2))
+    pf=np.loadtxt('work/profile.txt',skiprows=1)   # y xc hw zc hd
     cell=np.arange(T)//2; ox=(cell%cols)*C; oy=(cell//cols)*C
     for half in (0,1):
         c,(ty,tx),bary=charts[half]; tris=np.arange(half,T,2)
@@ -65,7 +66,7 @@ def main(out='output/leg.glb'):
                 acc+=smp*w[:,None]; ws+=w
                 wh=(np.maximum(0,nd)**2+0.02)*valid[ri,ci]; accH+=bake.bil(blur,col,row)*wh[:,None]; wH+=wh
             # inner faces of the legs face each other and are hidden in every drawing: mirror the outer side view onto them
-            inward=np.clip(-N[:,0]*np.sign(P[:,0]),0,1); leg=(P[:,1]<0.70)&(np.abs(P[:,0])>0.03)
+            inward=np.clip(-N[:,0]*np.sign(P[:,0]),0,1); leg=(P[:,1]<0.70)&(np.abs(P[:,0])>0.03)&(np.abs(P[:,0])<np.interp(P[:,1],pf[:,0],pf[:,1])-0.45*np.interp(P[:,1],pf[:,0],pf[:,2]))   # only the real inner wall of a leg
             for v,side in (('right',P[:,0]>0),('left',P[:,0]<0)):
                 col,row,ci,ri=proj[v]; w=inward**PW*(leg&side)*valid[ri,ci]*0.9
                 acc+=bake.bil(src2,col,row)*w[:,None]; ws+=w

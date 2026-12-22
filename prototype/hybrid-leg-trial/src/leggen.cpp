@@ -135,10 +135,11 @@ static void shell(Mesh&m,int s,float y0,float y1,float t0,float t1,float lift,fl
   if(sc<0) for(size_t k=i0;k<m.idx.size();k+=3) swap(m.idx[k+1],m.idx[k+2]);
 }
 // closed loft of one leg's core; the back is recessed where the drawing shows open mechanism
-static float backK(float y){ auto dip=[&](float a,float b){ return smooth01((y-a)/0.03f)*smooth01((b-y)/0.03f); }; return 0.90f-0.45f*max(dip(0.49f,0.62f),dip(0.14f,0.33f)); }
+static float backK(float y,float thDeg){ auto dip=[&](float a,float b){ return smooth01((y-a)/0.055f)*smooth01((b-y)/0.055f); };   // shallow, gently ramped recess behind the pistons and in the calf
+  return 0.90f-0.30f*max(dip(0.47f,0.64f),dip(0.12f,0.35f)); }
 static void legLoft(Mesh&m,int s,float y0,float y1,float step,int S){
   size_t i0=m.idx.size(); vector<vector<int>> ring; vector<float> ys; for(float y=y0;y<y1+1e-4f;y+=step) ys.push_back(min(y,y1));
-  for(float y:ys){ vector<int> r; for(int i=0;i<S;i++) r.push_back(m.addV(legPt(s,y,360.f*i/S,0.90f,0.90f,backK(y)))); ring.push_back(r); }
+  for(float y:ys){ vector<int> r; for(int i=0;i<S;i++) r.push_back(m.addV(legPt(s,y,360.f*i/S,0.90f,0.90f,backK(y,360.f*i/S)))); ring.push_back(r); }
   for(size_t i=0;i+1<ring.size();i++) for(int k=0;k<S;k++){ int k2=(k+1)%S; m.quad(ring[i][k],ring[i+1][k],ring[i+1][k2],ring[i][k2]); }
   for(int e=0;e<2;e++){ auto&r=ring[e?ring.size()-1:0]; V3 c{0,0,0}; for(int i:r) c=c+m.pos[i]; c=c*(1.f/S); int ci=m.addV(c); for(int i=0;i<S;i++){ int j=(i+1)%S; if(e==0) m.tri(ci,r[i],r[j]); else m.tri(ci,r[j],r[i]); } }
   fixWinding(m,i0);
@@ -151,7 +152,7 @@ static void buildLeg(int s){
   legLoft(mech,s,0.135f,0.800f,0.01f,44);
   // --- white armour: thigh front shell, thigh back shell, shin front shell, calf-top shell
   shell(armor,s,0.520f,0.782f,-72.f,72.f,0.012f,0.022f,28,16,0.93f,0.93f,0.93f,0.060f);
-  shell(armor,s,0.605f,0.735f,118.f,242.f,0.012f,0.018f,20,10,0.93f,0.93f,0.90f);
+  shell(armor,s,0.605f,0.735f,118.f,242.f,0.012f,0.018f,20,10,0.93f,0.93f,0.90f,0.055f);
   shell(armor,s,0.135f,0.425f,-105.f,105.f,0.010f,0.018f);
   shell(armor,s,0.335f,0.425f,128.f,232.f,0.010f,0.014f,16,8,0.93f,0.93f,0.90f);
   // --- outer flank plates, outlines traced from the side drawing (so the painting lands exactly)
@@ -170,11 +171,11 @@ static void buildLeg(int s){
   { // knee cap: one plate, outline from the front drawing
     auto K=[&](float X,float Y){ float y=PYv(Y); float dx=FX(X)-FX(222); return V3{s*(XC(y)-dx),y,0.040f}; };
     slab(armor,{K(196,822),K(250,825),K(272,880),K(264,985),K(235,1004),K(192,1000),K(172,900)},{0,0,1},0.042f,0.008f); }
-  for(int k=-1;k<=1;k+=2){ float x=s*XC(0.55f)+k*0.022f, z=ZC(0.56f)-HD(0.56f)*0.82f;   // twin hydraulic cylinders behind the knee: dark sleeve, long bright rod
-    addCyl(mech,{x,0.645f,z+0.014f},{x,0.578f,z+0.002f},0.0140f,0.0140f,28,GD);
-    addCyl(mech,{x,0.582f,z+0.003f},{x,0.570f,z+0.001f},0.0162f,0.0162f,28,GR);
-    addCyl(mech,{x,0.572f,z+0.001f},{x,0.488f,-0.057f},0.0078f,0.0078f,20,GR);
-    addCyl(mech,{x-0.010f,0.482f,-0.056f},{x+0.010f,0.482f,-0.056f},0.0115f,0.0115f,20,GD); }
+  { float z=ZC(0.56f)-HD(0.56f)*0.80f;   // twin hydraulic cylinders behind the knee, placed exactly where the back drawing has them (so its painting lands on them)
+    for(float X:{215.f,282.f}){ float x=s*BX(X);
+      addCyl(mech,{x,0.645f,z+0.014f},{x,0.552f,z},0.0165f,0.0165f,10);
+      addCyl(mech,{x,0.556f,z},{x,0.546f,z},0.0180f,0.0180f,10);
+      addCyl(mech,{x,0.548f,z},{x,0.486f,-0.056f},0.0100f,0.0100f,8); } }
   // --- calf: thick cable down the back channel, the arcing hose of the side view, red lines
   cable(cblk,{{s*XC(0.34f),0.345f,ZC(0.34f)-HD(0.34f)*0.55f},{s*XC(0.28f),0.28f,ZC(0.28f)-HD(0.28f)*0.60f},{s*XC(0.20f),0.20f,ZC(0.20f)-HD(0.2f)*0.60f},{s*XC(0.13f),0.125f,-0.072f}},0.012f,{0.12f,0.55f,0.9f},14,0.015f,1.35f,0.008f);
   cable(cblk,{{s*XC(0.36f),PYv(1105),RZ(150)},{s*XC(0.33f),PYv(1125),RZ(90)},{s*XC(0.26f),PYv(1240),RZ(76)},{s*XC(0.19f),PYv(1370),RZ(108)},{s*XC(0.13f),PYv(1462),RZ(184)}},0.0095f,{0.95f},12,0.015f,1.5f,0.008f);
@@ -202,7 +203,6 @@ static void buildPelvis(){
   // dark core of the hips
   ellipsoid(mech,{0,0.860f,-0.004f},{0.098f,0.098f,0.078f},0,0,40,28,0.8f);
   ellipsoid(mech,{0,0.935f,-0.010f},{0.098f,0.034f,0.070f},0,0,32,16,0.6f);
-  bar(armor,{-0.108f,0.968f,-0.078f},{0.108f,0.968f,-0.078f},0.022f,0.020f,0.022f,0.020f);
   auto zF=[&](float y){ return y>0.88f? 0.125f-(y-0.88f)*0.65f : 0.118f; };
   auto zB=[&](float y){ return y>0.89f? -0.105f+(y-0.89f)*0.25f : -0.100f+(0.89f-y)*0.10f; };
   auto FP=[&](vector<pair<float,float>> P,float dz,float t){ vector<V3> O; for(auto&q:P){ float y=PYv(q.second); O.push_back({FX(q.first),y,zF(y)+dz}); } slab(armor,O,{0,0,1},t); };
