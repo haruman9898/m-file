@@ -160,7 +160,6 @@ static void buildLeg(int s){
   flank(armor,s,{{200,192},{300,172},{392,262},{416,360},{368,446},{262,500},{172,405},{158,282}},0.99f,0.032f);      // hip cap
   flank(armor,s,{{262,512},{420,378},{478,432},{470,620},{445,762},{384,872},{300,800},{246,640},{232,532}},0.97f,0.026f); // thigh flank
   flank(armor,s,{{172,456},{232,520},{262,700},{214,716},{166,600}},0.90f,0.016f);                                  // upper back plate
-  flank(armor,s,{{340,830},{420,830},{432,940},{380,1000},{335,985},{350,900}},0.85f,0.016f);                       // knee front flank
   flank(armor,s,{{100,1062},{180,975},{270,970},{352,1062},{322,1180},{200,1212},{148,1150}},0.95f,0.018f);        // calf upper
   flank(armor,s,{{200,1212},{322,1180},{298,1330},{296,1478},{246,1516},{204,1440},{204,1300}},0.90f,0.016f);      // calf lower
   // --- hip socket: shallow grey discs on the outer face (textured from the side drawing), kept inside the silhouette
@@ -169,17 +168,25 @@ static void buildLeg(int s){
     D(x-0.010f,x+0.008f,0.035f,GD); D(x+0.007f,x+0.011f,0.028f,GR); D(x+0.010f,x+0.013f,0.021f,GD); D(x+0.012f,x+0.015f,0.017f,GR); }
   // --- knee: drum across the leg, boxy knee cap in front, piston rods from the thigh down the back
   { float y=PYv(915); V3 c{s*XC(y),y,RZ(268)}; drumX(mech,c,0.046f,0.034f); }
-  { // knee cap: one plate, outline from the front drawing
-    auto K=[&](float X,float Y){ float y=PYv(Y); float dx=FX(X)-FX(222); return V3{s*(XC(y)-dx),y,0.050f}; };
-    slab(armor,{K(196,822),K(250,825),K(272,880),K(264,985),K(235,1004),K(192,1000),K(172,900)},{0,0,1},0.042f,0.008f); }
+  { // knee cap: a single closed block lofted from the front-drawing outline (back face, shoulder, chamfered front face)
+    float cy=PYv(910), cx=s*(XC(cy)); auto K=[&](float X,float Y,float z,float sc){ float y=cy+(PYv(Y)-cy)*sc; return V3{cx+s*(FX(X)-FX(222))*sc,y,z}; };
+    float O[7][2]={{198,824},{248,826},{270,882},{262,984},{238,1004},{196,1000},{176,902}}; float Zs[4]={0.018f,0.050f,0.066f,0.072f}, Sc[4]={0.94f,1.0f,0.86f,0.62f};
+    size_t i0=armor.idx.size(); const V3 KT{0.9f,0.9f,0.9f};
+    vector<vector<V3>> R(4); for(int l=0;l<4;l++) for(auto&o:O) R[l].push_back(K(o[0],o[1],Zs[l],Sc[l]));
+    auto tri=[&](V3 a,V3 b,V3 c){ armor.tri(armor.addV(a,KT),armor.addV(b,KT),armor.addV(c,KT)); };
+    for(int l=0;l<3;l++) for(int k=0;k<7;k++){ int k2=(k+1)%7; tri(R[l][k],R[l+1][k],R[l+1][k2]); tri(R[l][k],R[l+1][k2],R[l][k2]); }
+    for(int k=1;k<6;k++){ tri(R[0][0],R[0][k],R[0][k+1]); tri(R[3][0],R[3][k+1],R[3][k]); }
+    fixWinding(armor,i0); }
   { float z=ZC(0.56f)-HD(0.56f)*0.80f;   // twin hydraulic cylinders behind the knee, placed exactly where the back drawing has them (so its painting lands on them)
     for(float X:{215.f,282.f}){ float x=s*BX(X);
       addCyl(mech,{x,0.645f,z+0.014f},{x,0.552f,z},0.0165f,0.0165f,10);
       addCyl(mech,{x,0.556f,z},{x,0.546f,z},0.0180f,0.0180f,10);
       addCyl(mech,{x,0.548f,z},{x,0.486f,-0.056f},0.0100f,0.0100f,8); } }
   // --- calf: thick cable down the back channel, the arcing hose of the side view, red lines
-  cable(cblk,{{s*XC(0.34f),0.345f,ZC(0.34f)-HD(0.34f)*0.55f},{s*XC(0.28f),0.28f,ZC(0.28f)-HD(0.28f)*0.60f},{s*XC(0.20f),0.20f,ZC(0.20f)-HD(0.2f)*0.60f},{s*XC(0.13f),0.125f,-0.072f}},0.012f,{0.12f,0.55f,0.9f},14,0.015f,1.35f,0.008f);
-  cable(cblk,{{s*XC(0.36f),PYv(1105),RZ(150)},{s*XC(0.33f),PYv(1125),RZ(90)},{s*XC(0.26f),PYv(1240),RZ(76)},{s*XC(0.19f),PYv(1370),RZ(108)},{s*XC(0.13f),PYv(1462),RZ(184)}},0.0095f,{0.95f},12,0.015f,1.5f,0.008f);
+  { size_t v0=cblk.pos.size(); cable(cblk,{{s*XC(0.36f),PYv(1105),RZ(150)},{s*XC(0.33f),PYv(1125),RZ(96)},{s*XC(0.26f),PYv(1240),RZ(86)},{s*XC(0.19f),PYv(1370),RZ(116)},{s*XC(0.13f),PYv(1462),RZ(180)}},0.0068f,{},12,0.015f);
+    addCyl(cred,{s*XC(0.345f),PYv(1120),RZ(108)},{s*XC(0.322f),PYv(1148),RZ(94)},0.0095f,0.0095f,10);
+    for(size_t i=v0;i<cblk.col.size();i++) cblk.col[i]={0.2f,0.2f,0.2f};   // flat black
+    addCyl(mech,{s*XC(0.355f),PYv(1098),RZ(152)},{s*XC(0.342f),PYv(1122),RZ(112)},0.0095f,0.0095f,10); addCyl(mech,{s*XC(0.14f),PYv(1440),RZ(166)},{s*XC(0.125f),PYv(1478),RZ(188)},0.0100f,0.0100f,10); }
   cable(cred,{{s*XC(0.37f),0.372f,ZC(0.37f)-HD(0.37f)*0.62f},{s*XC(0.33f),0.335f,ZC(0.33f)-HD(0.33f)*0.62f}},0.010f,{},10);
   cable(cred,{{s*(XC(0.66f)-0.030f),0.66f,ZC(0.66f)-0.050f},{s*(XC(0.58f)-0.020f),0.58f,ZC(0.58f)-0.040f},{s*XC(0.50f),0.50f,-0.058f}},0.006f,{},8);
   // --- ankle drum and the clawed foot (black bars traced from the side drawing)
@@ -187,17 +194,22 @@ static void buildLeg(int s){
   drumX(mech,A,0.040f,0.031f);
   auto F=[&](float X,float Y,float dx){ float y=PYv(Y); return V3{s*XC(y)+dx,y,RZ(X)}; };
   auto foot=[&](V3 p,V3 q,float w0,float t0,float w1,float t1){ bar(mech,p,q,w0,t0,w1,t1); };
-  auto pad=[&](vector<pair<float,float>> P,float dx,float wid){ vector<V3> O; for(auto&q:P) O.push_back(F(q.first,q.second,dx)); slab(mech,O,{1,0,0},wid,0.004f); };
-  // flat-soled toe plate and heel plate, outlines from the side drawing (soles on the ground)
-  pad({{300,1668},{350,1628},{425,1640},{470,1672},{536,1704},{528,1720},{318,1720}},0.f,0.058f);
-  pad({{48,1700},{78,1668},{142,1656},{170,1690},{160,1720},{52,1720}},0.f,0.050f);
-  for(int k=-1;k<=1;k+=2){ pad({{262,1690},{300,1668},{372,1698},{392,1720},{270,1720}},k*0.047f,0.026f); }   // two outer toes (front view spread)
-  foot(F(226,1475,0),A,0.050f,0.050f,0.058f,0.060f);                                   // ankle strut
-  foot(A,F(330,1630,0),0.052f,0.056f,0.040f,0.054f);                                    // instep down to the toe plate
-  foot(F(330,1630,0),F(380,1690,0),0.034f,0.050f,0.026f,0.046f);
-  foot(A,F(150,1630,0),0.040f,0.040f,0.028f,0.034f); foot(F(150,1630,0),F(100,1690,0),0.030f,0.036f,0.022f,0.040f);   // heel arm
-  foot(F(72,1472,0),F(182,1545,0),0.016f,0.018f,0.022f,0.026f);                         // rear spur
-  for(int k=-1;k<=1;k+=2){ foot(F(225,1585,k*0.026f),F(300,1690,k*0.047f),0.028f,0.024f,0.022f,0.022f); addCyl(mech,A+V3{k*0.040f,0,0},A+V3{k*0.056f,0,0},0.022f,0.020f,28); }
+  auto pad=[&](vector<pair<float,float>> P,float dx,float wid){ vector<V3> O; for(auto&q:P) O.push_back(F(q.first,q.second,dx)); slab(mech,O,{1,0,0},wid); };
+  // toe: a low pointed blade with a raised knuckle
+  pad({{318,1682},{360,1640},{420,1650},{542,1712},{536,1720},{325,1720}},0.f,0.030f);
+  pad({{420,1650},{436,1622},{458,1668}},0.f,0.012f);
+  // heel: pointed blade on the ground, curved arm up to the ankle
+  pad({{45,1716},{92,1694},{136,1650},{176,1664},{166,1720},{52,1720}},0.f,0.026f);
+  foot(F(150,1662,0),F(178,1600,0),0.024f,0.028f,0.020f,0.030f); foot(F(178,1600,0),A,0.020f,0.030f,0.030f,0.040f);
+  foot(F(226,1475,0),A,0.040f,0.046f,0.048f,0.056f);                                    // ankle strut
+  // instep: two thin link plates with a gap between them
+  for(int k=-1;k<=1;k+=2){ pad({{238,1548},{292,1540},{430,1650},{392,1688},{262,1606}},k*0.018f,0.009f); }
+  for(float t:{0.35f,0.75f}){ V3 p=F(262,1562,0)*(1-t)+F(400,1662,0)*t; addCyl(mech,p+V3{-0.022f,0,0},p+V3{0.022f,0,0},0.0075f,0.0075f,10); }   // cross pins
+  foot(F(72,1472,0),F(150,1525,0),0.007f,0.008f,0.008f,0.009f); foot(F(150,1525,0),F(185,1552,0),0.016f,0.018f,0.018f,0.022f);   // rear spur
+  // two side claws splayed outward, tapering to points (front-view silhouette)
+  for(int k=-1;k<=1;k+=2){ V3 a=A+V3{k*0.026f,-0.012f,0.012f}, m=F(292,1652,k*0.046f), t=F(372,1718,k*0.058f);
+    foot(a,m,0.016f,0.014f,0.014f,0.014f); foot(m,t,0.018f,0.020f,0.004f,0.006f); pad({{262,1704},{292,1668},{318,1720},{258,1720}},k*0.050f,0.014f);
+    addCyl(mech,A+V3{k*0.040f,0,0},A+V3{k*0.054f,0,0},0.022f,0.020f,28); addCyl(mech,A+V3{k*0.054f,0,0},A+V3{k*0.059f,0,0},0.012f,0.011f,20); }
 }
 
 static void buildPelvis(){

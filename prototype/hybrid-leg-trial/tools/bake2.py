@@ -80,6 +80,10 @@ def main(out='output/leg.glb'):
             back=np.clip(-N[:,2],0,1)[:,None]   # faces turned away from the usual key light: lift the white so it matches the back drawing
             colr=np.where((mesh==0)[:,None],np.minimum(colr*(1+0.24*back),250),colr)
             tint=np.einsum('kj,nj->nk',bary,CV[F[ids]]).reshape(-1)
+            kn=(tint>0.85)&(tint<0.95)
+            if kn.any():
+                Q=P[kn].copy(); cxs=np.sign(Q[:,0])*np.interp(0.47,pf[:,0],pf[:,1]); Q[:,0]=cxs+(Q[:,0]-cxs)*0.92; Q[:,1]=0.47+(Q[:,1]-0.47)*0.97
+                c2,r2,_=bake.project(Q,'front'); colr[kn]=bake.bil(src2,c2,r2)
             colr[tint<0.5]=(34,34,37)
             colr[(tint>0.6)&(tint<0.675)]=(72,72,78); colr[(tint>=0.675)&(tint<0.8)]=(196,196,204)
             X=(ox[ids][:,None]+tx[None]).reshape(-1); Y=(oy[ids][:,None]+ty[None]).reshape(-1)
