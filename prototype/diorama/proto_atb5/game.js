@@ -180,7 +180,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })); beam.visible = false; scene.add(beam);
   let beamT = 0;
   const seg = (m, a, b) => { const d = b.clone().sub(a), len = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); };
-  const muzzleW = (u) => { const o = V3(0, 0, 0); u.player.gunMount.localToWorld(o); const f = V3(Math.sin(u.yaw), 0, Math.cos(u.yaw)); return o.addScaledVector(f, u.weapon === 'mg' ? 0.9 : 1.4).add(V3(0, 0.1, 0)); };
+  const muzzleW = (u) => { u.player.kick(); return u.player.muzzle(V3()); };
   function fireBullet(u, tp, part, gun, aim, hit) {
     const b = bullets.find(b => !b.on); if (!b) return;
     const from = muzzleW(u); b.to.copy(tp).add(hit ? V3(R() * 0.8, R() * 0.8, R() * 0.8) : V3(R() * 5 + (rnd() < 0.5 ? -2 : 2), 0, R() * 3));
@@ -562,13 +562,13 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     // 各機
     const tp = garm.partWorld('core', V3());
     for (const u of units) {
-      if (u.dead) { u.lean = lerp(u.lean, 0, 0.1); u.fall = Math.min(1, (u.fall || 0) + dt * 2.5); u.player.root.position.copy(u.pos); u.player.root.rotation.z = u.fall * 1.45; u.player.root.rotation.y = u.yaw; u.fxT -= dt; if (u.fxT <= 0 && dt > 0) { u.fxT = 0.3; puff(u.pos.clone().add(V3(0, 0.8, 0)), 0x3a3032, 0.3, 1.0, 1.2, V3(R() * 0.5, 1.5, R() * 0.5), 0.2, 0.7); } continue; }
+      if (u.dead) { u.lean = lerp(u.lean, 0, 0.1); u.fall = Math.min(1, (u.fall || 0) + dt * 2.5); u.player.root.position.copy(u.pos); u.player.root.rotation.z = u.fall * 1.45; u.player.root.rotation.y = u.yaw; u.player.animate({ dt, dead: true }); u.fxT -= dt; if (u.fxT <= 0 && dt > 0) { u.fxT = 0.3; puff(u.pos.clone().add(V3(0, 0.8, 0)), 0x3a3032, 0.3, 1.0, 1.2, V3(R() * 0.5, 1.5, R() * 0.5), 0.2, 0.7); } continue; }
       if (u.exec) updateExec(u, dt);
       if (!u.exec || u.exec.type !== 'move') u.lean = Math.max(u.lean - dt * 5, 0);
       u.pos.y = groundY(u.pos.x, u.pos.z);
       if (!G.over) { const want = Math.atan2(tp.x - u.pos.x, tp.z - u.pos.z); if (!(u.exec && u.exec.type === 'move')) { let da = want - u.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); u.yaw += da * Math.min(1, dt * 10); } }
       const pl = u.player; pl.root.position.copy(u.pos); pl.root.rotation.y = u.yaw;
-      pl.holder.rotation.x = u.lean * 0.45; pl.holder.position.y = -u.lean * 0.5; pl.root.scale.y = 1 - u.lean * 0.12;
+      const ex = u.exec; pl.animate({ dt, moving: ex && ex.type === 'move', shooting: ex && ex.type === 'shoot' ? ex.gun : null, target: ex && ex.type === 'shoot' ? garm.partWorld(ex.part, V3()) : null });
     }
     bullets.forEach(b => { if (!b.on) return; const d = b.to.clone().sub(b.m.position), l = d.length(), s = b.speed * dt; if (l <= s) { b.on = false; b.m.visible = false; spark(b.to); if (b.hit) damagePart(b.part, b.dmg, b.gun, b.aim); else pop(b.part).miss++; } else b.m.position.addScaledVector(d, s / l); });
     if (beamT > 0) { beamT -= dt; beam.material.opacity = beamT / 0.14; if (beamT <= 0) beam.visible = false; }
