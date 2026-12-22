@@ -4,14 +4,30 @@ blender -b -P process.py -- --input raw.glb --spec rig_spec.json --outdir out [-
 import os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
+from common import _cut
 a=args('input','spec','outdir',variants='game,high')
 S=json.load(open(a.spec,encoding='utf-8'));B=S['bake']
 o,bm=load_source(a.input,S)
 symmetrize(bm)
 for R_ in S.get('rebuild',[]):
-    q=R_['remove']
-    def hit(c): x,y,z=abs(c.x),c.z,-c.y; return all(q[k][0]<=v<q[k][1] for k,v in (('ax',x),('y',y),('z',z)))
+    q=R_.get('remove')
+    if not q: continue
+    def hit(c,pad=0): x,y,z=abs(c.x),c.z,-c.y; return all(q[k][0]-pad<=v<q[k][1]+pad for k,v in (('ax',x),('y',y),('z',z)))
+    for key,axis,sg in (('ax',0,(1,-1)),('y',2,(1,)),('z',1,(-1,))):   # 箱の面で割ってから消す(縁をそろえる)
+        for v in q[key]:
+            for s_ in sg: _cut(bm,axis,s_*v,near=lambda c:hit(c,0.02))
     bmesh.ops.delete(bm,geom=[f for f in bm.faces if hit(f.calc_center_median())],context='FACES')
+    seen=set();junk=[]   # 消した後に残る小さな切れ端
+    for f in bm.faces:
+        if f in seen or not hit(f.calc_center_median(),0.02): continue
+        st=[f];seen.add(f);g=[]
+        while st:   # かたまりは最後までたどる(途中で止めると残りが小片に見える)
+            a_=st.pop();g.append(a_)
+            for e in a_.edges:
+                for h in e.link_faces:
+                    if h not in seen: seen.add(h);st.append(h)
+        if len(g)<3000: junk+=g
+    bmesh.ops.delete(bm,geom=junk,context='FACES')
 precut(bm,S);names,lab=classify(bm,S)
 for f in bm.faces: f.material_index=int(lab[f.index]);f.smooth=True
 src_mat=o.data.materials[0]
@@ -95,21 +111,39 @@ def tube(b,path,radius,sides):
     fs+=[b.faces.new(list(reversed(rings[0]))),b.faces.new(rings[-1])]
     return fs
 
-def add_rebuilt(ob,part):
-    b=bmesh.new();b.from_mesh(ob.data)
-    for R_ in S.get('rebuild',[]):
+def plate(b,R_):
+    """背面へ張り出す六角の板。奥(back+depth)は元の形に埋め、背面の縁を面取りする"""
+    cx,cy=R_['center'];w=R_['width']/2;wb=R_.get('bottom_width',R_['width'])/2;h=R_['height']/2;c=R_['chamfer'];z0=R_['back'];z1=z0+R_['depth']
+    def ring(z,i):   # 上が広い台形(角を落とした六角)
+        return [b.verts.new(bl((cx+x,cy+y,z))) for x,y in ((-w+i,h-i-c),(-w+i+c,h-i),(w-i-c,h-i),(w-i,h-i-c),(wb-i,-h+i),(-wb+i,-h+i))]
+    r0,r1,r2=ring(z1,0),ring(z0+c,0),ring(z0,c)
+    fs=[b.faces.new((p[k],p[(k+1)%6],q[(k+1)%6],q[k])) for p,q in ((r0,r1),(r1,r2)) for k in range(6)]
+    return fs+[b.faces.new(r0),b.faces.new(r2)]
+
+def rebuild_items(part):
+    """(番号, 設定, 鏡映の符号)。右の部位は左の部位を鏡映して作るのでここには出ない"""
+    for j,R_ in enumerate(S.get('rebuild',[])):
         if R_['part']!=part: continue
-        for sx in (1,-1):
-            fs=tube(b,[[sx*p[0],p[1],p[2]] for p in R_['path']],R_['radius'],R_['sides'])
-            bmesh.ops.recalc_face_normals(b,faces=fs)
-            for f in fs: f.material_index=1;f.smooth=True
+        for sx in ((1,-1) if R_.get('mirror') else (1,)): yield j,R_,sx
+
+def build_rebuilt(b,part):
+    for j,R_,sx in rebuild_items(part):
+        if R_['type']=='plate': fs=plate(b,R_)
+        else: fs=tube(b,[[sx*p[0],p[1],p[2]] for p in R_['path']],R_['radius'],R_['sides'])
+        bmesh.ops.recalc_face_normals(b,faces=fs)
+        for f in fs: f.material_index=2+j;f.smooth=R_['type']=='tube'
+
+def add_rebuilt(ob,part):
+    b=bmesh.new();b.from_mesh(ob.data);build_rebuilt(b,part)
     bmesh.ops.triangulate(b,faces=b.faces[:]);b.to_mesh(ob.data);b.free()
 
-def rebuilt_tris(part):   # 管は左右2本
-    return sum(2*(2*R_['sides']*(len(R_['path'])-1)+2*(R_['sides']-2)) for R_ in S.get('rebuild',[]) if R_['part']==part)
+def rebuilt_info(part):
+    b=bmesh.new();build_rebuilt(b,part);bmesh.ops.triangulate(b,faces=b.faces[:])
+    n=len(b.faces);V_=np.array([v.co[:] for v in b.verts]).reshape(-1,3);b.free()
+    return n,V_
 
 def lowpoly(high,name,target,part):
-    target-=rebuilt_tris(part)
+    target-=rebuilt_info(part)[0]
     lo=high.copy();lo.data=high.data.copy();lo.name=name;sc.collection.objects.link(lo)
     select(lo,active=lo)
     for _ in range(3):
@@ -118,7 +152,9 @@ def lowpoly(high,name,target,part):
         m=lo.modifiers.new('d','DECIMATE');m.ratio=target*0.98/n;m.use_collapse_triangulate=True
         bpy.ops.object.modifier_apply(modifier=m.name)
     add_rebuilt(lo,part)
-    cap_faces=[p.index for p in lo.data.polygons if p.material_index==1]
+    cap_faces={}   # 単色で塗る面: 1=切り口の蓋、2以上=作り直した部品
+    for p in lo.data.polygons:
+        if p.material_index>=1: cap_faces.setdefault(p.material_index,[]).append(p.index)
     lo.data.materials.clear()
     while lo.data.uv_layers: lo.data.uv_layers.remove(lo.data.uv_layers[0])
     lo.data.uv_layers.new(name='UVMap')
@@ -128,24 +164,32 @@ def lowpoly(high,name,target,part):
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(45))
     return lo,cap_faces
 
-def paint_caps(lo,cap_faces,imgs,size):
-    """切り口の蓋を単色にする(ベイクだと周りを拾ってざらつく)"""
-    uv=lo.data.uv_layers[0].data;mask=np.zeros((size,size),bool)
-    for i in cap_faces:
-        P=np.array([uv[l].uv[:] for l in lo.data.polygons[i].loop_indices])*size-0.5
-        x0,y0=np.clip(np.floor(P.min(0)).astype(int)-2,0,size-1);x1,y1=np.clip(np.ceil(P.max(0)).astype(int)+3,0,size)
-        X,Y=np.meshgrid(np.arange(x0,x1),np.arange(y0,y1))
-        area=(P[1,0]-P[0,0])*(P[2,1]-P[0,1])-(P[1,1]-P[0,1])*(P[2,0]-P[0,0])
-        if abs(area)<1e-9: continue
-        inside=np.ones(X.shape,bool)
-        for k in range(3):
-            p0,p1=P[k],P[(k+1)%3];d=p1-p0;e=(d[0]*(Y-p0[1])-d[1]*(X-p0[0]))*np.sign(area)
-            inside&=e>=-1.5*np.linalg.norm(d)   # 1.5px の余白
-        mask[y0:y1,x0:x1]|=inside
-    h=S['internal_frame']['color']
-    fill={'alb':[int(h[i:i+2],16)/255 for i in (1,3,5)]+[1],'nrm':[0.5,0.5,1,1],'orm':[0.6,0.7,0.3,1]}
+def paint_caps(lo,groups,imgs,size):
+    """蓋と作り直した部品を単色にする(ベイクだと周りを拾ってざらつく)"""
+    uv=lo.data.uv_layers[0].data
+    arrs={}
     for k,img in imgs.items():
-        v=np.empty(size*size*4,np.float32);img.pixels.foreach_get(v);v=v.reshape(size,size,4);v[mask]=fill[k];img.pixels.foreach_set(v.ravel())
+        v=np.empty(size*size*4,np.float32);img.pixels.foreach_get(v);arrs[k]=v.reshape(size,size,4)
+    for mi,faces in groups.items():
+        mask=np.zeros((size,size),bool)
+        for i in faces:
+            P=np.array([uv[l].uv[:] for l in lo.data.polygons[i].loop_indices])*size-0.5
+            x0,y0=np.clip(np.floor(P.min(0)).astype(int)-2,0,size-1);x1,y1=np.clip(np.ceil(P.max(0)).astype(int)+3,0,size)
+            X,Y=np.meshgrid(np.arange(x0,x1),np.arange(y0,y1))
+            area=(P[1,0]-P[0,0])*(P[2,1]-P[0,1])-(P[1,1]-P[0,1])*(P[2,0]-P[0,0])
+            if abs(area)<1e-9: continue
+            inside=np.ones(X.shape,bool)
+            for k in range(3):
+                p0,p1=P[k],P[(k+1)%3];d=p1-p0;e=(d[0]*(Y-p0[1])-d[1]*(X-p0[0]))*np.sign(area)
+                inside&=e>=-1.5*np.linalg.norm(d)   # 1.5px の余白
+            mask[y0:y1,x0:x1]|=inside
+        R_=None if mi==1 else S['rebuild'][mi-2]
+        h=S['internal_frame']['color'] if R_ is None else R_['color']
+        arrs['alb'][mask]=[int(h[i:i+2],16)/255 for i in (1,3,5)]+[1]
+        arrs['nrm'][mask]=[0.5,0.5,1,1]
+        if R_ is None: arrs['orm'][mask]=[0.6,0.7,0.3,1]
+        else: arrs['orm'][mask,1]=R_['rough'];arrs['orm'][mask,2]=R_['metal']   # AOは焼いた値を残す
+    for k,img in imgs.items(): img.pixels.foreach_set(arrs[k].ravel())
 
 def bake(high,lo,size,cap_faces):
     m=bpy.data.materials.new(lo.name);m.use_nodes=True;t=m.node_tree;lo.data.materials.append(m)
@@ -167,6 +211,9 @@ def bake(high,lo,size,cap_faces):
     def arr(i): v=np.empty(size*size*4,np.float32);i.pixels.foreach_get(v);return v.reshape(-1,4)
     orm=arr(maps['orm']);orm[:,0]=arr(maps['ao'])[:,0];orm[:,3]=1
     maps['orm'].pixels.foreach_set(orm.ravel())
+    n_=arr(maps['nrm']);bad=n_[:,2]*2-1<B['normal_min_z']   # 裏面に当たった焼き損じ(黒い欠けに見える)は平らに戻す
+    n_[bad,:3]=(0.5,0.5,1.0);maps['nrm'].pixels.foreach_set(n_.ravel())
+    print('NRM fixed',lo.name,round(float(bad.mean())*100,2),'%',flush=True)
     paint_caps(lo,cap_faces,{k:maps[k] for k in ('alb','orm','nrm')},size)
     for k in ('alb','orm','nrm'): maps[k].pack()
     # glTF用マテリアル
@@ -205,7 +252,7 @@ for var in a.variants.split(','):
     for n,(high,open_edges) in highs.items():
         P=S['parts'][n];sym='_L_' not in n
         lo,cap_faces=lowpoly(high,f'{var}_{n}',P['max_tris']*V['tri_scale'],n)
-        print('CAPS',n,sum(p.material_index==1 for p in high.data.polygons),len(cap_faces),flush=True)
+        print('CAPS',n,{k:len(v) for k,v in cap_faces.items()},flush=True)
         bake(high,lo,V['texture'],cap_faces)
         todo=[(n,lo,P)]
         if not sym:
@@ -218,8 +265,8 @@ for var in a.variants.split(','):
             if [x.get('name') for x in J_['nodes']]!=[pn]: rep['errors'].append(f'{pn}: ノード名が違う')
             H_=highs[n][0];W=np.array([v.co[:] for v in H_.data.vertices]);U=np.array([v.co[:] for v in ob.data.vertices])
             if pn!=n: W=W*(-1,1,1)
-            extra=[bl((s*p[0],p[1],p[2]))[:] for R_ in S.get('rebuild',[]) if R_['part']==pn for p in R_['path'] for s in (1,-1)]
-            if extra: W=np.vstack([W,extra])   # 作り直した管の範囲も元の形に含める
+            extra=rebuilt_info(n)[1]
+            if len(extra): W=np.vstack([W,extra*((-1,1,1) if pn!=n else (1,1,1))])   # 作り直した部品も元の形に含める
             gap=float(max(np.abs(U.min(0)-W.min(0)).max(),np.abs(U.max(0)-W.max(0)).max()))
             if gap>S['check']['part_bbox_tol']: rep['errors'].append(f'{pn}: 外接箱が元の形から {gap*1000:.1f}mm ずれ')
             zs.extend((U[:,2].min(),U[:,2].max()))

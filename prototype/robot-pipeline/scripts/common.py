@@ -61,8 +61,9 @@ def precut(bm,S):
                     else: a,b,ai=(0,-u0,v0),(0,-u1,v1),0
                     a=mathutils.Vector(a);b=mathutils.Vector(b);d=b-a
                     nrm=d.cross(mathutils.Vector((0,1,0) if key=='poly_xy' else (1,0,0))).normalized()
-                    def near(c,a=a,d=d,ai=ai,side=side,key=key):
+                    def near(c,a=a,d=d,ai=ai,side=side,key=key,r=r):
                         q=c-a;q[ai]=0;t=q.dot(d)/d.dot(d)
+                        if 'z' in r and not r['z'][0]-0.01<=-c.y<r['z'][1]+0.01: return False
                         return -0.05<t<1.05 and (q-d*t).length<0.04 and (c.x*side>0 if key=='poly_xy' else 0.05<c.x*side<0.3)
                     fs=[f for f in bm.faces if near(f.calc_center_median())]
                     g=set(fs)
