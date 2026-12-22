@@ -225,9 +225,6 @@ def bake(high,lo,size,cap_faces):
     def arr(i): v=np.empty(size*size*4,np.float32);i.pixels.foreach_get(v);return v.reshape(-1,4)
     orm=arr(maps['orm']);orm[:,0]=arr(maps['ao'])[:,0];orm[:,3]=1
     maps['orm'].pixels.foreach_set(orm.ravel())
-    n_=arr(maps['nrm']);bad=n_[:,2]*2-1<B['normal_min_z']   # 裏面に当たった焼き損じ(黒い欠けに見える)は平らに戻す
-    n_[bad,:3]=(0.5,0.5,1.0);maps['nrm'].pixels.foreach_set(n_.ravel())
-    print('NRM fixed',lo.name,round(float(bad.mean())*100,2),'%',flush=True)
     paint_caps(lo,cap_faces,{k:maps[k] for k in ('alb','orm','nrm')},size)
     for k in ('alb','orm','nrm'): maps[k].pack()
     # glTF用マテリアル

@@ -539,8 +539,7 @@
   "cage_extrusion": 0.008,
   "max_ray_distance": 0.02,
   "margin": 8,
-  "ao_samples": 24,
-  "normal_min_z": 0.3
+  "ao_samples": 24
  },
  "closeups": [
   [
@@ -1002,7 +1001,7 @@
     ],
     "z": [
      -0.03,
-     0.031
+     0.038
     ]
    }
   },

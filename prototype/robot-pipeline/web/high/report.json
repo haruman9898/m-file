@@ -1,81 +1,81 @@
 {
  "parts": {
   "slot_head": {
-   "before": 2786920,
-   "after": 2428780,
+   "before": 2894432,
+   "after": 2536308,
    "texture": 2048
   },
   "slot_torso": {
-   "before": 3436516,
-   "after": 2753684,
+   "before": 3493196,
+   "after": 2810544,
    "texture": 2048
   },
   "slot_legs_pelvis": {
-   "before": 2100072,
-   "after": 1877180,
+   "before": 2174384,
+   "after": 1951516,
    "texture": 2048
   },
   "slot_arm_L_upper": {
-   "before": 1928296,
-   "after": 1748796,
+   "before": 2007096,
+   "after": 1827548,
    "texture": 2048
   },
   "slot_arm_L_fore": {
-   "before": 1544176,
-   "after": 1429844,
+   "before": 1569720,
+   "after": 1455388,
    "texture": 2048
   },
   "slot_arm_L_hand": {
-   "before": 1772956,
-   "after": 1649724,
+   "before": 1791412,
+   "after": 1668176,
    "texture": 2048
   },
   "slot_legs_L_upper": {
-   "before": 2030352,
-   "after": 1845184,
+   "before": 2101416,
+   "after": 1915108,
    "texture": 2048
   },
   "slot_legs_L_lower": {
-   "before": 1313468,
-   "after": 1199944,
+   "before": 1323000,
+   "after": 1209500,
    "texture": 2048
   },
   "slot_legs_L_foot": {
-   "before": 1663116,
-   "after": 1569488,
+   "before": 1694444,
+   "after": 1600808,
    "texture": 2048
   },
   "slot_arm_R_upper": {
-   "before": 1928296,
-   "after": 1748776,
+   "before": 2007096,
+   "after": 1827484,
    "texture": 2048
   },
   "slot_arm_R_fore": {
-   "before": 1544176,
-   "after": 1429756,
+   "before": 1569720,
+   "after": 1455256,
    "texture": 2048
   },
   "slot_arm_R_hand": {
-   "before": 1772956,
-   "after": 1649732,
+   "before": 1791412,
+   "after": 1668184,
    "texture": 2048
   },
   "slot_legs_R_upper": {
-   "before": 2030352,
-   "after": 1845112,
+   "before": 2101416,
+   "after": 1915100,
    "texture": 2048
   },
   "slot_legs_R_lower": {
-   "before": 1313468,
-   "after": 1199832,
+   "before": 1323000,
+   "after": 1209364,
    "texture": 2048
   },
   "slot_legs_R_foot": {
-   "before": 1663116,
-   "after": 1569520,
+   "before": 1694444,
+   "after": 1600824,
    "texture": 2048
   }
  },
- "before": 28828236,
- "after": 25945352
+ "before": 29536188,
+ "after": 26651108
 }
