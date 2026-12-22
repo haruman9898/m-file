@@ -195,21 +195,20 @@ static void buildLeg(int s){
   auto F=[&](float X,float Y,float dx){ float y=PYv(Y); return V3{s*XC(y)+dx,y,RZ(X)}; };
   auto foot=[&](V3 p,V3 q,float w0,float t0,float w1,float t1){ bar(mech,p,q,w0,t0,w1,t1); };
   auto pad=[&](vector<pair<float,float>> P,float dx,float wid){ vector<V3> O; for(auto&q:P) O.push_back(F(q.first,q.second,dx)); slab(mech,O,{1,0,0},wid); };
-  // toe: a low pointed blade with a raised knuckle
-  pad({{318,1682},{360,1640},{420,1650},{542,1712},{536,1720},{325,1720}},0.f,0.030f);
-  pad({{420,1650},{436,1622},{458,1668}},0.f,0.012f);
-  // heel: pointed blade on the ground, curved arm up to the ankle
-  pad({{45,1716},{92,1694},{136,1650},{176,1664},{166,1720},{52,1720}},0.f,0.026f);
-  foot(F(150,1662,0),F(178,1600,0),0.024f,0.028f,0.020f,0.030f); foot(F(178,1600,0),A,0.020f,0.030f,0.030f,0.040f);
-  foot(F(226,1475,0),A,0.040f,0.046f,0.048f,0.056f);                                    // ankle strut
-  // instep: two thin link plates with a gap between them
-  for(int k=-1;k<=1;k+=2){ pad({{238,1548},{292,1540},{430,1650},{392,1688},{262,1606}},k*0.018f,0.009f); }
-  for(float t:{0.35f,0.75f}){ V3 p=F(262,1562,0)*(1-t)+F(400,1662,0)*t; addCyl(mech,p+V3{-0.022f,0,0},p+V3{0.022f,0,0},0.0075f,0.0075f,10); }   // cross pins
-  foot(F(72,1472,0),F(150,1525,0),0.007f,0.008f,0.008f,0.009f); foot(F(150,1525,0),F(185,1552,0),0.016f,0.018f,0.018f,0.022f);   // rear spur
-  // two side claws splayed outward, tapering to points (front-view silhouette)
-  for(int k=-1;k<=1;k+=2){ V3 a=A+V3{k*0.026f,-0.012f,0.012f}, m=F(292,1652,k*0.046f), t=F(372,1718,k*0.058f);
-    foot(a,m,0.016f,0.014f,0.014f,0.014f); foot(m,t,0.018f,0.020f,0.004f,0.006f); pad({{262,1704},{292,1668},{318,1720},{258,1720}},k*0.050f,0.014f);
-    addCyl(mech,A+V3{k*0.040f,0,0},A+V3{k*0.054f,0,0},0.022f,0.020f,28); addCyl(mech,A+V3{k*0.054f,0,0},A+V3{k*0.059f,0,0},0.012f,0.011f,20); }
+  // toe: one solid flat-soled wedge, wide enough to read as a foot from the front
+  pad({{318,1672},{362,1638},{424,1650},{538,1708},{532,1720},{322,1720}},0.f,0.056f);
+  // heel: solid wedge and curved arm
+  pad({{52,1712},{96,1690},{138,1652},{178,1666},{170,1720},{56,1720}},0.f,0.046f);
+  foot(F(150,1662,0),F(178,1600,0),0.028f,0.036f,0.026f,0.040f); foot(F(178,1600,0),A,0.026f,0.040f,0.034f,0.050f);
+  foot(F(226,1475,0),A,0.046f,0.052f,0.054f,0.062f);                                    // ankle strut
+  // instep: two link plates with a slot between them, cross pins
+  for(int k=-1;k<=1;k+=2){ pad({{236,1546},{294,1540},{432,1652},{390,1692},{258,1610}},k*0.019f,0.018f); }
+  for(float t:{0.35f,0.75f}){ V3 p=F(262,1562,0)*(1-t)+F(400,1662,0)*t; addCyl(mech,p+V3{-0.028f,0,0},p+V3{0.028f,0,0},0.0090f,0.0090f,10); }
+  foot(F(72,1472,0),F(150,1525,0),0.008f,0.009f,0.009f,0.010f); foot(F(150,1525,0),F(185,1552,0),0.018f,0.020f,0.020f,0.024f);   // rear spur
+  // side toes: low blocks joined to the main foot by short struts (no free-standing spikes)
+  for(int k=-1;k<=1;k+=2){ pad({{268,1686},{312,1662},{382,1696},{392,1720},{270,1720}},k*0.044f,0.026f);
+    foot(A+V3{k*0.020f,-0.012f,0.012f},F(318,1678,k*0.042f),0.024f,0.022f,0.022f,0.022f);
+    addCyl(mech,A+V3{k*0.040f,0,0},A+V3{k*0.054f,0,0},0.026f,0.024f,28); addCyl(mech,A+V3{k*0.054f,0,0},A+V3{k*0.060f,0,0},0.014f,0.013f,20); }
 }
 
 static void buildPelvis(){
