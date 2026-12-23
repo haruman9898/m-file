@@ -32,6 +32,15 @@ const NOW = 't_turretPeriod=1e9&t_gatPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed
   const r = await p.evaluate(async () => { const G = __game.G; G.pg.turret = 0.5; const u = __game.units[0]; u.exec = { type: 'shoot', gun: 'sr', part: 'turret', aim: 'normal', acc: 1, t: 0, shots: 0, wait: 99999 }; const a0 = G.armor.turret; await wait(1.2); return { pg: G.pg.turret, dmg: a0 - G.armor.turret }; });
   ok('命中してもゲージは減らない', r.dmg > 0 && r.pg >= 0.5, r); await p.close();
 }
+{ // コア: 1回の攻撃で減る割合(%)。閉じたシャッター越しでも見て分かる量で、開いていればずっと大きい
+  const r = {};
+  for (const open_ of [false, true]) for (const [i, gun] of [[0, 'ar'], [1, 'sr']]) {
+    const p = await open(NOW + (open_ ? '' : '&t_fbOpen=0'));
+    r[`${gun} ${open_ ? '開' : '閉'}`] = await p.evaluate(async ([i, gun, op]) => { const G = __game.G; if (op) { G.shutterT = 99; await wait(1.0); } const u = __game.units[i]; u.exec = { type: 'shoot', gun, part: 'core', aim: 'normal', acc: 1, t: 0, shots: 0, wait: 99999 }; const h = G.hp.core; await wait(1.5); return +(100 * (h - G.hp.core) / G.max.core).toFixed(2); }, [i, gun, open_]);
+    await p.close();
+  }
+  ok('コア: 閉でも1回1%以上、開は閉の2倍以上', r['ar 閉'] >= 1 && r['sr 閉'] >= 1.8 && r['ar 開'] >= 2 * r['ar 閉'] && r['sr 開'] >= 2 * r['sr 閉'], r);
+}
 { // 脚: ゲージ速度は同じ、移動速度だけ落ちる
   const p = await open('t_shockCooldown=1e9');
   const run = () => p.evaluate(async () => { const G = __game.G; put(0, 0, 20); put(1, 2, 20); put(2, -2, 20); gp().set(0, 0, -20); G.pg.turret = 0.1; G.pg.gatling = 0.1; G.pg.missile = 0.1; const t0 = G.__t, z0 = gp().z; await wait(1.0); const dt = G.__t - t0; return { rate: (G.pg.turret - 0.1) / dt, speed: (gp().z - z0) / dt }; });
@@ -40,7 +49,7 @@ const NOW = 't_turretPeriod=1e9&t_gatPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed
   ok('脚4本破壊で移動速度は1/4', Math.abs(c.speed / a.speed - 0.25) < 0.05, { before: +a.speed.toFixed(2), after: +c.speed.toFixed(2) }); await p.close();
 }
 { // ミサイル: 戦場の隅の機体にも届く
-  for (const [x, z] of [[23, 21], [-23, -35]]) {
+  for (const [x, z] of [[37, 41], [-37, -39]]) {
     const p = await open(NOW);
     const r = await p.evaluate(async ([x, z]) => { put(0, x, z); put(1, 0, 8); put(2, 1, 8); const u = __game.units[0]; u.hp = 60; __game.G.pg.missile = 1; await wait(2.6); return u.hp; }, [x, z]);
     ok(`ミサイルが隅(${x},${z})に届く`, r < 60, r); await p.close();

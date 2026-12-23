@@ -8,7 +8,7 @@ const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const Q = new URLSearchParams(location.search);
 const TUNE = {
   unitHp: 60, moveBase: 0.7, movePerU: 0.2, moveMax: 18, giantR: 11, rearMul: 1.5, rearDot: -0.35, moveSpeed: 9,
-  startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.15,
+  startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.5,
   waitWait: 0.8, focusK: 0.22,
   turretPeriod: 8.5, gatPeriod: 7.5, missilePeriod: 10.5, giantSpeed: 2.0,
   dmgShell: 48, dmgGatTick: 4.5, gatTicks: 8, gatDur: 1.6, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 5.0,
@@ -19,7 +19,7 @@ const TUNE = {
   chaseStop: 9, gatRange: 19,
 };
 // 戦場: 機体が移動できる範囲と、ガルムが歩く範囲
-const AREA = { x: 38, z0: -50, z1: 42 };
+const AREA = { x: 38, z0: -40, z1: 42 };
 const GAREA = { x: 20, z0: -30, z1: 20 };
 for (const [k, v] of Q) if (k.startsWith('t_') && k.slice(2) in TUNE) TUNE[k.slice(2)] = +v;
 const rnd = Q.has('seed') ? mulberry(+Q.get('seed')) : Math.random;
@@ -392,6 +392,12 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     while (P.queue.length) { const i = P.queue.shift(); const u = units[i]; if (u.dead || !u.ready) continue; P.cur = i; openMenu('root'); L('menu', { unit: u.name, queued: P.queue.length }); return; }
   }
 
+  // 操作する機体が画面の端や外にいるときは、映る位置までカメラの注視点を寄せる(画面の右方向と下方向で判定)
+  function keepOnScreen(tgt, p) {
+    const c = Math.cos(camYaw), n = Math.sin(camYaw), dx = p.x - tgt.x, dz = p.z - tgt.z;
+    const a = dx * c - dz * n, b = dx * n + dz * c, ea = a - clamp(a, -8, 8), eb = b - clamp(b, -10, 13);
+    tgt.x += ea * c + eb * n; tgt.z += -ea * n + eb * c;
+  }
   // ---------- 入力: ドラッグで移動先指定 ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(V3(0, 1, 0), 0);
   function groundAt(cx, cy) { const r = stage.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); const out = V3(); return ray.ray.intersectPlane(plane, out) ? out : null; }
@@ -548,7 +554,8 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     ui.classList.toggle('stopped', P.cur >= 0 && !G.over);
     if (cu && P.mode === 'gun') $('r-gun').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === cu.sel.gun));
     if (cu && P.mode === 'part') ringEl.querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === cu.sel.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.classList.toggle('ex', !G.dead[id] && isExposed(id));
-      const p = PARTS.find(q => q.id === id), tot = p.hp + p.armor; p.pbA.style.width = '0%'; p.pbH.style.width = (100 * (G.armor[id] + G.hp[id]) / tot).toFixed(1) + '%'; });
+      const p = PARTS.find(q => q.id === id), tot = p.hp + p.armor; p.pbA.style.width = '0%'; p.pbH.style.width = (100 * (G.armor[id] + G.hp[id]) / tot).toFixed(1) + '%';
+      if (id === 'core') { const lb = isExposed(id) ? 'コア 開' : 'コア 閉'; if (b.firstChild.nodeValue !== lb) b.firstChild.nodeValue = lb; } });
     if (cu && P.mode === 'move') {
       const th = P.ghost ? threatEta(P.ghost) : null; const d = P.ghost ? dist2(P.ghost, cu.pos) : 0;
       setHtml($('mvinfo'), P.ghost ? `<div class="kv">${tb(moveCost(cu, d) / 3.5, th !== null ? 'hot' : 'green')}</div>` : '');
@@ -663,7 +670,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     // カメラ: 通常は生存機の重心と巨人の間。メニュー中は該当機へ軽く寄る(移動指定中は固定)
     if (Q.has('camlock')) { /* 検証用: カメラ固定 */ }
     else if (!paused) { const c = al.length ? al.reduce((a, u) => a.add(u.pos), V3()).multiplyScalar(1 / al.length) : G.pos; const tgt = V3(lerp(c.x, gpos().x, 0.3) * 0.5, 0, lerp(c.z, gpos().z, 0.5) + 1.0 + (+Q.get('camz') || 2.0)); camBase.copy(tgt); camTarget.lerp(tgt, Math.min(1, rdt * 2)); shake = Math.max(0, shake - rdt * 1.6); camTarget.x += (rnd() - 0.5) * shake * 0.6; camTarget.z += (rnd() - 0.5) * shake * 0.6; }
-    else if (P.cur >= 0 && P.mode !== 'move') { const u = unit(); const f = V3(lerp(camBase.x, u.pos.x, TUNE.focusK), 0, lerp(camBase.z, u.pos.z, TUNE.focusK)); camTarget.lerp(f, Math.min(1, rdt * 4)); }
+    else if (P.cur >= 0 && P.mode !== 'move') { const u = unit(); const f = V3(lerp(camBase.x, u.pos.x, TUNE.focusK), 0, lerp(camBase.z, u.pos.z, TUNE.focusK)); if (P.mode !== 'part') keepOnScreen(f, u.pos); camTarget.lerp(f, Math.min(1, rdt * 4)); }
     for (const k in popAcc) delete popAcc[k];
     updateReticle(); updateGhost(); updateHud(); placeMenu();
   }
