@@ -8,18 +8,19 @@ const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const Q = new URLSearchParams(location.search);
 const TUNE = {
   unitHp: 60, moveBase: 0.7, movePerU: 0.2, moveMax: 18, giantR: 11, rearMul: 1.5, rearDot: -0.35, moveSpeed: 9,
-  startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.08,
+  startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.15,
   waitWait: 0.8, focusK: 0.22,
   turretPeriod: 8.5, gatPeriod: 7.5, missilePeriod: 10.5, giantSpeed: 2.0,
-  dmgShell: 48, dmgGatTick: 4.5, gatTicks: 8, gatDur: 1.6, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 10.0,
+  dmgShell: 48, dmgGatTick: 4.5, gatTicks: 8, gatDur: 1.6, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 5.0,
   openAfterMissile: 4.2, openAfterGat: 3.2, fbCycle: 8, fbOpen: 4, wMul: 1.15,
   // 電磁ショック: 半径 shockR 内に shockDwell 秒とどまった機体がいて、充填済みなら発動
+  stepDur: 1.0, stepLift: 1.5,   // 巨人の一歩の秒数と足の上がる高さ
   shockR: 14, shockDwell: 0.8, shockWarn: 3.5, shockCooldown: 7, dmgShock: 50,
   chaseStop: 9, gatRange: 19,
 };
 // 戦場: 機体が移動できる範囲と、ガルムが歩く範囲
-const AREA = { x: 24, z0: -36, z1: 22 };
-const GAREA = { x: 20, z0: -32, z1: 18 };
+const AREA = { x: 38, z0: -50, z1: 42 };
+const GAREA = { x: 20, z0: -30, z1: 20 };
 for (const [k, v] of Q) if (k.startsWith('t_') && k.slice(2) in TUNE) TUNE[k.slice(2)] = +v;
 const rnd = Q.has('seed') ? mulberry(+Q.get('seed')) : Math.random;
 // 機体: gun=初期装備(撃つ前に切替可), wm=待ち倍率(大きいほど遅い), dm=1発の威力倍率
@@ -45,8 +46,8 @@ const LEG_MUL = [1, 0.75, 0.55, 0.38, 0.25];
 // 銃: wait=撃った後の次ゲージまでの秒数(速い/遅い), shots=手数, rate=連射/秒, dmg=1発, aM=装甲倍率, leak=装甲越しにHPへ, eM=露出時HP倍率
 // acc=[通常,継ぎ目,掃射] の基礎命中
 const GUNS = {
-  ar: { label: 'アサルト', model: 'mg', wait: 1.5, shots: 5, rate: 7, dmg: 11, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], note: '' },
-  sr: { label: 'スナイパー', model: 'sr', wait: 3.0, shots: 1, rate: 1, dmg: 85, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], note: '' },
+  ar: { label: 'アサルト', model: 'mg', wait: 1.5, shots: 5, rate: 7, dmg: 14, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], note: '' },
+  sr: { label: 'スナイパー', model: 'sr', wait: 3.0, shots: 1, rate: 1, dmg: 110, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], note: '' },
 };
 const AIMS = { normal: { label: '通常' } };   // 狙い方の選択は廃止(常に通常)
 
@@ -307,11 +308,12 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     feet.forEach((f, i) => {
       const Lg = f.L; const rest = garm.group.localToWorld(Lg.rest.clone()); rest.y = groundY(rest.x, rest.z);
       if (f.stepping) {
-        f.t += dt / 0.38; const u = Math.min(f.t, 1); f.w.lerpVectors(f.from, f.to, u); f.w.y = lerp(f.from.y, f.to.y, u) + Math.sin(u * Math.PI) * 0.75;
-        if (u >= 1) { f.stepping = false; puff(f.w, 0xc8a080, 0.2, 0.9, 0.5, V3(0, 0.6, 0)); shake = Math.max(shake, 0.04); }
+        f.t += dt / TUNE.stepDur; const u = Math.min(f.t, 1), e = u * u * (3 - 2 * u); f.w.lerpVectors(f.from, f.to, e); f.w.y = lerp(f.from.y, f.to.y, e) + Math.sin(u * Math.PI) * TUNE.stepLift;
+        if (u >= 1) { f.stepping = false; for (let k = 0; k < 3; k++) puff(f.w.clone().add(V3(R() * 1.5, 0, R() * 1.5)), 0xc8a080, 0.4, 1.8, 0.9, V3(R(), 0.7, R()), 0, 0.7); shake = Math.max(shake, 0.16); }
       } else if (moving && !Lg.dead) {
-        const pair = feet[3 - i];
-        if (f.w.distanceTo(rest) > 1.5 && !pair.stepping) { f.stepping = true; f.t = 0; f.from.copy(f.w); f.to.copy(rest).addScaledVector(dir, 1.0); f.to.y = groundY(f.to.x, f.to.z); }
+        // 反対の対角の脚が上がっている間は待つ
+        const otherUp = feet.some((o, j) => j !== i && j !== 3 - i && o.stepping);
+        if (f.w.distanceTo(rest) > 1.0 && !otherUp) { f.stepping = true; f.t = 0; f.from.copy(f.w); f.to.copy(rest).addScaledVector(dir, 2.0); f.to.y = groundY(f.to.x, f.to.z); }
       }
       Lg.foot_t.copy(garm.group.worldToLocal(f.w.clone())); garm.solveLeg(Lg);
     });
@@ -550,7 +552,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     if (cu && P.mode === 'move') {
       const th = P.ghost ? threatEta(P.ghost) : null; const d = P.ghost ? dist2(P.ghost, cu.pos) : 0;
       setHtml($('mvinfo'), P.ghost ? `<div class="kv">${tb(moveCost(cu, d) / 3.5, th !== null ? 'hot' : 'green')}</div>` : '');
-      $('mgo').disabled = !P.ghost; $('mgo').style.opacity = P.ghost ? 1 : 0.4;
+      const can = !!P.ghost && d >= 0.8; $('mgo').disabled = !can; $('mgo').style.opacity = can ? 1 : 0.4;
     }
   }
   // 検証用デバッグ: ?dmg=turret:0.5,legFL:0.2 (耐久割合を強制) / ?strip=turret,legFL (装甲を剥がす) / ?kill=legFL,legBR (破壊済みにする)
