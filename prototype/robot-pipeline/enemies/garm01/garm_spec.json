@@ -1,0 +1,250 @@
+{
+ "_": "座標は three.js(Y上, +Z正面)、単位は現行 garm.js のローカル単位。position は garm 直下から見た各部位の原点。",
+ "nodes": {
+  "legBR_foot": {
+   "parent": "legBR_lower",
+   "position": [
+    4.176,
+    0.9664,
+    -4.5705
+   ]
+  },
+  "body": {
+   "parent": "garm",
+   "position": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  "turret": {
+   "parent": "garm",
+   "position": [
+    0.0,
+    9.3922,
+    -0.0
+   ]
+  },
+  "barrel": {
+   "parent": "turret",
+   "position": [
+    0.0,
+    9.9962,
+    1.5402
+   ]
+  },
+  "shutter_F": {
+   "parent": "garm",
+   "position": [
+    -0.0,
+    6.8705,
+    1.7818
+   ]
+  },
+  "shutter_B": {
+   "parent": "garm",
+   "position": [
+    0.0,
+    6.8705,
+    -1.7818
+   ]
+  },
+  "missile": {
+   "parent": "garm",
+   "position": [
+    -5.0339,
+    6.795,
+    -0.0
+   ]
+  },
+  "legFL_upper": {
+   "parent": "garm",
+   "position": [
+    -1.9406,
+    1.8422,
+    2.1131
+   ]
+  },
+  "legFL_lower": {
+   "parent": "legFL_upper",
+   "position": [
+    -3.3195,
+    3.171,
+    3.6145
+   ]
+  },
+  "legFL_foot": {
+   "parent": "legFL_lower",
+   "position": [
+    -4.1877,
+    0.9664,
+    4.5598
+   ]
+  },
+  "legBL_upper": {
+   "parent": "garm",
+   "position": [
+    -1.9163,
+    1.8422,
+    -2.1352
+   ]
+  },
+  "legBL_lower": {
+   "parent": "legBL_upper",
+   "position": [
+    -3.2778,
+    3.171,
+    -3.6523
+   ]
+  },
+  "legBL_foot": {
+   "parent": "legBL_lower",
+   "position": [
+    -4.1351,
+    0.9664,
+    -4.6075
+   ]
+  },
+  "legFR_upper": {
+   "parent": "garm",
+   "position": [
+    1.9499,
+    1.8422,
+    2.1045
+   ]
+  },
+  "legFR_lower": {
+   "parent": "legFR_upper",
+   "position": [
+    3.3354,
+    3.171,
+    3.5998
+   ]
+  },
+  "legFR_foot": {
+   "parent": "legFR_lower",
+   "position": [
+    4.2078,
+    0.9664,
+    4.5413
+   ]
+  },
+  "legBR_upper": {
+   "parent": "garm",
+   "position": [
+    1.9352,
+    1.8422,
+    -2.118
+   ]
+  },
+  "legBR_lower": {
+   "parent": "legBR_upper",
+   "position": [
+    3.3102,
+    3.171,
+    -3.623
+   ]
+  },
+  "core": {
+   "parent": "garm",
+   "position": [
+    0.0,
+    4.1978,
+    -0.0
+   ]
+  }
+ },
+ "shutter": {
+  "axis": [
+   1,
+   0,
+   0
+  ],
+  "open_deg": {
+   "shutter_F": -45,
+   "shutter_B": 45
+  }
+ },
+ "muzzle": {
+  "barrel": [
+   0.0,
+   9.9962,
+   5.0253
+  ],
+  "missile": [
+   -5.6972,
+   6.795,
+   0.5735
+  ]
+ },
+ "legs": {
+  "legFL": {
+   "hip": [
+    -1.9406,
+    1.8422,
+    2.1131
+   ],
+   "knee": [
+    -3.3195,
+    3.171,
+    3.6145
+   ],
+   "ankle": [
+    -4.1877,
+    0.9664,
+    4.5598
+   ]
+  },
+  "legBL": {
+   "hip": [
+    -1.9163,
+    1.8422,
+    -2.1352
+   ],
+   "knee": [
+    -3.2778,
+    3.171,
+    -3.6523
+   ],
+   "ankle": [
+    -4.1351,
+    0.9664,
+    -4.6075
+   ]
+  },
+  "legFR": {
+   "hip": [
+    1.9499,
+    1.8422,
+    2.1045
+   ],
+   "knee": [
+    3.3354,
+    3.171,
+    3.5998
+   ],
+   "ankle": [
+    4.2078,
+    0.9664,
+    4.5413
+   ]
+  },
+  "legBR": {
+   "hip": [
+    1.9352,
+    1.8422,
+    -2.118
+   ],
+   "knee": [
+    3.3102,
+    3.171,
+    -3.623
+   ],
+   "ankle": [
+    4.176,
+    0.9664,
+    -4.5705
+   ]
+  }
+ }
+}

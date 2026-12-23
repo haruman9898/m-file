@@ -1,0 +1,11 @@
+{
+ "parts": {
+  "garm": {
+   "before": 3813412,
+   "after": 3282876,
+   "texture": 2048
+  }
+ },
+ "before": 3813412,
+ "after": 3282876
+}

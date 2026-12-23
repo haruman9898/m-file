@@ -1,0 +1,12 @@
+{
+ "_": "座標は input/raw.glb の Blender 座標(x,y,z=上)。回転前。scale は書き出し時の拡大率(砲塔の上端が現行 garm.js の 10.45 になる)",
+ "scale": 15.1,
+ "core": {"center": [0, 0, 0.278], "radius": 0.176},
+ "shutter": {"hinge": [0.118, 0.455], "tip": [0.275, 0.315], "bulge": -0.025, "thick": 0.028, "half_width": 0.215, "open_deg": 45},
+ "turret_cut_z": 0.622, "barrel_cut_y": -0.102,
+ "missile": {"x_min": 0.149, "z": [0.50, 0.612], "half_depth": 0.065, "mount_z": 0.45},
+ "leg": {"hip": [0.19, 0.122], "knee": [0.325, 0.21], "ankle": [0.41, 0.064], "half_width": 0.07, "top_z": 0.27, "foot_z": 0.062},
+ "tris": {"game": {"body": 5750, "turret": 2400, "barrel": 500, "shutter": 1500, "missile": 800, "upper": 550, "lower": 550, "foot": 450},
+          "high": {"body": 32000, "turret": 12000, "barrel": 2500, "shutter": 7000, "missile": 4000, "upper": 2800, "lower": 2800, "foot": 2200}},
+ "atlas": {"game": 2048, "high": 4096}
+}

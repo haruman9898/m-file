@@ -64,3 +64,7 @@ node three/check_artifact.cjs <出力先> <画像の接頭辞>
 ## 肩武器(固定)
 `weapons/missile01/` が手本。`input/raw.glb` と `mount.json` を用意して `bash scripts/build_shoulder.sh weapons/<名前>`。
 作り込む前に、大きさと向きの案を画像で出して了承をもらう。親は `spine`(腕と一緒に動かない)。向きは構えで正面に固定する(構えは胴が大きくひねる)。
+
+## 敵(人型でない一体モデル)
+`enemies/garm01/` と `scripts/garm.py` が手本。断面の図で境目を読み、`parts.json` に座標で書く。切り分け→部位ごとに間引き→1枚のアトラスに焼き直し→切り口をふさぎ軸を足す。
+焼き込みの前に、作業用の元メッシュを `hide_render` にする(写り込むと陰影がまだらになる)。先に分け方と大きさの案を画像で見せて了承をもらう。
