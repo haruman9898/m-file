@@ -48,6 +48,8 @@ const LEG_MUL = [1, 0.75, 0.55, 0.38, 0.25];
 const GUNS = {
   ar: { label: 'アサルト', model: 'mg', wait: 1.5, shots: 5, rate: 7, dmg: 14, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], note: '' },
   sr: { label: 'スナイパー', model: 'sr', wait: 3.0, shots: 1, rate: 1, dmg: 110, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], note: '' },
+  // 肩のミサイル: 2発を撃つ。弾数の制限はなく、撃つと reload 秒は使えない。命中率は距離で変わらない
+  msl: { label: 'ミサイル', wait: 4.0, shots: 2, dmg: 110, aM: 1.5, leak: 0.1, eM: 1.0, acc: [0.75, 0.75, 0.75], reload: 12, flight: 1.5, note: '' },
 };
 const AIMS = { normal: { label: '通常' } };   // 狙い方の選択は廃止(常に通常)
 
@@ -60,7 +62,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   const G = { hp: {}, max: {}, armor: {}, armorMax: {}, dead: {}, pg: {}, casting: {}, pos: garmStart.clone(), yaw: 0, shutterT: 0, open: 0, over: false, win: false, tgtPos: V3(), moveMul: 1, legsDead: 0, speed: 0, shockCd: TUNE.shockCooldown };
   PARTS.forEach(p => { G.hp[p.id] = p.hp; G.max[p.id] = p.hp; G.armor[p.id] = p.armor; G.armorMax[p.id] = p.armor; G.dead[p.id] = false; G.pg[p.id] = p.g0; G.casting[p.id] = 0; });
   const units = UDEF.map((d, i) => ({ ...d, idx: i, player: players[i], pos: starts[i].clone(), yaw: Math.PI, lean: 0, hp: TUNE.unitHp, t: 0, wait: TUNE.startWait + i * TUNE.stagger, ready: false, exec: null,
-    sel: { gun: d.gun, part: 'legFL', aim: 'normal' }, dead: false, fxT: 0, shots: 0, moves: 0, waits: 0 }));
+    sel: { gun: d.gun, part: 'legFL', aim: 'normal' }, dead: false, fxT: 0, shots: 0, moves: 0, waits: 0, reload: 0 }));
   // P: 現在メニューを出している機体(cur=-1ならなし) と 待機キュー(同時に満タンになった順)
   const P = { cur: -1, queue: [], mode: 'none', ghost: null, maxQueue: 0 };
   const unit = () => units[P.cur];
@@ -193,6 +195,27 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   function fireSR(u, tp, part, aim, hit) {
     const from = muzzleW(u); const to = hit ? tp : tp.clone().add(V3(R() * 5 + 2, 0, R() * 3)); seg(beam, from, to); beam.visible = true; beamT = 0.14; spark(to, 0xffffff); spark(to, 0xffa040); shake = Math.max(shake, 0.18);
     if (hit) damagePart(part, GUNS.sr.dmg * u.dm * rearBonus(u), 'sr', aim); else pop(part).miss++;
+  }
+
+  // ---------- 肩のミサイル(味方) ----------
+  const mslGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.8, 6).rotateX(Math.PI / 2);
+  const shots = [];
+  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(mslGeo, new THREE.MeshBasicMaterial({ color: 0xffffff })); m.visible = false; scene.add(m); shots.push({ m, on: false }); }
+  function fireMissile(u, part, i, hit) {
+    const o = shots.find(o => !o.on); if (!o) return;
+    const from = u.player.muzzlePod(V3(), i);
+    Object.assign(o, { on: true, t: 0, from, part, hit, dmg: GUNS.msl.dmg * u.dm * rearBonus(u), off: V3(R() * (hit ? 0.8 : 7), 0, R() * (hit ? 0.8 : 7)), bend: (i ? 1 : -1) * 2.5, trail: 0, prev: from.clone() });
+    if (!hit) o.off.x += o.off.x < 0 ? -2 : 2;
+    o.m.visible = true; o.m.position.copy(from); spark(from, 0xffd070); puff(from, 0xd8d0c8, 0.3, 1.2, 0.5, null, 0, 0.8);
+  }
+  function updateMissiles(dt) {
+    for (const o of shots) {
+      if (!o.on) continue; o.t += dt / GUNS.msl.flight; const k = Math.min(o.t, 1);
+      const to = garm.partWorld(o.part, V3()).add(o.off); if (!o.hit) to.y = groundY(to.x, to.z);
+      const p = o.from.clone().lerp(to, k * k * 0.6 + k * 0.4); p.y += Math.sin(k * Math.PI) * 5; p.x += Math.sin(k * Math.PI) * o.bend;
+      if (dt > 0) { o.m.position.copy(p); o.m.lookAt(p.clone().add(p.clone().sub(o.prev))); o.prev.copy(p); o.trail -= dt; if (o.trail <= 0) { o.trail = 0.05; puff(p.clone(), 0xe8e0d8, 0.25, 0.9, 0.45, null, 0, 0.7); } }
+      if (k >= 1) { o.on = false; o.m.visible = false; explosion(to, o.hit ? 1.3 : 1.0); if (o.hit) damagePart(o.part, o.dmg, 'msl', 'normal'); else pop(o.part).miss++; }
+    }
   }
 
   // ---------- ガルムの攻撃(ゲージ満タンで予兆固定→発動) ----------
@@ -348,15 +371,18 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   }
   function commitShoot(part) {
     const u = unit(); if (!u) return; const s = u.sel; if (part) s.part = part; if (G.dead[s.part]) { autoSel(u); return; }
-    const g = GUNS[s.gun]; u.weapon = g.model; u.player.setWeapon(g.model);
+    const g = GUNS[s.gun];
+    if (s.gun === 'msl') { if (u.reload > 0) return; u.reload = g.reload; }
+    else { u.weapon = g.model; u.player.setWeapon(g.model); }
     u.exec = { type: 'shoot', gun: s.gun, part: s.part, aim: 'normal', acc: accFor(s, u), t: 0, shots: 0, wait: g.wait * u.wm };
     u.shots++; L('shoot', { unit: u.name, gun: s.gun, part: s.part, acc: +accFor(s, u).toFixed(2), rear: rearBonus(u) > 1, threat: threatEta(u.pos) }); released(u);
+    if (s.gun === 'msl') s.gun = u.weapon === 'sr' ? 'sr' : 'ar';   // 次に開いたときは手持ちの銃を選んだ状態に戻す
   }
   function commitWait() {
     const u = unit(); if (!u) return; u.exec = null; u.t = 0; u.wait = TUNE.waitWait * u.wm; u.waits++; L('wait', { unit: u.name, wait: +u.wait.toFixed(2) }); released(u);
   }
   // 距離補正: 近いほど当たる/遠いほど外れる。スナイパーは変化量が小さい
-  const ACCD = { ar: { k0: 1.5, k1: 0.03, lo: 0.5, hi: 1.25 }, sr: { k0: 1.1, k1: 0.006, lo: 0.9, hi: 1.1 } };
+  const ACCD = { ar: { k0: 1.5, k1: 0.03, lo: 0.5, hi: 1.25 }, sr: { k0: 1.1, k1: 0.006, lo: 0.9, hi: 1.1 }, msl: { k0: 1, k1: 0, lo: 1, hi: 1 } };
   function distMul(u, part, gun) { const c = ACCD[gun], w = garm.partWorld(part, V3()); const d = Math.hypot(w.x - u.pos.x, w.z - u.pos.z); return clamp(c.k0 - c.k1 * d, c.lo, c.hi); }
   function accFor(s, u) { return clamp(GUNS[s.gun].acc[0] * (u ? distMul(u, s.part, s.gun) : 1), 0.05, 0.97); }
   // 背面判定: 巨人の正面(+z を yaw 回転)の逆側にいるとき威力ボーナス
@@ -376,7 +402,10 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     e.t += dt;
     const hitRoll = () => rnd() < e.acc;
     const pick = () => e.aim === 'sweep' ? (rnd() < 0.5 ? e.part : sweepTargets(e.part)[1 + (rnd() * (sweepTargets(e.part).length - 1) | 0)] || e.part) : e.part;
-    if (e.gun === 'sr') {
+    if (e.gun === 'msl') {
+      while (e.shots < g.shots && e.t >= 0.25 + e.shots * 0.25) { fireMissile(u, e.part, e.shots, hitRoll()); e.shots++; }
+      if (e.t >= 0.9) finishShoot(u, e);
+    } else if (e.gun === 'sr') {
       if (!e.fired && e.t >= 0.3) { e.fired = true; const pt = pick(); fireSR(u, garm.partWorld(pt, V3()), pt, e.aim, hitRoll()); }
       if (e.fired && e.t >= 0.6) finishShoot(u, e);
     } else {
@@ -458,7 +487,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   .sep{height:1px;background:rgba(255,255,255,.25);margin:1px 0}
   @keyframes soon2{to{opacity:.5}}
   /* 該当機の足元近くに出すメニュー(透明・細線) */
-  #ring{position:absolute;inset:0;display:none;pointer-events:none}#ring button{position:absolute;transform:translate(-50%,-50%);width:74px;height:30px;min-height:0;font-size:12px;border-radius:15px;pointer-events:auto;background:rgba(8,6,12,.25) !important}#ring button.ex{color:#ffc060;border-color:#ffb02a !important}#ring button.off{opacity:.25}
+  #ring{position:absolute;inset:0;display:none;pointer-events:none}#ring button{position:absolute;transform:translate(-50%,-50%);width:82px;height:42px;line-height:1.25;min-height:0;font-size:12px;border-radius:15px;pointer-events:auto;background:rgba(8,6,12,.25) !important}#ring button.ex{color:#ffc060;border-color:#ffb02a !important}#ring button.off{opacity:.25}
   #ring .pb{position:absolute;left:5px;right:5px;top:calc(100% + 3px);height:3px;display:flex;background:rgba(0,0,0,.55);border-radius:2px;overflow:hidden;box-shadow:0 0 2px #000;pointer-events:none}.pb i{display:block;height:100%}.pb .a{background:#5ab0ff}.pb .h{background:#ff4a3a}
   #menu{position:absolute;display:none;width:250px;pointer-events:none}
   #menu>*{pointer-events:auto}
@@ -470,7 +499,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   .row button.sel{background:rgba(255,210,74,.16);border-color:#ffd24a}
   .row button.off{opacity:.3}
   #s-root .row{grid-template-columns:repeat(3,1fr)}#s-root button{min-height:44px;font-size:15px}
-  #r-gun{grid-template-columns:repeat(2,1fr)}#r-gun button{min-height:44px}
+  #r-gun{grid-template-columns:repeat(3,1fr)}#r-gun button small{display:block;font-size:10px;opacity:.9}#r-gun button:disabled{opacity:.4}#r-gun button{min-height:44px;font-size:14px;white-space:nowrap}
   #r-part{grid-template-columns:repeat(3,1fr)}#r-part button{min-height:44px;font-size:12px}
   #r-part small .tb+.tb{margin-top:2px}
   #mvinfo{margin:0 2px 6px;min-height:6px}.kv .tb{height:4px}
@@ -507,14 +536,14 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   shockRow.innerHTML = `<span class="ic"><svg viewBox="0 0 20 24" fill="#7fd8ff"><path d="M12 0 L3 14 H9 L7 24 L17 9 H11 Z"/></svg></span><span class="nm">電磁</span><span class="tb"><i style="width:0"></i></span>`; gcEl.appendChild(shockRow);
   const shockBar = shockRow.querySelector('.tb i'); shockBar.style.background = '#45c8ff';
   Object.entries(GUNS).forEach(([id, g]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${g.label}`; b.onclick = () => { if (P.cur >= 0) { unit().sel.gun = id; openMenu('part'); } }; $('r-gun').appendChild(b); });
-  PARTS.forEach(p => { const b = document.createElement('button'); b.dataset.id = p.id; b.innerHTML = `${p.label}<span class="pb"><i class="a"></i><i class="h"></i></span>`; p.pbA = b.querySelector('.a'); p.pbH = b.querySelector('.h'); b.onclick = () => { if (!G.dead[p.id] && P.cur >= 0 && P.mode === 'part') { garm.setBlink(null); commitShoot(p.id); } }; const on = () => { if (!G.dead[p.id]) garm.setBlink(p.id); }; b.addEventListener('pointerdown', on); b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', () => garm.setBlink(null)); ringEl.appendChild(b); });
+  PARTS.forEach(p => { const b = document.createElement('button'); b.dataset.id = p.id; b.innerHTML = `${p.label}<small class="hit" style="display:block;font-size:12px;color:#9fe8ff"></small><span class="pb"><i class="a"></i><i class="h"></i></span>`; p.hitEl = b.querySelector('.hit'); p.pbA = b.querySelector('.a'); p.pbH = b.querySelector('.h'); b.onclick = () => { if (!G.dead[p.id] && P.cur >= 0 && P.mode === 'part') { garm.setBlink(null); commitShoot(p.id); } }; const on = () => { if (!G.dead[p.id]) garm.setBlink(p.id); }; b.addEventListener('pointerdown', on); b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', () => garm.setBlink(null)); ringEl.appendChild(b); });
   document.querySelectorAll('#s-root button').forEach(b => b.onclick = () => { if (P.cur < 0) return; if (b.dataset.m === 'wait') commitWait(); else if (b.dataset.m === 'shoot') openMenu('gun'); else openMenu('move'); });
   $('gback').onclick = () => openMenu('root'); $('pback').onclick = () => openMenu('gun'); $('mback').onclick = () => { P.ghost = null; openMenu('root'); };
   $('mgo').onclick = () => { if (P.cur >= 0 && P.mode === 'move') commitMove(); };
   $('again').onclick = () => location.reload();
   const MODES = ['m-root', 'm-gun', 'm-part', 'm-move'];
   function openMenu(m) { P.mode = m; ui.classList.remove(...MODES); if (m !== 'none') ui.classList.add('m-' + m); if (m === 'move') P.ghost = null; updateHud(); }
-  function closeMenu() { P.mode = 'none'; ui.classList.remove(...MODES); P.ghost = null; }
+  function closeMenu() { P.mode = 'none'; ui.classList.remove(...MODES); P.ghost = null; ringEl.style.display = 'none'; garm.setBlink(null); }
   const tb = (f, c = '') => `<span class="tb ${c}"><i style="width:${(100 * clamp(f, 0, 1)).toFixed(0)}%"></i></span>`;
   const cache = {}; const setHtml = (el, h) => { const k = el.id || el.dataset.id; if (cache[k] !== h) { cache[k] = h; el.innerHTML = h; } };
   function placeMenu() {
@@ -552,9 +581,11 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
       const t = c ? teles.find(t => t.owner === 'shock') : null;
       shockBar.style.width = (100 * clamp(c ? (t ? t.t / t.warn : 1) : 1 - G.shockCd / TUNE.shockCooldown, 0, 1)) + '%'; }
     ui.classList.toggle('stopped', P.cur >= 0 && !G.over);
-    if (cu && P.mode === 'gun') $('r-gun').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === cu.sel.gun));
+    if (cu && P.mode === 'gun') $('r-gun').querySelectorAll('button').forEach(b => { const id = b.dataset.id, g = GUNS[id]; b.classList.toggle('sel', id === cu.sel.gun);
+      if (id === 'msl') { b.disabled = cu.reload > 0; const h = `${g.label}<small>${cu.reload > 0 ? `装填中 ${Math.ceil(cu.reload)}秒` : `${g.shots}発`}</small>`; if (b.innerHTML !== h) b.innerHTML = h; } });
     if (cu && P.mode === 'part') ringEl.querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === cu.sel.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.classList.toggle('ex', !G.dead[id] && isExposed(id));
-      const p = PARTS.find(q => q.id === id), tot = p.hp + p.armor; p.pbA.style.width = '0%'; p.pbH.style.width = (100 * (G.armor[id] + G.hp[id]) / tot).toFixed(1) + '%';
+      const p = PARTS.find(q => q.id === id), tot = p.hp + p.armor; p.pbA.style.width = '0%';
+      const hl = G.dead[id] ? '' : `命中${Math.round(100 * accFor({ gun: cu.sel.gun, part: id }, cu))}%`; if (p.hitEl.textContent !== hl) p.hitEl.textContent = hl; p.pbH.style.width = (100 * (G.armor[id] + G.hp[id]) / tot).toFixed(1) + '%';
       if (id === 'core') { const lb = isExposed(id) ? 'コア 開' : 'コア 閉'; if (b.firstChild.nodeValue !== lb) b.firstChild.nodeValue = lb; } });
     if (cu && P.mode === 'move') {
       const th = P.ghost ? threatEta(P.ghost) : null; const d = P.ghost ? dist2(P.ghost, cu.pos) : 0;
@@ -622,6 +653,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     const tp = garm.partWorld('core', V3());
     for (const u of units) {
       if (u.dead) { u.lean = lerp(u.lean, 0, 0.1); u.fall = Math.min(1, (u.fall || 0) + dt * 2.5); u.player.root.position.copy(u.pos); u.player.root.rotation.z = u.fall * 1.45; u.player.root.rotation.y = u.yaw; u.player.animate({ dt, dead: true }); u.fxT -= dt; if (u.fxT <= 0 && dt > 0) { u.fxT = 0.3; puff(u.pos.clone().add(V3(0, 0.8, 0)), 0x3a3032, 0.3, 1.0, 1.2, V3(R() * 0.5, 1.5, R() * 0.5), 0.2, 0.7); } continue; }
+      u.reload = Math.max(0, u.reload - dt);
       if (u.exec) updateExec(u, dt);
       if (!u.exec || u.exec.type !== 'move') u.lean = Math.max(u.lean - dt * 5, 0);
       u.pos.y = groundY(u.pos.x, u.pos.z);
@@ -630,6 +662,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
       const ex = u.exec; pl.animate({ dt, moving: ex && ex.type === 'move', shooting: ex && ex.type === 'shoot' ? ex.gun : null, target: ex && ex.type === 'shoot' ? garm.partWorld(ex.part, V3()) : null });
     }
     bullets.forEach(b => { if (!b.on) return; const d = b.to.clone().sub(b.m.position), l = d.length(), s = b.speed * dt; if (l <= s) { b.on = false; b.m.visible = false; spark(b.to); if (b.hit) damagePart(b.part, b.dmg, b.gun, b.aim); else pop(b.part).miss++; } else b.m.position.addScaledVector(d, s / l); });
+    updateMissiles(dt);
     if (beamT > 0) { beamT -= dt; beam.material.opacity = beamT / 0.14; if (beamT <= 0) beam.visible = false; }
     // ガルム
     G.shutterT = Math.max(0, G.shutterT - dt); G.open = lerp(G.open, G.shutterT > 0 ? 1 : 0, Math.min(1, dt * 6));

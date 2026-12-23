@@ -41,6 +41,16 @@ const NOW = 't_turretPeriod=1e9&t_gatPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed
   }
   ok('コア: 閉でも1回1%以上、開は閉の2倍以上', r['ar 閉'] >= 1 && r['sr 閉'] >= 1.8 && r['ar 開'] >= 2 * r['ar 閉'] && r['sr 開'] >= 2 * r['sr 閉'], r);
 }
+{ // 肩ミサイル: 2発が後から着弾して脚の装甲がはがれる / 装填中は撃てない / 手持ちの銃は変わらない
+  const p = await open(NOW);
+  const r = await p.evaluate(async () => { const G = __game.G, u = __game.units[0]; const fire = () => { __game.P.cur = 0; __game.P.mode = 'part'; u.sel.gun = 'msl'; __game.commitShoot('legFL'); };
+    const a0 = G.armor.legFL; fire(); if (u.exec) { u.exec.acc = 1; u.exec.wait = 99999; } u.ready = false; await wait(0.8); const early = a0 - G.armor.legFL; await wait(2); const reload = u.reload, gun = u.sel.gun; u.exec = null; fire(); const again = !!u.exec; __game.P.cur = -1;
+    return { a0, armor: G.armor.legFL, early, reload, gun, again }; });
+  ok('ミサイル: 2発着弾で脚の装甲がはがれる', r.early === 0 && r.armor === 0, r);
+  ok('ミサイル: 装填中は撃てず、手持ちの銃に戻る', r.reload > 0 && !r.again && r.gun === 'ar', r);
+  const m = await p.evaluate(async () => { const G = __game.G, u = __game.units[1]; const a0 = G.armor.legFR; u.exec = { type: 'shoot', gun: 'msl', part: 'legFR', aim: 'normal', acc: 0, t: 0, shots: 0, wait: 99999 }; await wait(3); return a0 - G.armor.legFR; });
+  ok('ミサイル: 外れればダメージなし', m === 0, m); await p.close();
+}
 { // 脚: ゲージ速度は同じ、移動速度だけ落ちる
   const p = await open('t_shockCooldown=1e9');
   const run = () => p.evaluate(async () => { const G = __game.G; put(0, 0, 20); put(1, 2, 20); put(2, -2, 20); gp().set(0, 0, -20); G.pg.turret = 0.1; G.pg.gatling = 0.1; G.pg.missile = 0.1; const t0 = G.__t, z0 = gp().z; await wait(1.0); const dt = G.__t - t0; return { rate: (G.pg.turret - 0.1) / dt, speed: (gp().z - z0) / dt }; });

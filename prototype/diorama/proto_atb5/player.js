@@ -6,7 +6,7 @@ import { RobotSkeleton, loadSpec } from './robot.js';
 // 初期機体(15部位 + rig_spec.json の骨組み)。モデルは robot-pipeline の出力をそのまま使う。
 // ジオラマの見た目に合わせ、PBR材質は map 付き Lambert に差し替える(環境マップ/ACESは使わない)。
 // ライフル(AR): モデリング担当の rifle01(銃・握り手・構え aim_pose・走りの動き)を使う。
-// 左肩: ミサイルポッド(missile01)。今は見た目だけで、撃つ処理は無い。
+// 左肩: ミサイルポッド(missile01)。撃つ処理は game.js。
 // スナイパー(SR): 専用の銃と手がまだ無いので、素の手 + 腕の2関節IK のまま。
 // 頂点クラスタリングによる簡易間引き(この縮尺では細部が読めないため)
 function decimate(geo, cells) {
@@ -208,5 +208,12 @@ export async function loadPlayer(heightM = 4.2, opts = {}) {
     const zMax = pts.reduce((m, p) => Math.max(m, p.z), -Infinity), tip = pts.filter(p => p.z > zMax - 0.03 * S);
     muzzleLocal = rifle.worldToLocal(tip.reduce((a, p) => a.add(p), V()).divideScalar(tip.length)); }
   const muzzle = out => { root.updateMatrixWorld(true); return weapon === 'mg' ? rifle.localToWorld(out.copy(muzzleLocal)) : gunMount.localToWorld(out.copy(GUNDEF.sr.muzzleOff)); };
-  return { root, holder, robot: skel.root, bones, gunMount, guns, animate, muzzle, kick() { kick = 1; }, rifle, setWeapon(w) { weapon = w; gunMount.clear(); if (w === 'sr') gunMount.add(guns.sr); animate({ dt: 0 }); } };
+  // ポッドの発射口: 正面側の頂点の中心(ポッドのローカル座標)。i=0,1 で左右に少しずらす
+  let podLocal;
+  { root.updateMatrixWorld(true); const pts = [], v = V(), inv = pod.matrixWorld.clone().invert();
+    pod.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv).clone()); });
+    const zMax = pts.reduce((m, p) => Math.max(m, p.z), -Infinity), tip = pts.filter(p => p.z > zMax - 0.05);
+    podLocal = tip.reduce((a, p) => a.add(p), V()).divideScalar(tip.length); }
+  const muzzlePod = (out, i = 0) => { root.updateMatrixWorld(true); out.copy(podLocal); out.x += i ? 0.07 : -0.07; return pod.localToWorld(out); };
+  return { root, holder, robot: skel.root, bones, gunMount, guns, muzzlePod, animate, muzzle, kick() { kick = 1; }, rifle, setWeapon(w) { weapon = w; gunMount.clear(); if (w === 'sr') gunMount.add(guns.sr); animate({ dt: 0 }); } };
 }
