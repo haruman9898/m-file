@@ -6,6 +6,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from mathutils import Vector as V,Quaternion as Q,Matrix as M
 a=args('dir','spec',pose='')
+if not a.pose: a.pose=a.dir+'/pose.json'   # mx_hold.py --save で作る構え
 S=json.load(open(a.spec,encoding='utf-8'));B=S['bake'];K=json.load(open(a.dir+'/hold.json',encoding='utf-8'));G=K['gun']
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.render.engine='CYCLES'
 bpy.ops.import_scene.gltf(filepath=a.dir+'/input/raw.glb')
@@ -84,10 +85,11 @@ yup=lambda v:[round(x,5) for x in (v[0],v[2],-v[1])]
 quat=lambda q:[round(x,5) for x in (q.x,q.z,-q.y,q.w)]                   # three.js の (x,y,z,w)
 out={'_':'銃は bone の子にして position と quaternion を入れる。grip_hands の手を使う。','length_m':G['length'],
      'attach':{'bone':'wrist_R','position':yup(pos),'quaternion':quat(inv)}}
-if a.pose:   # 構え(mx_hold.py --save)を、親骨基準の回転にして入れる
+if os.path.exists(a.pose):   # 構え(mx_hold.py --save)を、親骨基準の回転にして入れる
     R={n:Q(v) for n,v in json.load(open(a.pose))['R'].items()}
     out['aim_pose']={'_':'各骨のローカル回転(x,y,z,w)。spine は世界基準の回転。腰と脚は含まない',
         'bones':{n:quat(q if n=='spine' else R[S['bones'][n]].inverted()@q) for n,q in R.items() if not n.startswith('weapon')}}
 json.dump(out,open(a.dir+'/attach.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)
+if 'aim_pose' not in out: errors.append(f'構えが無い: {a.pose}')
 for e in errors: print('ERROR',e)
 if errors: sys.exit(1)
