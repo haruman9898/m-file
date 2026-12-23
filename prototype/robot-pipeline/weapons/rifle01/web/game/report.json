@@ -1,0 +1,21 @@
+{
+ "parts": {
+  "rifle": {
+   "before": 1026876,
+   "after": 959856,
+   "texture": 1024
+  },
+  "slot_arm_L_hand": {
+   "before": 565600,
+   "after": 202604,
+   "texture": 512
+  },
+  "slot_arm_R_hand": {
+   "before": 565600,
+   "after": 202676,
+   "texture": 512
+  }
+ },
+ "before": 2158076,
+ "after": 1365136
+}

@@ -1,12 +1,13 @@
 """Mixamo の動きを機体の骨へ移し、ライフルを持たせて撮る。
-python mx_hold.py -- --anim "idle aiming.fbx" --parts out/high --spec rig_spec.json --gun rifle.glb --out prefix [--frame 1 --len 1.1]
-FBX はリポジトリに入れない。銃は右手首に固定の角度で付け(構えで正面)、床尾を右肩に当て、両手を2関節IKで合わせる。
+python mx_hold.py -- --anim "idle aiming.fbx" --parts out/high --spec rig_spec.json --gun rifle.glb --out prefix [--frame 1 --grip weapons/rifle01/hold.json]
+FBX はリポジトリに入れない。握り手と銃の位置関係は weapons/rifle01/hold.json で固定。銃は正面、床尾は右肩、両腕を2関節IKで合わせる。
+--parts には grip_hands.py で作った握り手入りのフォルダを指定する。
 --save で構えの上半身を書き出し、歩き・走りは --upper でそれを使う(脚と腰だけその動き)。"""
 import os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from mathutils import Vector as V,Quaternion as Q,Matrix as M
-a=args('anim','parts','spec','gun','out',frame='1',len='1.1',noshot='',upper='',save='')
+a=args('anim','parts','spec','gun','out',frame='1',grip='weapons/rifle01/hold.json',noshot='',upper='',save='')
 S=json.load(open(a.spec,encoding='utf-8'));J=S['joints']
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
 bpy.ops.import_scene.fbx(filepath=a.anim)
@@ -39,35 +40,28 @@ def positions():
     for n in S['bones']: pos(n)
     return P
 P=positions()
-# 銃は右手首に固定で付ける(取り付け値は1つ)。基準は構え(idle aiming)で銃身が正面を向く角度
+# 手の向きと掌の位置は銃を基準に固定(weapons/rifle01/hold.json)。構えでは銃身を正面に向け、床尾を右肩に当てる
 from mathutils.bvhtree import BVHTree
-def gun_rot(fwd):
-    fwd=fwd.normalized();up=(V((0,0,1))-fwd*fwd.z).normalized()
-    return M(((-fwd).cross(up),-fwd,up)).transposed().to_quaternion()
-G0=gun_rot(V((0,-1,0)))
-L=float(a.len);k=L/1.175
-FORE=V((0,-0.369,0.108))*k;BUTT=V((0,0.319,0.118))*k    # 握り点から見た左の掌の位置と床尾
-ref=os.path.join(os.path.dirname(a.anim),'idle aiming.fbx')
-def ref_wrist():
-    old=set(sc.objects);bpy.ops.import_scene.fbx(filepath=ref)
-    ob=[o for o in set(sc.objects)-old if o.type=='ARMATURE'][0]
-    sc.frame_set(1);bpy.context.view_layer.update()
-    n=[b.name for b in ob.data.bones if b.name.endswith('RightHand')][0];Wm=ob.matrix_world
-    d=(Wm@ob.pose.bones[n].matrix).to_quaternion()@(Wm@ob.data.bones[n].matrix_local).to_quaternion().inverted()
-    C=ours('wrist_R','weapon_R').rotation_difference((Wm@ob.data.bones[n+'Middle1'].head_local-Wm@ob.data.bones[n].head_local).normalized())
-    for o in set(sc.objects)-old: bpy.data.objects.remove(o)
-    sc.frame_set(int(a.frame));bpy.context.view_layer.update()
-    return d@C
-Qoff=ref_wrist().inverted()@G0
-aiming=os.path.basename(a.anim)=='idle aiming.fbx'
-def ik(s,target):
-    sh,el,wr,wp=(f'{n}_{s}' for n in ('shoulder','elbow','wrist','weapon'))
-    P=positions()
-    T=target-R[wr]@(bl(J[wp])-bl(J[wr]))
+K=json.load(open(a.grip,encoding='utf-8'));GN=K['gun'];k=GN['length']/GN['source_length']
+def hand_rel(s):
+    h=K['hold'][s];X,Y,Z=(V(c).normalized() for c in h['axes']);q=M((X,Y,Z)).transposed().to_quaternion()
+    if s=='R': return q@Q((0,1,0),math.radians(-h['yaw']))        # 握りの軸まわりに手首を外へ
+    return Q((0,0,1),math.radians(h['yaw']))@q                   # 前腕が後ろから来るように
+REL={s:hand_rel(s) for s in 'RL'}
+PALM={s:V(K['hold'][s]['palm']) for s in 'RL'}
+PT={s:V(K['hold'][s]['point']) for s in 'RL'}
+BUTT=V(GN['butt']);Gq=Q()                                        # 銃の -Y が前
+UPPER=[n for n in S['bones'] if n.startswith(('spine','neck','head','backpack','shoulder','elbow','wrist','weapon'))]
+def wrist_target(s,grip,pt=None): return grip+Gq@(PT[s] if pt is None else pt)-R[f'wrist_{s}']@PALM[s]
+def reach(s,T):
+    l=(bl(J[f'elbow_{s}'])-bl(J[f'shoulder_{s}'])).length+(bl(J[f'wrist_{s}'])-bl(J[f'elbow_{s}'])).length
+    return max(0,(T-positions()[f'shoulder_{s}']).length-l*0.995)
+def ik(s,T):
+    sh,el,wr=(f'{n}_{s}' for n in ('shoulder','elbow','wrist'));P=positions()
     l1=(bl(J[el])-bl(J[sh])).length;l2=(bl(J[wr])-bl(J[el])).length
     A=P[sh];d=T-A;dist=min(d.length,(l1+l2)*0.999);d.normalize()
     x=(l1*l1-l2*l2+dist*dist)/(2*dist);h=math.sqrt(max(l1*l1-x*x,0))
-    pole=P[el]-A;pole-=d*pole.dot(d);pole.normalize()
+    pole=V(K['pole'][s]);pole-=d*pole.dot(d);pole.normalize()   # ひじの向き(外・下・後ろ)
     E=A+d*x+pole*h;T2=A+d*dist
     R[sh]=(P[el]-A).rotation_difference(E-A)@R[sh]
     cur=R[el]@(bl(J[wr])-bl(J[el]));R[el]=cur.rotation_difference(T2-E)@R[el]
@@ -79,61 +73,46 @@ def load(path):
 objs={n:load(os.path.join(a.parts,n+'.glb')) for n in S['parts']}
 g=load(a.gun)
 C_=[v.co for v in g.data.vertices];c=(V(map(min,zip(*C_)))+V(map(max,zip(*C_))))/2
-g.data.transform(M.Translation(-(c+V((0,0.269,-0.129)))));g.data.transform(M.Scale(k,4))
-gp=g.copy();gp.data=g.data.copy();sc.collection.objects.link(gp);bpy.context.view_layer.objects.active=gp
-m_=gp.modifiers.new('d','DECIMATE');m_.ratio=20000/max(1,len(g.data.polygons))
-bpy.ops.object.modifier_apply(modifier=m_.name)
+g.data.transform(M.Translation(-(c+V(GN['origin_from_bbox_center']))));g.data.transform(M.Scale(k,4))
+g.data.transform(M.Translation((-GN['center_x'],0,0)))
+gp=g.copy();gp.data=g.data.copy();sc.collection.objects.link(gp);bpy.context.view_layer.objects.active=gp   # 当たり判定用に間引く
+m_=gp.modifiers.new('d','DECIMATE');m_.ratio=20000/max(1,len(g.data.polygons));bpy.ops.object.modifier_apply(modifier=m_.name)
 def tree(o,pos,q):
     o.data.calc_loop_triangles()
     return BVHTree.FromPolygons([q@v.co+pos for v in o.data.vertices],[tuple(t.vertices) for t in o.data.loop_triangles])
-def hits(names,grip,Gq):
-    P=positions();gt=tree(gp,grip,Gq)
-    return {n:len(tree(objs[n],P[S['parts'][n]['bone']],R[S['parts'][n]['bone']]).overlap(gt)) for n in names}
-moved=0;butt_gap=None
-UPPER=[n for n in S['bones'] if n.startswith(('spine','neck','head','backpack','shoulder','elbow','wrist','weapon'))]
+def hits(n,grip):
+    P=positions();return len(tree(objs[n],P[S['parts'][n]['bone']],R[S['parts'][n]['bone']]).overlap(tree(gp,grip,Gq)))
 if a.upper:   # 上半身は保存した構えに固定し、脚と腰だけこの動きから取る
     U=json.load(open(a.upper))
     for n in UPPER: R[n]=Q(U['R'][n])
-    P=positions();Gq=G0;grip=P['spine']+V(U['grip']);moved=0;short=0;FORE=V(U['fore'])
-else:   # 床尾を右肩に当てて両腕を合わせる(向きは構えでは正面、ほかは右手首に従う)
-    Gq=G0 if aiming else R['wrist_R']@Qoff
-    left0=positions()['weapon_L']
-    R['wrist_R']=Gq@Qoff.inverted()
-    # 床尾を右肩の前に置き、胴に当たらない所まで前へ出す
-    sh=positions()['shoulder_R'];found=None;FORE_=FORE
-    # 肩の関節に近い順に試し、胴に当たらない最初の位置(dx<0 は外側、前は -Y)
+    grip=positions()['spine']+V(U['grip'])
+else:
+    for s in 'RL': R[f'wrist_{s}']=Gq@REL[s]
+    sh=positions()['shoulder_R'];found=None
     cand=sorted(((x,y,z) for x in (0.04,0,-0.04,-0.08,-0.12,-0.16) for y in (0.06,0.09,0.12,0.15,0.18,0.21,0.24) for z in (-0.08,-0.04,0,0.04)),
-                key=lambda c:math.hypot(c[0],c[1],c[2]))
-    def reach(s,target):   # 腕の長さに対して足りない分
-        P=positions();T=target-R[f'wrist_{s}']@(bl(J[f'weapon_{s}'])-bl(J[f'wrist_{s}']))
-        l=(bl(J[f'elbow_{s}'])-bl(J[f'shoulder_{s}'])).length+(bl(J[f'wrist_{s}'])-bl(J[f'elbow_{s}'])).length
-        return max(0,(T-P[f'shoulder_{s}']).length-l*0.995)
+                key=lambda c:math.hypot(*c))
     for slide in (1.0,0.85,0.7):           # 届かないときだけ左手を弾倉寄りへ
-        fore_=V((0,FORE.y*slide,FORE.z))
+        ptl=V((PT['L'].x,PT['L'].y*slide,PT['L'].z))
         for dx,fw,dz in cand:
-            butt=sh+V((dx,-fw,dz));grip=butt-Gq@BUTT
-            if reach('L',grip+Gq@fore_)+reach('R',grip)>0.001: continue
-            n=hits(['slot_torso'],grip,Gq)['slot_torso']
-            if found is None or n<found[0]: found=(n,butt,grip,fw,dx,dz);FORE_=fore_
+            grip=sh+V((dx,-fw,dz))-Gq@BUTT
+            if reach('R',wrist_target('R',grip))+reach('L',wrist_target('L',grip,ptl))>0.001: continue
+            n=hits('slot_torso',grip)
+            if found is None or n<found[0]: found=(n,grip,fw,dx,dz,ptl)
             if n==0: break
         if found and found[0]==0: break
-    FORE=FORE_
-    n,butt,grip,step,dx,dz=found
-    print('SLIDE left_hand_mm',round(FORE.y*1000))
-    print('BUTT forward_mm',round(1000*step),'side_mm',round(dx*1000),'up_mm',round(dz*1000),'torso_hits',n)
-    short=max(ik('R',grip),ik('L',grip+Gq@FORE))
-    moved=(positions()['weapon_L']-left0).length
-    butt_gap=(butt-positions()['shoulder_R']).length
-    neck0,head0=R['neck'].copy(),R['head'].copy()     # 頭が銃に当たるときは首の傾きを弱める
-    base=R['spine'];side_=Gq@V((0,-1,0))      # 弱めるだけで足りなければ、銃の軸まわりに首を横へ倒す
+    if not found: sys.exit('ERROR どの位置でも腕が届かない')
+    n,grip,fw,dx,dz,ptl=found;PT['L']=ptl
+    print('BUTT forward_mm',round(fw*1000),'side_mm',round(dx*1000),'up_mm',round(dz*1000),'torso_hits',n,'left_y_mm',round(ptl.y*1000))
+    ik('R',wrist_target('R',grip));ik('L',wrist_target('L',grip))
+    neck0,head0,base=R['neck'].copy(),R['head'].copy(),R['spine']
     for w,a_ in [(i/10,0) for i in range(11)]+[(w,a_) for a_ in (12,-12,24,-24,36,-36) for w in (0,0.5,1)]:
-        q=Q(side_,math.radians(a_))
-        R['neck']=q@neck0.slerp(base,w);R['head']=q@head0.slerp(base,w)
-        if hits(['slot_head'],grip,Gq)['slot_head']==0: break
+        q=Q((0,-1,0),math.radians(a_));R['neck']=q@neck0.slerp(base,w);R['head']=q@head0.slerp(base,w)
+        if hits('slot_head',grip)==0: break
 P=positions()
-if a.save: json.dump({'R':{n:list(R[n]) for n in UPPER},'grip':list(grip-P['spine']),'fore':list(FORE)},open(a.save,'w'))
-fwd=Gq@V((0,-1,0));H_=hits(['slot_head','slot_torso'],grip,Gq)
-print('HOLD',os.path.basename(a.anim)[:-4],a.frame,'short_mm',round(short*1000),'left_moved_mm',round(moved*1000),'pitch',round(math.degrees(math.asin(max(-1,min(1,fwd.z))))),'yaw',round(math.degrees(math.atan2(fwd.x,-fwd.y))),'hit_head',H_['slot_head'],'hit_torso',H_['slot_torso'],'butt_to_shoulder_mm',None if butt_gap is None else round(butt_gap*1000))
+if a.save: json.dump({'R':{n:list(R[n]) for n in UPPER},'grip':list(grip-P['spine'])},open(a.save,'w'))
+bend_={s:round(math.degrees((R[f'wrist_{s}']@(bl(J[f'weapon_{s}'])-bl(J[f'wrist_{s}']))).angle(P[f'wrist_{s}']-P[f'elbow_{s}']))) for s in 'RL'}
+print('HOLD',os.path.basename(a.anim)[:-4],a.frame,'hit_head',hits('slot_head',grip),'hit_torso',hits('slot_torso',grip),'wrist_bend_deg',bend_,
+      'palm_gap_mm',{s:round((P[f'wrist_{s}']+R[f'wrist_{s}']@PALM[s]-grip-Gq@PT[s]).length*1000) for s in 'RL'})
 if a.noshot: sys.exit(0)
 foot=min(P['ankle_L'].z,P['ankle_R'].z)-J['ankle_L'][1]
 for o in list(sc.objects):
@@ -156,3 +135,5 @@ for n,az in (('f',0),('q',-45),('s',-90)): shot(f'{a.out}_{n}.png',az,bl((0,1.0,
 cam=sc.camera.data;cam.ortho_scale=0.75
 h=P['head']+off
 for n,az in (('hf',0),('hs',-90),('ht',60)): shot(f'{a.out}_{n}.png',az,h+V((0,-0.1,-0.1)))
+for n,s,az in (('gr','R',-90),('gq','R',-35),('gl','L',90),('lq','L',35),('gf','R',0),('lb','L',-35)):
+    cam.ortho_scale=0.42;shot(f'{a.out}_{n}.png',az,P[f'wrist_{s}']+off+R[f'wrist_{s}']@PALM[s])

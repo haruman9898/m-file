@@ -35,6 +35,11 @@ bash scripts/setup.sh                                   # コンテナごとに1
 - 工程の区切りで止まり、画像を添えて報告する。ユーザーは先走りを嫌う。
 - ゲームへの組み込みは別セッション。引き継ぎは `ゲーム組み込み引き継ぎ.md` を手本にする。
 
+## 武器を持たせる
+`weapons/rifle01/` が手本。新しい武器は `input/raw.glb` と `hold.json`(寸法と握る点は測り直す)を用意する。
+1. 大きさと構えは画像で確認を取る。片手で置いただけの姿勢は不自然と指摘された。構えは Mixamo の FBX を参考にする(コミットしない)。
+2. `grip_hands.py` で握り手 → `mx_hold.py --parts <握り手入り>` で構えと食い込みを確認 → `weapon.py` → `three/check_weapon.mjs`。
+
 ## アーティファクトで見せる(頼まれたときだけ)
 ```
 python3 -I three/build_artifact.py <出力先> units/<名前>
