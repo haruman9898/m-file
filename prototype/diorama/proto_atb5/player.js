@@ -5,7 +5,8 @@ import { RobotSkeleton, loadSpec } from './robot.js';
 
 // 初期機体(15部位 + rig_spec.json の骨組み)。モデルは robot-pipeline の出力をそのまま使う。
 // ジオラマの見た目に合わせ、PBR材質は map 付き Lambert に差し替える(環境マップ/ACESは使わない)。
-// 銃(machine-gun / sniper-rifle)は旧機体と同じ扱い(法線なしGLBの簡易間引き)。
+// ライフル(AR): モデリング担当の rifle01(銃・握り手・構え aim_pose・走りの動き)を使う。
+// スナイパー(SR): 専用の銃と手がまだ無いので、素の手 + 腕の2関節IK のまま。
 // 頂点クラスタリングによる簡易間引き(この縮尺では細部が読めないため)
 function decimate(geo, cells) {
   const g = geo.index ? geo.toNonIndexed() : geo; const p = g.attributes.position, uv = g.attributes.uv;
@@ -32,23 +33,37 @@ function loadAssets() {
       const scene = (await loader.loadAsync(`./models/robot/${n}.glb`)).scene;
       return { bone: spec.parts[n].bone, object: scene.getObjectByName(n) ?? scene.children[0] };
     }));
-    const [mg, sr] = await Promise.all(['machine-gun', 'sniper-rifle'].map(async n => (await loader.loadAsync(`./models/${n}.glb`)).scene));
-    return { spec, parts, mg, sr };
+    const glb = async n => (await loader.loadAsync(`./models/${n}.glb`)).scene;
+    const json = async n => (await fetch(`./models/rifle/${n}.json`)).json();
+    const [sr, rifle, handL, handR, attach, run] = await Promise.all([glb('sniper-rifle'), glb('rifle/rifle'), glb('rifle/slot_arm_L_hand'), glb('rifle/slot_arm_R_hand'), json('attach'), json('run')]);
+    const clip = THREE.AnimationClip.parse(run), tracks = {};
+    for (const t of clip.tracks) tracks[t.name] = t.createInterpolant();
+    const motion = { tracks, duration: clip.duration, speed: JSON.parse(run.userData).speed_mps };
+    const grip = { slot_arm_L_hand: handL, slot_arm_R_hand: handR };
+    return { spec, parts, sr, rifle: rifle.getObjectByName('rifle'), grip, attach, motion };
   })();
 }
 export async function loadPlayer(heightM = 4.2, opts = {}) {
   const Q = new URLSearchParams(location.search);
-  const { spec, parts, mg: mgSrc, sr: srSrc } = await loadAssets();
+  const { spec, parts, sr: srSrc, rifle: rifleSrc, grip, attach, motion } = await loadAssets();
   const bright = +(Q.get('bright') || 1.15);
   const tint = new THREE.Color(...(opts.tint || [1, 1, 1]));
 
   const skel = new RobotSkeleton(spec);
-  for (const p of parts) skel.bones[p.bone].add(p.object.clone());
+  const plainHands = [], gripHands = [];
+  for (const p of parts) {
+    const o = p.object.clone(); skel.bones[p.bone].add(o);
+    const g = grip[o.name];
+    if (g) { plainHands.push(o); const h = (g.getObjectByName(o.name) ?? g.children[0]).clone(); skel.bones[p.bone].add(h); gripHands.push(h); }
+  }
+  const rifle = rifleSrc.clone();
+  rifle.position.fromArray(attach.attach.position); rifle.quaternion.fromArray(attach.attach.quaternion); skel.bones[attach.attach.bone].add(rifle);
   skel.root.traverse(o => {
     if (!o.isMesh) return;
     const src = o.material, frame = o.name.startsWith('frame_');
     o.material = new THREE.MeshLambertMaterial({ map: src.map, normalMap: src.normalMap, normalScale: src.normalScale.clone(), side: src.side });
     o.material.color.copy(src.color).multiplyScalar(frame ? 1 : bright).multiply(tint);
+    if (src.map) src.map.colorSpace = THREE.SRGBColorSpace;
     o.castShadow = true; o.receiveShadow = false;
   });
   const bones = skel.bones;
@@ -72,7 +87,6 @@ export async function loadPlayer(heightM = 4.2, opts = {}) {
   };
   // 銃の握り位置: 箱の中の割合(z=銃床0→銃口1、y=下0→上1)。grip=右手、support=左手
   const GUNDEF = {
-    mg: { len: heightM * 0.5 / S, src: mgSrc, grip: [0.27, 0.21], support: [0.52, 0.34], hold: [-0.12, 1.25, 0.15], kick: 0.05 },
     sr: { len: heightM * 0.72 / S, src: srSrc, grip: [0.22, 0.23], support: [0.45, 0.30], hold: [-0.12, 1.33, 0.14], kick: 0.14 },
   };
   const guns = {};
@@ -85,7 +99,7 @@ export async function loadPlayer(heightM = 4.2, opts = {}) {
     d.muzzleOff = new THREE.Vector3(c.x, bx.min.y + sz.y * 0.62, bx.max.z).sub(grip);
     guns[k] = g;
   }
-  const gunMount = new THREE.Group(); skel.root.add(gunMount); gunMount.add(guns.mg);
+  const gunMount = new THREE.Group(); skel.root.add(gunMount);
   let weapon = 'mg';
   if (opts.marker !== undefined) { // 機体識別: 頭上の細い色マーカー(逆円錐+細い柱)
     const H = heightM;
@@ -117,13 +131,18 @@ export async function loadPlayer(heightM = 4.2, opts = {}) {
     el.quaternion.slerp(qs.clone().invert().multiply(qe), w);
     wr.quaternion.slerp(qe.clone().invert().multiply(qw), w);
   }
-  let phase = 0, walk = 0, kneel = 0, kneelHold = 0, kick = 0, pitch = 0, dead = 0, clock = opts.marker ? (opts.marker % 7) : 0;
+  let runT = 0, walk = 0, kneel = 0, kneelHold = 0, kick = 0, pitch = 0, dead = 0, clock = opts.marker ? (opts.marker % 7) : 0;
   const last = V(); let started = false;
+  // ライフルの構え(各骨のローカル回転。spine だけは機体基準の回転)
+  const AIM = Object.fromEntries(Object.entries(attach.aim_pose.bones).map(([n, q]) => [n, Qn().fromArray(q)]));
+  const UPPER = ['neck', 'head', 'shoulder_L', 'elbow_L', 'wrist_L', 'shoulder_R', 'elbow_R', 'wrist_R'];
+  const IDENT = Qn(), LEGS = ['hip_L', 'knee_L', 'ankle_L', 'hip_R', 'knee_R', 'ankle_R'];
+  let muzzleLocal = null;   // 銃口(rifle のローカル座標)
   // st: { dt, moving, shooting('mg'|'sr'|null), target(Vector3|null), dead }
   function animate(st) {
     const dt = st.dt || 0; clock += dt;
     const dist = started ? Math.hypot(root.position.x - last.x, root.position.z - last.z) : 0; last.copy(root.position); started = true;
-    phase += dist / 6.0 * Math.PI * 2;                       // 走り: 2歩で6ユニット(移動速度9で毎秒約3歩)
+    runT = (runT + dist / S / motion.speed) % motion.duration;   // 進んだ距離で再生するので足が滑らない
     const k = r => 1 - Math.exp(-r * dt);
     walk = lerp(walk, st.moving ? 1 : 0, k(12));
     if (st.shooting === 'sr') kneelHold = 0.7; else kneelHold = Math.max(0, kneelHold - dt);
@@ -134,38 +153,57 @@ export async function loadPlayer(heightM = 4.2, opts = {}) {
     if (st.shooting && st.target) { const w = root.localToWorld(V().set(0, heightM * 0.6, 0)); wantPitch = THREE.MathUtils.clamp(Math.atan2(st.target.y - w.y, Math.hypot(st.target.x - w.x, st.target.z - w.z)), -0.2, 0.42); }
     pitch = lerp(pitch, wantPitch, k(12));
 
-    // 脚: 構え(左足を前) → 歩き → 片ひざ をまぜる。x が負でももは前、ひざは正で曲がる
-    for (const [s, off, stanceHip, kHip, kKnee] of [['L', 0, -0.34, -1.52, 1.52], ['R', Math.PI, 0.04, 0.05, 1.6]]) {
-      const ph = phase + off;
-      let hip = lerp(stanceHip, -Math.sin(ph) * 0.8 - 0.15, walk), knee = lerp(0.36, 0.22 + Math.max(0, Math.cos(ph)) * 1.1, walk);
-      hip = lerp(hip, kHip, kneel); knee = lerp(knee, kKnee, kneel);
-      hip = lerp(hip, s === 'L' ? -0.9 : -0.2, dead); knee = lerp(knee, 1.5, dead);
-      const foot = -(hip + knee) * (s === 'R' ? 1 - kneel * 0.6 : 1);
-      bones['hip_' + s].rotation.x = hip; bones['knee_' + s].rotation.x = knee; bones['ankle_' + s].rotation.x = foot;
+    // 脚: 構え(左足を前)と片ひざ・撃破はコード、移動中は走りの動きデータを混ぜる
+    for (const [sd, stanceHip, kHip, kKnee] of [['L', -0.34, -1.52, 1.52], ['R', 0.04, 0.05, 1.6]]) {
+      const hip = lerp(lerp(stanceHip, kHip, kneel), sd === 'L' ? -0.9 : -0.2, dead), knee = lerp(lerp(0.36, kKnee, kneel), 1.5, dead);
+      bones['hip_' + sd].rotation.set(hip, 0, 0); bones['knee_' + sd].rotation.set(knee, 0, 0);
+      bones['ankle_' + sd].rotation.set(-(hip + knee) * (sd === 'R' ? 1 - kneel * 0.6 : 1), 0, 0);
     }
-    // 胴と頭: 銃を構えるため左肩を前へ(頭は正面を向いたまま)
-    const twist = -0.6 * (1 - dead);
-    bones.spine.rotation.set(0.06 + 0.22 * walk + 0.12 * kneel - kick * (weapon === 'sr' ? 0.16 : 0.05) + Math.sin(clock * 1.8) * 0.012, twist + Math.sin(phase) * 0.08 * walk, 0, 'YXZ');
-    bones.neck.rotation.set(-0.05 - 0.12 * walk, -twist * 0.9, 0, 'YXZ');
     // 接地: 足首(片ひざのときはひざも)がいちばん低い位置に来るよう腰の高さを決める
-    bones.hips.position.copy(rest.hips);
-    const low = Math.min(frameOf('ankle_L').p.y - 0.107, frameOf('ankle_R').p.y - 0.107, frameOf('knee_L').p.y - 0.09, frameOf('knee_R').p.y - 0.09);
-    bones.hips.position.y -= low;
-    bones.hips.position.y += Math.abs(Math.cos(phase)) * 0.035 * walk;
+    bones.hips.quaternion.identity(); bones.hips.position.copy(rest.hips);
+    bones.hips.position.y -= Math.min(frameOf('ankle_L').p.y - 0.107, frameOf('ankle_R').p.y - 0.107, frameOf('knee_L').p.y - 0.09, frameOf('knee_R').p.y - 0.09);
+    const run = walk * (1 - dead);
+    if (run > 0.001) {
+      const at = n => motion.tracks[n].evaluate(runT);
+      for (const n of LEGS) bones[n].quaternion.slerp(Qn().fromArray(at(n + '.quaternion')), run);
+      bones.hips.quaternion.slerp(Qn().fromArray(at('hips.quaternion')), run);
+      bones.hips.position.lerp(V().fromArray(at('hips.position')), run);
+    }
+
+    const ar = weapon === 'mg';
+    for (const h of gripHands) h.visible = ar;
+    for (const h of plainHands) h.visible = !ar;
+    rifle.visible = ar && dead < 0.5; gunMount.visible = !ar && dead < 0.5;
+    if (ar) {
+      // 上半身は構えに固定。spine は腰の回転を打ち消して、銃がぶれないようにする
+      const want = Qn().setFromAxisAngle(X, -pitch - kick * 0.05).multiply(AIM.spine);
+      bones.spine.quaternion.copy(bones.hips.quaternion.clone().invert().multiply(want)).slerp(IDENT, dead);
+      for (const n of UPPER) bones[n].quaternion.copy(AIM[n]).slerp(IDENT, dead);
+      return;
+    }
+    // スナイパー: 胴と頭(銃を構えるため左肩を前へ。頭は正面を向いたまま)
+    const twist = -0.6 * (1 - dead);
+    bones.spine.rotation.set(0.06 + 0.22 * walk + 0.12 * kneel - kick * 0.16, twist, 0, 'YXZ');
+    bones.neck.rotation.set(-0.05 - 0.12 * walk, -twist * 0.9, 0, 'YXZ');
+    bones.head.quaternion.identity();
 
     // 銃: 胴の高さに追従し、狙う角度だけ上下を向く
-    const d = GUNDEF[weapon], chest = frameOf('spine').p;
+    const d = GUNDEF.sr, chest = frameOf('spine').p;
     const qg = Qn().setFromAxisAngle(X, -pitch + walk * 0.18);
     const hold = V().set(d.hold[0], d.hold[1] - rest.hips.y - rest.spine.y, d.hold[2] - rest.spine.z).add(chest);
     hold.y -= walk * 0.06; hold.z -= kick * d.kick;
     gunMount.position.copy(hold); gunMount.quaternion.copy(qg);
-    gunMount.scale.setScalar(1);
     const aimW = 1 - dead;
+    for (const n of ['wrist_L', 'wrist_R', 'elbow_L', 'elbow_R', 'shoulder_L', 'shoulder_R']) bones[n].quaternion.identity();
     armIK('R', hold.clone(), V().set(-1, -0.6, -0.4), V().set(0.15, -0.45, 1).applyQuaternion(qg), aimW);
     armIK('L', d.supportOff.clone().applyQuaternion(qg).add(hold), V().set(1, -1, -0.1), V().set(-1, 0.25, 0.45).applyQuaternion(qg), aimW);
-    gunMount.visible = dead < 0.5;
   }
   animate({ dt: 0 }); started = false;
-  const muzzle = out => { root.updateMatrixWorld(true); return gunMount.localToWorld(out.copy(GUNDEF[weapon].muzzleOff)); };
-  return { root, holder, robot: skel.root, bones, gunMount, guns, animate, muzzle, kick() { kick = 1; }, setWeapon(w) { weapon = w; gunMount.clear(); gunMount.add(guns[w]); } };
+  // 銃口: 構えた姿勢で、いちばん前(+Z)にある頂点の付近の中心
+  { root.updateMatrixWorld(true); const pts = [], v = V();
+    rifle.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).clone()); });
+    const zMax = pts.reduce((m, p) => Math.max(m, p.z), -Infinity), tip = pts.filter(p => p.z > zMax - 0.03 * S);
+    muzzleLocal = rifle.worldToLocal(tip.reduce((a, p) => a.add(p), V()).divideScalar(tip.length)); }
+  const muzzle = out => { root.updateMatrixWorld(true); return weapon === 'mg' ? rifle.localToWorld(out.copy(muzzleLocal)) : gunMount.localToWorld(out.copy(GUNDEF.sr.muzzleOff)); };
+  return { root, holder, robot: skel.root, bones, gunMount, guns, animate, muzzle, kick() { kick = 1; }, rifle, setWeapon(w) { weapon = w; gunMount.clear(); if (w === 'sr') gunMount.add(guns.sr); animate({ dt: 0 }); } };
 }

@@ -12,7 +12,7 @@
  },
  "height": 2.0,
  "height_basis": "concept/MUSE_HANDOFF.md 全高の目安2m前後",
- "source": {
+ "source": {"glb":"input/unit01_raw.glb","ref":"input/unit01_4view.jpg",
   "mirror_plane_x": 0.0,
   "mirror_keep": "+X"
  },

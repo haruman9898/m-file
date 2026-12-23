@@ -18,8 +18,8 @@ const url = await p.evaluate(async () => {
   const sheet = document.createElement('canvas'); sheet.width = W * cols; sheet.height = H * 2; const g = sheet.getContext('2d');
   const settle = (st, n = 40, step = 0) => { for (let i = 0; i < n; i++) { pl.root.position.z += step; pl.animate({ dt: 0.033, ...st }); } };
   const walkTo = ph => { settle({ moving: true }, 30, 0.1); settle({ moving: true }, ph, 0.1); };
-  const STATES = [['MG ready', () => { pl.setWeapon('mg'); settle({}); }], ['SR ready', () => { pl.setWeapon('sr'); settle({}); }],
-    ['walk 1', () => { pl.setWeapon('mg'); walkTo(0); }], ['walk 2', () => { walkTo(16); }],
+  const STATES = [['AR ready', () => { pl.setWeapon('mg'); settle({}); }], ['SR ready', () => { pl.setWeapon('sr'); settle({}); }],
+    ['run 1', () => { pl.setWeapon('mg'); walkTo(0); }], ['run 2', () => { walkTo(4); }],
     ['SR kneel fire', () => { pl.setWeapon('sr'); settle({ shooting: 'sr', target: new T.Vector3(0, 5, 14) }); }], ['destroyed', () => { pl.setWeapon('mg'); settle({ dead: true }); pl.root.rotation.z = 1.45; }]];
   STATES.forEach(([name, fn], i) => {
     pl.root.rotation.z = 0; fn();

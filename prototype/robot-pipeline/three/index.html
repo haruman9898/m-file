@@ -46,13 +46,15 @@ new ResizeObserver(() => {
 }).observe(view);
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 
-const spec = await loadSpec('../rig_spec.json');
+const unit = new URLSearchParams(location.search).get('unit') || '';
+const base = `../${unit}`;
+const spec = await loadSpec(`${base}rig_spec.json`);
 const robot = new RobotAssembler(spec);
 scene.add(robot.root);
 let variant = 'game';
 const show = async () => {
   info.textContent = '読込中';
-  try { await robot.equip(robot.partUrls(`../web/${variant}`)); info.textContent = `${variant === 'game' ? 'プレイ用' : '高精細'} ${robot.parts.size}部位`; }
+  try { await robot.equip(robot.partUrls(`${base}web/${variant}`)); info.textContent = `${variant === 'game' ? 'プレイ用' : '高精細'} ${robot.parts.size}部位`; }
   catch (e) { info.textContent = '読込に失敗: ' + e.message; throw e; }
 };
 
@@ -85,6 +87,6 @@ document.getElementById('armor').onclick = async e => {
 };
 
 await show();
-window.app = { THREE, robot, spec, renderer, scene, camera, controls, sliders };
+window.app = { base, THREE, robot, spec, renderer, scene, camera, controls, sliders };
 </script>
 </body></html>

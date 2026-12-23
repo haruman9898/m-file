@@ -1,15 +1,16 @@
-"""確認ページを非公開アーティファクト用に組み直す:  python three/build_artifact.py <出力先>
+"""確認ページを非公開アーティファクト用に組み直す:  python three/build_artifact.py <出力先> [機体フォルダ]
 GLB は配信されないので base64 の JSON にし、three は jsDelivr から読む。モデルは out/(meshopt の WASM を使わない版)。"""
 import base64,json,os,re,shutil,sys
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1]
-spec=json.load(open(f'{root}/rig_spec.json',encoding='utf-8'))
+unit=os.path.abspath(sys.argv[2]) if len(sys.argv)>2 else root
+spec=json.load(open(f'{unit}/rig_spec.json',encoding='utf-8'))
 ver=json.load(open(f'{root}/node_modules/three/package.json'))['version']
 for v in ('game','high'):
     os.makedirs(f'{out}/data/{v}',exist_ok=True)
     for n in spec['parts']:
-        json.dump(base64.b64encode(open(f'{root}/out/{v}/{n}.glb','rb').read()).decode(),open(f'{out}/data/{v}/{n}.json','w'))
+        json.dump(base64.b64encode(open(f'{unit}/out/{v}/{n}.glb','rb').read()).decode(),open(f'{out}/data/{v}/{n}.json','w'))
 shutil.copy(f'{root}/three/robot.js',f'{out}/robot.js')
-shutil.copy(f'{root}/rig_spec.json',f'{out}/rig_spec.json')
+shutil.copy(f'{unit}/rig_spec.json',f'{out}/rig_spec.json')
 h=open(f'{root}/three/index.html',encoding='utf-8').read()
 def sub(a,b):
     global h
@@ -29,9 +30,9 @@ const loader = { async loadAsync(url) {
   const bytes = Uint8Array.from(atob(await r.json()), c => c.charCodeAt(0));
   return gltf.parseAsync(bytes.buffer, '');
 } };""")
-sub("loadSpec('../rig_spec.json')","loadSpec('./rig_spec.json')")
+sub("loadSpec(`${base}rig_spec.json`)","loadSpec('./rig_spec.json')")
 sub("new RobotAssembler(spec);","new RobotAssembler(spec, { loader });")
-sub("robot.partUrls(`../web/${variant}`)","Object.fromEntries(Object.keys(spec.parts).map(n => [n, `./data/${variant}/${n}.json`]))")
+sub("robot.partUrls(`${base}web/${variant}`)","Object.fromEntries(Object.keys(spec.parts).map(n => [n, `./data/${variant}/${n}.json`]))")
 sub("info.textContent = '読込中';","info.textContent = variant === 'game' ? '読込中（約13MB）' : '読込中（約40MB）';")
 open(f'{out}/index.html','w',encoding='utf-8').write(h)
 print(ver,round(sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(out) for f in fs)/1e6,1),'MB')
