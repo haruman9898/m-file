@@ -1,0 +1,17 @@
+{
+ "_": "missile は bone の子にして position と quaternion を入れる。構え(attach の pose)のとき正面を向く。",
+ "attach": {
+  "bone": "spine",
+  "position": [
+   0.29324,
+   0.46285,
+   -0.19166
+  ],
+  "quaternion": [
+   -0.13021,
+   0.41828,
+   -0.16474,
+   0.88371
+  ]
+ }
+}

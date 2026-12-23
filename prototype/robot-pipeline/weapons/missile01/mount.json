@@ -1,0 +1,10 @@
+{
+ "width": 0.42,
+ "drop_islands_under": 20000,
+ "bone": "spine",
+ "pose": "../rifle01/pose.json",
+ "bottom_center": [0.123, -0.184, 1.726],
+ "anchor_from_bottom": [-0.08, 0.17, -0.07],
+ "tris": {"game": 3000, "high": 30000},
+ "texture": {"game": 1024, "high": 2048}
+}

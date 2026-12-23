@@ -60,3 +60,7 @@ node three/check_artifact.cjs <出力先> <画像の接頭辞>
 ## コミット
 - `units/<名前>/` の `input` `rig_spec.json` `review` はコミットする。
 - `out/` `web/` は完成時に1回だけ(作り直すたびに数十MBが履歴に残る)。`.work/` は対象外。
+
+## 肩武器(固定)
+`weapons/missile01/` が手本。`input/raw.glb` と `mount.json` を用意して `bash scripts/build_shoulder.sh weapons/<名前>`。
+作り込む前に、大きさと向きの案を画像で出して了承をもらう。親は `spine`(腕と一緒に動かない)。向きは構えで正面に固定する(構えは胴が大きくひねる)。

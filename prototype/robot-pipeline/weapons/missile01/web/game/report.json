@@ -1,0 +1,11 @@
+{
+ "parts": {
+  "missile": {
+   "before": 1099620,
+   "after": 1026408,
+   "texture": 1024
+  }
+ },
+ "before": 1099620,
+ "after": 1026408
+}
