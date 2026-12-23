@@ -1,21 +1,21 @@
 {
  "parts": {
   "rifle": {
-   "before": 3490808,
-   "after": 2958632,
+   "before": 3485136,
+   "after": 2952932,
    "texture": 2048
   },
   "slot_arm_L_hand": {
-   "before": 164036,
-   "after": 89760,
+   "before": 1791412,
+   "after": 1667260,
    "texture": 2048
   },
   "slot_arm_R_hand": {
-   "before": 162500,
-   "after": 87428,
+   "before": 1791408,
+   "after": 1667860,
    "texture": 2048
   }
  },
- "before": 3817344,
- "after": 3135820
+ "before": 7067956,
+ "after": 6288052
 }

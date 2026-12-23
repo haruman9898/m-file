@@ -78,12 +78,11 @@ for var in ('game','high'):
 
 # 取り付け値(手の向きと掌の位置は銃が基準なので、姿勢によらず一定)。座標は three.js と同じ Y-up
 def rel(s):
-    h=K['hold'][s];X,Y,Z=(V(x).normalized() for x in h['axes']);q=M((X,Y,Z)).transposed().to_quaternion()
-    return q@Q((0,1,0),math.radians(-h['yaw'])) if s=='R' else Q((0,0,1),math.radians(h['yaw']))@q
+    return Q(K['hold'][s]['rel'])            # grip_hands.py が逆算した手の向き
 inv=rel('R').inverted();pos=V(K['hold']['R']['palm'])-inv@V(K['hold']['R']['point'])
 yup=lambda v:[round(x,5) for x in (v[0],v[2],-v[1])]
 quat=lambda q:[round(x,5) for x in (q.x,q.z,-q.y,q.w)]                   # three.js の (x,y,z,w)
-out={'_':'銃は bone の子にして position と quaternion を入れる。mech_hands の手を使う。','length_m':G['length'],
+out={'_':'銃は bone の子にして position と quaternion を入れる。grip_hands の手を使う。','length_m':G['length'],
      'attach':{'bone':'wrist_R','position':yup(pos),'quaternion':quat(inv)}}
 if os.path.exists(a.pose):   # 構え(mx_hold.py --save)を、親骨基準の回転にして入れる
     R={n:Q(v) for n,v in json.load(open(a.pose))['R'].items()}

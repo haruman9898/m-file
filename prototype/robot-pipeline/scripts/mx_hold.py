@@ -1,7 +1,7 @@
 """Mixamo の動きを機体の骨へ移し、ライフルを持たせて撮る。
 python mx_hold.py -- --anim "idle aiming.fbx" --parts out/high --spec rig_spec.json --gun rifle.glb --out prefix [--frame 1 --grip weapons/rifle01/hold.json]
-FBX はリポジトリに入れない。握り手と銃の位置関係は weapons/rifle01/hold.json で固定。銃は正面、床尾は右肩、両腕を2関節IKで合わせる。
---parts には mech_hands.py で作った握り手入りのフォルダを指定する。
+FBX はリポジトリに入れない。握り手と銃の位置関係は hold.json の rel・palm・point(grip_hands.py が書く)。銃は正面、床尾は右肩、両腕を2関節IKで合わせる。
+--parts には grip_hands.py で作った握り手入りのフォルダを指定する。
 --save で構えの上半身を書き出し、歩き・走りは --upper でそれを使う(脚と腰だけその動き)。"""
 import os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -44,9 +44,7 @@ P=positions()
 from mathutils.bvhtree import BVHTree
 K=json.load(open(a.grip,encoding='utf-8'));GN=K['gun'];k=GN['length']/GN['source_length']
 def hand_rel(s):
-    h=K['hold'][s];X,Y,Z=(V(c).normalized() for c in h['axes']);q=M((X,Y,Z)).transposed().to_quaternion()
-    if s=='R': return q@Q((0,1,0),math.radians(-h['yaw']))        # 握りの軸まわりに手首を外へ
-    return Q((0,0,1),math.radians(h['yaw']))@q                   # 前腕が後ろから来るように
+    return Q(K['hold'][s]['rel'])            # grip_hands.py が逆算した手の向き
 REL={s:hand_rel(s) for s in 'RL'}
 PALM={s:V(K['hold'][s]['palm']) for s in 'RL'}
 PT={s:V(K['hold'][s]['point']) for s in 'RL'}

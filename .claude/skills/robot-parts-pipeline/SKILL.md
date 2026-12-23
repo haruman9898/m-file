@@ -36,11 +36,13 @@ bash scripts/setup.sh                                   # コンテナごとに1
 - ゲームへの組み込みは別セッション。引き継ぎは `ゲーム組み込み引き継ぎ.md` を手本にする。
 
 ## 武器を持たせる
-`weapons/rifle01/` が手本。新しい武器は `input/raw.glb` と `hold.json`(寸法と握る点は測り直す)を用意する。
+`weapons/rifle01/` が手本。新しい武器は `input/raw.glb` と `hold.json` を用意する。
 1. 大きさと構えは画像で確認を取る。片手で置いただけの姿勢は不自然と指摘された。構えは Mixamo の FBX を参考にする(コミットしない)。
-2. 順番(W=weapons/<名前>。`bash scripts/build_weapon.sh W <FBXのフォルダ>` が全部を実行する):
-   握り手 `mech_hands.py` → 構えの保存 `mx_hold.py --save W/pose.json` → `weapon.py`(銃と attach.json)→ `compress.mjs` → `three/check_weapon.mjs`
-3. 手元は左右から拡大して見る。`palm_gap_mm` は IK の結果なので、握れている証拠にならない。指は銃の断面の外側を回るように作る(丸い元の手を曲げると埋まる)。新しい銃は mech_hands.py の指の高さ・位置の数値を測り直す。
+2. `bash scripts/build_weapon.sh weapons/<名前> <FBXのフォルダ>` が全部を実行する:
+   握り手 `grip_hands.py` → 構えの保存 `mx_hold.py` → `weapon.py` → `compress.mjs` → `three/check_weapon.mjs`
+3. 握り手は**元の手のデザインのまま**曲げる(作り替えた機械式の指は不採用になった)。指の通り道は `grip_hands.py` の `gun_paths` にあり、
+   銃の断面の高さと引き金の位置の数値は銃ごとに測り直す。`hold.json` の `wrist_hint`(手首をひじ側へ向ける目安)が悪いと手首が大きく曲がる。
+4. 確認は、手首の曲がり(`wrist_bend_deg`)、腕と銃の接触(`ARM_vs_GUN`)、手元の左右の拡大。`palm_gap_mm` は IK の結果なので握れている証拠にならない。
 
 ## アーティファクトで見せる(頼まれたときだけ)
 ```
