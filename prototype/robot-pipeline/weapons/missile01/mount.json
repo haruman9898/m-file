@@ -3,8 +3,32 @@
  "drop_islands_under": 20000,
  "bone": "spine",
  "pose": "../rifle01/pose.json",
- "bottom_center": [0.123, -0.184, 1.726],
- "anchor_from_bottom": [-0.08, 0.17, -0.07],
- "tris": {"game": 3000, "high": 30000},
- "texture": {"game": 1024, "high": 2048}
+ "bottom_center": [
+  0.123,
+  -0.184,
+  1.746
+ ],
+ "anchor_from_bottom": [
+  -0.08,
+  0.17,
+  -0.07
+ ],
+ "knee_offset": [
+  0,
+  0.02,
+  -0.04
+ ],
+ "tris": {
+  "game": 3000,
+  "high": 30000
+ },
+ "texture": {
+  "game": 1024,
+  "high": 2048
+ },
+ "arm_top": [
+  0.04,
+  0.05,
+  -0.008
+ ]
 }

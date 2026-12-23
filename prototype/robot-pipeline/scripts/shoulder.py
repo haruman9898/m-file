@@ -45,10 +45,11 @@ torso=load('out/high/slot_torso.glb');torso.data.calc_loop_triangles()
 tb=BVHTree.FromPolygons([R['spine']@v.co+P['spine'] for v in torso.data.vertices],[tuple(t.vertices) for t in torso.data.loop_triangles])
 hit=tb.find_nearest(bottom+V(C_['anchor_from_bottom']));A=hit[0]-bottom;N=hit[1].normalized()
 bpy.data.objects.remove(torso)
+PARTS={}
 def mat(name,rgb,rough,metal):
     m=bpy.data.materials.new(name);m.use_nodes=True;b=m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value=(*[(x/255)**2.2 for x in rgb],1);b.inputs['Roughness'].default_value=rough;b.inputs['Metallic'].default_value=metal;return m
-DARK=mat('mount_frame',(58,60,62),0.55,0.6);PIN=mat('mount_pin',(130,133,138),0.4,0.85)
+DARK=mat('mount_frame',(49,49,47),0.44,0.05);PIN=mat('mount_pin',(72,73,74),0.45,0.3)   # ポッドの脚の実測色
 made=[]
 def obj(bm,m):
     me=bpy.data.meshes.new('b');bm.to_mesh(me);bm.free();me.materials.append(m)
@@ -63,14 +64,20 @@ def plate(center,size_,q=Q()):
     for v in bm.verts: v.co=center+q@V((v.co.x*size_[0],v.co.y*size_[1],v.co.z*size_[2]))
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     bmesh.ops.bevel(bm,geom=list(bm.edges),offset=0.004,segments=1,affect='EDGES');obj(bm,DARK)
-top=V((-0.03,0.085,-0.008))
+top=V(C_.get('arm_top',(-0.03,0.085,-0.008)))
 plate(V((-0.008,0.012,-0.006)),(0.36,0.075,0.016))                   # 左右の脚の下に渡す
-plate(V((-0.03,0.062,-0.006)),(0.09,0.07,0.016))                        # 本体の受け板
+plate(V((top.x,top.y-0.023,-0.006)),(0.09,0.07,0.016))                        # 本体の受け板
 plate(A+N*0.008,(0.085,0.085,0.022),N.to_track_quat('Z','Y'))      # 胴側の台座
-knee=(A+N*0.05)*0.5+top*0.5+V((0,0.06,-0.005))
+knee=(A+N*0.05)*0.5+top*0.5+V(C_['knee_offset'])
 for p0,p1 in ((A+N*0.012,knee),(knee,top)): cyl(p0,p1,0.020,DARK)
 cyl(A+N*0.012+V((0.028,0,0)),top+V((0.05,0,-0.004)),0.008,PIN,8)        # 補助の支柱
 for p in (A+N*0.02,knee,top+V((0,0,-0.006))): cyl(p-V((0.032,0,0)),p+V((0.032,0,0)),0.019,PIN)
+for o in made:                                                     # 胴と重なる部品を部品別に数える
+    o.data.calc_loop_triangles()
+    k=len(BVHTree.FromPolygons([bottom+v.co for v in o.data.vertices],[tuple(x.vertices) for x in o.data.loop_triangles]).overlap(tb))
+    if k: PARTS[made.index(o)]=k
+print('TORSO_by_part(0,1=受け板 2=台座 3,4=腕 5=補助 6,7,8=軸)',PARTS)
+if os.environ.get('PROBE'): sys.exit(0)
 bpy.ops.object.select_all(action='DESELECT')
 for o in made: o.select_set(True)
 bpy.context.view_layer.objects.active=made[0];bpy.ops.object.join();bracket=made[0];bracket.name=bracket.data.name='mount'
@@ -93,9 +100,16 @@ old=set(sc.objects);bpy.ops.import_scene.gltf(filepath=a.dir+'/out/high/missile.
 ws=[o for o in sc.objects if o.type=='MESH']
 trees={o.name.split('.')[0]:None for o in ws}
 for o in ws: o.data.transform(o.matrix_world);o.parent=None;o.matrix_world=M();trees[o.name.split('.')[0]]=tree(o,bottom,Q())
+local={}                     # 読み込んだ頂点(原点=本体の底面中央)
+for o in ws: local[o.name.split('.')[0]]=([v.co.copy() for v in o.data.vertices],[tuple(x.vertices) for x in o.data.loop_triangles])
+q=R[C_['bone']].inverted();p=q@(bottom-P[C_['bone']])
+P0={n:bl(J[n]) for n in Bn}
+poses={'aim':(P,R,bottom,Q()),'stand':(P0,{},P0['spine']+p,q)}   # 立ち姿は全ての骨が無回転
 for part in ('slot_head','slot_arm_L_upper','slot_arm_L_fore','slot_arm_L_hand','slot_torso'):
-    o=load(f'out/high/{part}.glb');b=S['parts'][part]['bone'];t=tree(o,P[b],R[b])
-    hits={k:len(v.overlap(t)) for k,v in trees.items()};print('HIT',part,hits)
-    if part!='slot_torso' and any(hits.values()): errors.append(f'{part} と重なる {hits}')
+    o=load(f'out/high/{part}.glb');b=S['parts'][part]['bone']
+    for pose,(P_,R_,org,rot) in poses.items():
+        t_=tree(o,P_[b],R_.get(b,Q()))
+        hits={k:len(BVHTree.FromPolygons([rot@v+org for v in vs],tri).overlap(t_)) for k,(vs,tri) in local.items()};print('HIT',pose,part,hits)
+        if part!='slot_torso' and any(hits.values()): errors.append(f'{pose}: {part} と重なる {hits}')
 for e in errors: print('ERROR',e)
 if errors: sys.exit(1)

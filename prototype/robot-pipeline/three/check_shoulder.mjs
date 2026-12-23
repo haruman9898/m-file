@@ -52,11 +52,20 @@ for (const v of ['game', 'high']) {
   console.log(v, 'missile tris', info.tris, 'forward_off_deg aim', info.aim.toFixed(2), 'walk', info.walk.toFixed(2), 'run', info.run.toFixed(2));
   if (Math.max(info.aim, info.walk, info.run) > 1) errors.push(`${v}: 肩武器が正面を向いていない`);
   for (const [n, pos, tgt] of [['q', [2.6, 1.9, 3.4], [0, 1.15, 0.1]], ['f', [0, 1.6, 4.6], [0, 1.15, 0]], ['l', [4.4, 1.7, 0.1], [0, 1.2, 0.1]],
-    ['b', [1.7, 2.3, -2.6], [0.1, 1.45, 0]], ['m', [1.5, 2.05, 1.3], [0.12, 1.72, 0.1]], ['k', [1.25, 1.9, -0.95], [0.12, 1.65, 0]]]) {
+    ['b', [0.55, 2.0, -1.5], [0.08, 1.7, -0.05]], ['m', [1.5, 2.05, 1.3], [0.12, 1.72, 0.1]], ['k', [0.12, 3.1, -0.25], [0.1, 1.7, 0.0]]]) {
     await page.evaluate(([p, t]) => { app.camera.position.fromArray(p); app.controls.minDistance = 0; app.controls.target.fromArray(t); app.controls.update(); }, [pos, tgt]);
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.locator('#view').screenshot({ path: path.join(out, `${v}_${n}.png`) });
   }
+  // 立ち姿(ライフルなし。全ての骨が無回転)
+  await page.evaluate(async v => {
+    const { robot } = app;
+    for (const [n, b] of Object.entries(robot.skeleton.bones)) { b.quaternion.identity(); if (n === 'hips') b.position.set(0, 1.1, 0.03); }
+    await robot.equip(Object.fromEntries(['slot_arm_L_hand', 'slot_arm_R_hand'].map(n => [n, `../web/${v}/${n}.glb`])));
+    app.extra[0].visible = false; app.camera.position.set(0.9, 1.9, 3.6); app.controls.target.set(0, 1.25, 0); app.controls.update();
+  }, v);
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.locator('#view').screenshot({ path: path.join(out, `${v}_s.png`) });
 }
 console.log('errors', errors.length);
 errors.forEach(e => console.log('ERROR', e));
