@@ -17,13 +17,15 @@ async function open(qs = '') {
   return p;
 }
 const NOW = 't_turretPeriod=1e9&t_gatPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed=0&t_shockCooldown=1e9';
-{ // 狙い方: A,B を固め、C を遠くに。C だけ HP を減らす
-  const p = await open(NOW);
-  for (const [id, want] of [['turret', ['A', 'B']], ['gatling', ['A']], ['missile', ['C']]]) {
-    const got = await p.evaluate(async id => { put(0, -3, 6); put(1, -2, 6.5); put(2, 8, 14); __game.units[0].hp = 30; __game.units[1].hp = 60; __game.units[2].hp = 60; const n = __game.log.length; __game.G.pg[id] = 1; await wait(0.3); return __game.log.slice(n).find(l => l.ev === 'target')?.unit; }, id);
-    ok(`狙い ${id} → ${want.join('/')}`, want.includes(got), got);
+{ // 狙い方: 「いちばん近い機体」では合格しない配置を武器ごとに使う。[x, z, hp] を A,B,C の順に指定
+  const CASES = [['turret', ['A', 'B'], [[-3, 16, 60], [-2, 16.5, 60], [-1.5, 3, 60]]],
+    ['gatling', ['B'], [[-1.5, 3, 60], [-1.5, 7, 30], [10, 16, 60]]],
+    ['missile', ['C'], [[-3, 6, 60], [-2, 6.5, 60], [8, 14, 60]]]];
+  for (const [id, want, pos] of CASES) {
+    const p = await open(NOW);
+    const got = await p.evaluate(async ([id, pos]) => { pos.forEach(([x, z, hp], i) => { put(i, x, z); __game.units[i].hp = hp; }); const n = __game.log.length; __game.G.pg[id] = 1; await wait(0.3); return __game.log.slice(n).find(l => l.ev === 'target')?.unit; }, [id, pos]);
+    ok(`狙い ${id} → ${want.join('/')}`, want.includes(got), got); await p.close();
   }
-  await p.close();
 }
 { // ゲージは命中で戻らない
   const p = await open(NOW);
