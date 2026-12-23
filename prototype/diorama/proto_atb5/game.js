@@ -8,12 +8,18 @@ const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const Q = new URLSearchParams(location.search);
 const TUNE = {
   unitHp: 60, moveBase: 0.7, movePerU: 0.2, moveMax: 18, giantR: 11, rearMul: 1.5, rearDot: -0.35, moveSpeed: 9,
-  startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.08, regressMul: 1.0,
+  startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.08,
   waitWait: 0.8, focusK: 0.22,
   turretPeriod: 8.5, gatPeriod: 7.5, missilePeriod: 10.5, giantSpeed: 2.0,
   dmgShell: 48, dmgGatTick: 4.5, gatTicks: 8, gatDur: 1.6, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 10.0,
   openAfterMissile: 4.2, openAfterGat: 3.2, fbCycle: 8, fbOpen: 4, wMul: 1.15,
+  // 電磁ショック: 半径 shockR 内に shockDwell 秒とどまった機体がいて、充填済みなら発動
+  shockR: 14, shockDwell: 0.8, shockWarn: 3.5, shockCooldown: 7, dmgShock: 50,
+  chaseStop: 9, gatRange: 19,
 };
+// 戦場: 機体が移動できる範囲と、ガルムが歩く範囲
+const AREA = { x: 24, z0: -36, z1: 22 };
+const GAREA = { x: 20, z0: -32, z1: 18 };
 for (const [k, v] of Q) if (k.startsWith('t_') && k.slice(2) in TUNE) TUNE[k.slice(2)] = +v;
 const rnd = Q.has('seed') ? mulberry(+Q.get('seed')) : Math.random;
 // 機体: gun=初期装備(撃つ前に切替可), wm=待ち倍率(大きいほど遅い), dm=1発の威力倍率
@@ -34,13 +40,13 @@ const PARTS = [
   { id: 'legBR', label: '後右脚', atk: '', hp: 100 * TUNE.partHpMul, armor: 110 * TUNE.partArmorMul, period: null, g0: 0 },
 ];
 const WEAPONS = PARTS.filter(p => p.period);
-// 脚を壊した本数ごとの倍率(巨人の移動と全武器のゲージ速度): 約-15%/本、4本で-50%
-const LEG_MUL = [1, 0.85, 0.72, 0.61, 0.5];
+// 脚を壊した本数ごとの、巨人の移動速度の倍率(武器のゲージ速度は変わらない)
+const LEG_MUL = [1, 0.75, 0.55, 0.38, 0.25];
 // 銃: wait=撃った後の次ゲージまでの秒数(速い/遅い), shots=手数, rate=連射/秒, dmg=1発, aM=装甲倍率, leak=装甲越しにHPへ, eM=露出時HP倍率
-// acc=[通常,継ぎ目,掃射] の基礎命中, regress=命中1発あたり部位ゲージを戻す量
+// acc=[通常,継ぎ目,掃射] の基礎命中
 const GUNS = {
-  ar: { label: 'アサルト', model: 'mg', wait: 1.5, shots: 5, rate: 7, dmg: 11, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], regress: 0.04, note: '' },
-  sr: { label: 'スナイパー', model: 'sr', wait: 3.0, shots: 1, rate: 1, dmg: 85, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], regress: 0.30, note: '' },
+  ar: { label: 'アサルト', model: 'mg', wait: 1.5, shots: 5, rate: 7, dmg: 11, aM: 1.3, leak: 0.1, eM: 1.2, acc: [0.74, 0.36, 0.46], note: '' },
+  sr: { label: 'スナイパー', model: 'sr', wait: 3.0, shots: 1, rate: 1, dmg: 85, aM: 0.5, leak: 0.1, eM: 3.0, coreEM: 2.5, acc: [0.70, 0.60, 0.40], note: '' },
 };
 const AIMS = { normal: { label: '通常' } };   // 狙い方の選択は廃止(常に通常)
 
@@ -50,7 +56,7 @@ const KINDS = {
 };
 
 export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, stage, garmStart, starts }) {
-  const G = { hp: {}, max: {}, armor: {}, armorMax: {}, dead: {}, pg: {}, casting: {}, pos: garmStart.clone(), yaw: 0, shutterT: 0, open: 0, over: false, win: false, tgtPos: V3(), rateMul: 1, legsDead: 0, speed: 0 };
+  const G = { hp: {}, max: {}, armor: {}, armorMax: {}, dead: {}, pg: {}, casting: {}, pos: garmStart.clone(), yaw: 0, shutterT: 0, open: 0, over: false, win: false, tgtPos: V3(), moveMul: 1, legsDead: 0, speed: 0, shockCd: TUNE.shockCooldown };
   PARTS.forEach(p => { G.hp[p.id] = p.hp; G.max[p.id] = p.hp; G.armor[p.id] = p.armor; G.armorMax[p.id] = p.armor; G.dead[p.id] = false; G.pg[p.id] = p.g0; G.casting[p.id] = 0; });
   const units = UDEF.map((d, i) => ({ ...d, idx: i, player: players[i], pos: starts[i].clone(), yaw: Math.PI, lean: 0, hp: TUNE.unitHp, t: 0, wait: TUNE.startWait + i * TUNE.stagger, ready: false, exec: null,
     sel: { gun: d.gun, part: 'legFL', aim: 'normal' }, dead: false, fxT: 0, shots: 0, moves: 0, waits: 0 }));
@@ -148,27 +154,24 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     return { aDmg, hDmg, armor: Math.max(0, a - aDmg), hp: Math.max(0, h - hDmg), tag };
   }
   const popAcc = {};
-  const pop = (id) => popAcc[id] || (popAcc[id] = { a: 0, h: 0, x: false, b: false, miss: 0, gr: 0, hits: 0 });
+  const pop = (id) => popAcc[id] || (popAcc[id] = { a: 0, h: 0, x: false, b: false, miss: 0, hits: 0 });
   function damagePart(id, base, gunId, aim) {
     if (G.dead[id] || G.over) return;
     const r = calcHit(id, gunId, base, aim);
     G.armor[id] = r.armor; G.hp[id] = r.hp; garm.flashPart(id, 1);
     const a = pop(id); a.a += r.aDmg; a.h += r.hDmg; a.hits++; if (r.tag === 'exposed' && r.hDmg >= 50) a.x = true; if (r.tag === 'break') { a.b = true; const w = garm.partWorld(id); for (let i = 0; i < 4; i++) spark(w, 0x9ad0ff); }
-    // ゲージ戻し: 命中した部位のゲージを少し戻す(攻撃準備中=予兆中は戻らない)
-    if (!G.casting[id] && !(id === 'core' && r.tag === 'armored')) { const back = GUNS[gunId].regress * TUNE.regressMul; const before = G.pg[id]; G.pg[id] = Math.max(0, before - back); a.gr += before - G.pg[id]; gaugeBack[id] = 0.5; }
     if (G.hp[id] <= 0) killPart(id); else refreshLook(id);
   }
-  const gaugeBack = {};
   // 損傷表現: 耐久<70%黒ずみ / <40%火花+薄煙 / <15%黒煙+火花 / 破壊=黒焦げ。装甲が剥がれた部位は色味を変える
   const dmgStage = (id) => { if (G.dead[id]) return 4; const f = G.hp[id] / G.max[id]; return f < 0.15 ? 3 : f < 0.4 ? 2 : f < 0.7 ? 1 : 0; };
   const SOOT = [0, 0.4, 0.6, 0.78, 0.9];
   function refreshLook(id) { garm.setLook(id, { soot: SOOT[dmgStage(id)], rust: (G.armorMax[id] > 0 && G.armor[id] <= 0) ? 0.5 : 0, dead: !!G.dead[id] }); }
-  function updateRate() { G.legsDead = garm.legs.filter(l => l.dead).length; G.rateMul = LEG_MUL[G.legsDead]; }
+  function updateRate() { G.legsDead = garm.legs.filter(l => l.dead).length; G.moveMul = LEG_MUL[G.legsDead]; }
   function killPart(id) {
     G.dead[id] = true; const w = garm.partWorld(id); explosion(w, id === 'core' ? 4.5 : 2.4); L('partdead', { part: id });
     cancelCast(id); refreshLook(id);
     if (id === 'core') { finish(true); explosion(w.clone().add(V3(1, 1, 1)), 5); return; }
-    if (id.startsWith('leg')) { const Lg = garm.legs.find(l => l.name === id); Lg.dead = true; updateRate(); L('legs', { dead: G.legsDead, rateMul: G.rateMul }); }
+    if (id.startsWith('leg')) { const Lg = garm.legs.find(l => l.name === id); Lg.dead = true; updateRate(); L('legs', { dead: G.legsDead, moveMul: G.moveMul }); }
     units.forEach(autoSel);
   }
   function autoSel(u) { if (!G.dead[u.sel.part]) return; const o = PARTS.filter(p => !G.dead[p.id]); if (o.length) u.sel.part = (o.find(p => p.id !== 'core') || o[0]).id; }
@@ -194,15 +197,24 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   // ---------- ガルムの攻撃(ゲージ満タンで予兆固定→発動) ----------
   const gpos = () => garm.group.position;
   const livingLegs = () => garm.legs.filter(l => !l.dead).length;
-  // 狙い対象: 生存機の中で、攻撃元(部位)に最も近い機体。移動中の機体は移動先で判定
-  function pickTarget(from) {
-    let best = null, bd = 1e9; for (const u of alive()) { const ap = aimPoint(u); const d = Math.hypot(ap.x - from.x, ap.z - from.z); if (d < bd) { bd = d; best = u; } } return best;
+  // 狙い対象は武器ごとに違う。移動中の機体は移動先で判定
+  //  主砲: いちばん多くの機体を巻き込める位置(同数なら、次に動けるのがいちばん遅い機体)
+  //  ガトリング: 射程内でいちばん弱っている機体(同じなら近い方)
+  //  ミサイル: いちばん遠い機体
+  const distTo = (u, from) => { const ap = aimPoint(u); return Math.hypot(ap.x - from.x, ap.z - from.z); };
+  const nextAct = (u) => u.ready ? 0 : u.exec ? (u.exec.type === 'move' ? u.exec.dur - u.exec.t : 0.6) + u.exec.wait : u.wait - u.t;
+  const first = (list, cmp) => list.slice().sort(cmp)[0] || null;
+  function pickTarget(id, from) {
+    const al = alive();
+    if (id === 'turret') { const n = (u) => al.filter(o => dist2(aimPoint(o), aimPoint(u)) < 3.0).length; return first(al, (a, b) => n(b) - n(a) || nextAct(b) - nextAct(a)); }
+    if (id === 'gatling') { const inR = al.filter(u => distTo(u, from) <= TUNE.gatRange); return inR.length ? first(inR, (a, b) => a.hp - b.hp || distTo(a, from) - distTo(b, from)) : first(al, (a, b) => distTo(a, from) - distTo(b, from)); }
+    return first(al, (a, b) => distTo(b, from) - distTo(a, from));
   }
   function hitAll(test, n, src, tag) {
     const inside = alive().filter(u => test(u.pos)); L('impact', { src, tag, inside: inside.map(u => u.name) }); inside.forEach(u => hurtUnit(u, n, src));
   }
   function castShell() {
-    const from = garm.turret.userData.muzzle.getWorldPosition(V3()); const tg = pickTarget(from); if (!tg) return 0.1;
+    const from = garm.turret.userData.muzzle.getWorldPosition(V3()); const tg = pickTarget('turret', from); if (!tg) return 0.1;
     const ap = aimPoint(tg), tx = ap.x, tz = ap.z, r = 3.0; const to = V3(tx, groundY(tx, tz), tz); L('target', { part: 'turret', unit: tg.name });
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ color: 0xffa040 })); m.visible = false; scene.add(m);
     circleTele(tx, tz, r, KINDS.shell.warn, 'turret', () => { explosion(to, 2.8); hitAll(p => Math.hypot(p.x - tx, p.z - tz) < r, TUNE.dmgShell, '榴弾', 'shell'); }, { m, from, to, arc: 9, label: '榴弾', target: tg });
@@ -210,9 +222,9 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   }
   // ガトリング砲: 細い扇形の予兆 → 着弾後 gatDur 秒間 gatTicks 回、範囲内の全機へ小ダメージ(連続弾幕)
   function castGat() {
-    const from = garm.gatMuzzle.getWorldPosition(V3()); const tg = pickTarget(from); if (!tg) return 0.1;
+    const from = garm.gatMuzzle.getWorldPosition(V3()); const tg = pickTarget('gatling', from); if (!tg) return 0.1;
     const ap = aimPoint(tg); const yaw = Math.atan2(ap.x - from.x, ap.z - from.z); L('target', { part: 'gatling', unit: tg.name });
-    const t = sectorTele(from.x, from.z, yaw, 19, 0.17, KINDS.gat.warn, 'gatling', () => {});
+    const t = sectorTele(from.x, from.z, yaw, TUNE.gatRange, 0.17, KINDS.gat.warn, 'gatling', () => {});
     t.label = '連続弾幕'; t.target = tg; t.barrage = true; t.ticks = 0; t.tickT = 0; t.fire = 0; t.from = from;
     return KINDS.gat.warn;
   }
@@ -225,9 +237,9 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   }
   // ミサイル: 発射と同時にシャッターが開く。複数の落下点(円形予兆)
   function castMissile() {
-    const o = garm.partWorld('missile', V3()); const tg = pickTarget(o); if (!tg) return 0.1; const ap = aimPoint(tg); L('target', { part: 'missile', unit: tg.name });
+    const o = garm.partWorld('missile', V3()); const tg = pickTarget('missile', o); if (!tg) return 0.1; const ap = aimPoint(tg); L('target', { part: 'missile', unit: tg.name });
     for (let i = 0; i < 5; i++) {
-      const a = rnd() * 6.28, d = i === 0 ? 0 : 1 + rnd() * 3.2; const tx = clamp(ap.x + Math.cos(a) * d, -12, 12), tz = clamp(ap.z + Math.sin(a) * d, -16, 18);
+      const a = rnd() * 6.28, d = i === 0 ? 0 : 1 + rnd() * 3.2; const tx = clamp(ap.x + Math.cos(a) * d, -AREA.x, AREA.x), tz = clamp(ap.z + Math.sin(a) * d, AREA.z0, AREA.z1);
       const warn = KINDS.volley.warn + i * 0.35; const from = o.clone(), to = V3(tx, groundY(tx, tz), tz);
       const m = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.5, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe8e0d0 })); scene.add(m);
       circleTele(tx, tz, 2.0, warn, 'missile', () => { explosion(to, 2.2); hitAll(p => Math.hypot(p.x - tx, p.z - tz) < 2.0, TUNE.dmgMissile, 'ミサイル', 'missile'); }, { m, from, to, arc: 0, fall: true, label: 'ミサイル', target: i === 0 ? tg : null });
@@ -236,18 +248,50 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     shake = Math.max(shake, 0.3); openShutter(TUNE.openAfterMissile);
     return KINDS.volley.warn + 4 * 0.35;
   }
+  // 電磁ショック: 巨人の周囲全体。部位ではないので壊せない。予兆中は巨人が止まるので、範囲の外へ出れば避けられる
+  const SHOCK_COL = 0x45c8ff, SHOCK_HOT = 0xd8f6ff;
+  const ringGeo = new THREE.RingGeometry(TUNE.shockR - 0.22, TUNE.shockR, 72).rotateX(-Math.PI / 2);
+  const shockRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: SHOCK_COL, transparent: true, opacity: 0.2, depthWrite: false, depthTest: false })); shockRing.renderOrder = 4; scene.add(shockRing);
+  const bolts = []; for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 4), new THREE.MeshBasicMaterial({ color: SHOCK_HOT, transparent: true, depthWrite: false })); m.visible = false; scene.add(m); bolts.push({ m, life: 0 }); }
+  function bolt(a, b, life) { const o = bolts.find(o => o.life <= 0); if (!o) return; o.life = life; o.m.visible = true; seg(o.m, a, b); }
+  function discharge(x, z) {
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * 6.283 + R() * 0.5; let p = V3(x, groundY(x, z) + 3.5, z);
+      for (let k = 1; k <= 5; k++) { const d = TUNE.shockR * k / 5, aa = a + R() * 0.35, q = V3(x + Math.sin(aa) * d, 0, z + Math.cos(aa) * d); q.y = groundY(q.x, q.z) + (k === 5 ? 0.3 : 1 + rnd() * 2); bolt(p, q, 0.3 + rnd() * 0.2); p = q; }
+      spark(p, SHOCK_HOT); puff(p, SHOCK_COL, 0.6, 1.8, 0.35, null, 0, 0.8);
+    }
+    shake = Math.max(shake, 0.8);
+  }
+  function castShock() {
+    const g = gpos(), x = g.x, z = g.z, warn = TUNE.shockWarn;
+    const t = circleTele(x, z, TUNE.shockR, warn, 'shock', () => { discharge(x, z); G.shockCd = TUNE.shockCooldown; hitAll(p => Math.hypot(p.x - x, p.z - z) < TUNE.shockR, TUNE.dmgShock, '電磁ショック', 'shock'); }, { label: '電磁ショック', flash: SHOCK_HOT });
+    t.g.children.forEach(c => c.material.color.setHex(SHOCK_COL)); t.g.children[0].material.opacity = 0.12; t.fill.material.opacity = 0.24;
+    G.casting.shock = warn; L('shock_warn', { warn });
+  }
+  function updateShock(dt) {
+    const g = gpos();
+    for (const u of alive()) u.near = Math.hypot(u.pos.x - g.x, u.pos.z - g.z) < TUNE.shockR ? (u.near || 0) + dt : 0;
+    if (!G.casting.shock) {
+      G.shockCd = Math.max(0, G.shockCd - dt);
+      if (G.shockCd <= 0 && alive().some(u => u.near >= TUNE.shockDwell)) castShock();
+    }
+    shockRing.position.set(g.x, groundY(g.x, g.z) + 0.2, g.z);
+    shockRing.material.opacity = G.over ? 0 : G.casting.shock ? 0 : G.shockCd <= 0 ? 0.55 : 0.18;
+    if (G.casting.shock && dt > 0 && rnd() < 0.5) { const a = rnd() * 6.283, p = V3(g.x + Math.sin(a) * 4, g.y + 2 + rnd() * 3, g.z + Math.cos(a) * 4); spark(p, SHOCK_HOT); bolt(p, p.clone().add(V3(R() * 4, R() * 3, R() * 4)), 0.1); }
+    for (const o of bolts) if (o.life > 0) { o.life -= dt; o.m.material.opacity = clamp(o.life / 0.2, 0, 1); if (o.life <= 0) o.m.visible = false; }
+  }
   function openShutter(dur) { G.shutterT = Math.max(G.shutterT, dur); L('shutter_open', { dur }); }
   function startCast(id) {
     let dur = 0;
     if (id === 'turret') dur = castShell(); else if (id === 'gatling') dur = castGat(); else dur = castMissile();
-    G.casting[id] = dur; G.pg[id] = 0; L('cast', { part: id, warn: +dur.toFixed(2), rateMul: G.rateMul });
+    G.casting[id] = dur; G.pg[id] = 0; L('cast', { part: id, warn: +dur.toFixed(2) });
   }
   // 武器の次攻撃までの予測秒数(ゲージ分+予兆時間)。予兆中は残り。ゲージのない部位(コア/脚)は null
   const warnOf = (id) => id === 'turret' ? KINDS.shell.warn : id === 'gatling' ? KINDS.gat.warn : KINDS.volley.warn;
   function etaOf(id) {
     const p = WEAPONS.find(x => x.id === id); if (!p || G.dead[id]) return null;
     if (G.casting[id]) { const ts = teles.filter(t => t.owner === id && !t.done); return ts.length ? Math.min(...ts.map(t => t.warn - t.t)) : 0; }
-    return (1 - G.pg[id]) * p.period() / G.rateMul + warnOf(id);
+    return (1 - G.pg[id]) * p.period() + warnOf(id);
   }
   const KIND_NAME = { turret: '榴弾', gatling: '連続弾幕', missile: 'ミサイル' };
   function timeline() { return WEAPONS.map(p => ({ id: p.id, eta: etaOf(p.id), cast: !!G.casting[p.id], name: KIND_NAME[p.id], label: p.label })).filter(x => x.eta !== null).sort((a, b) => a.eta - b.eta); }
@@ -279,7 +323,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   function clampTarget(u, p) {
     const o = u.pos; let dx = p.x - o.x, dz = p.z - o.z; const d = Math.hypot(dx, dz);
     if (d > TUNE.moveMax) { dx *= TUNE.moveMax / d; dz *= TUNE.moveMax / d; }
-    const gp = gpos(); const out = V3(clamp(o.x + dx, -24, 24), 0, clamp(o.z + dz, -36, 22));
+    const gp = gpos(); const out = V3(clamp(o.x + dx, -AREA.x, AREA.x), 0, clamp(o.z + dz, AREA.z0, AREA.z1));
     const gd = dist2(out, gp); if (gd < TUNE.giantR) { const k = TUNE.giantR / Math.max(gd, 1e-3); out.x = gp.x + (out.x - gp.x) * k; out.z = gp.z + (out.z - gp.z) * k; }
     out.y = groundY(out.x, out.z); return out;
   }
@@ -451,6 +495,9 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     gatling: `<svg viewBox="0 0 20 24" fill="#ffc080"><rect x="3" y="14" width="14" height="8" rx="1.5"/><rect x="4" y="1" width="2.4" height="14"/><rect x="8.8" y="1" width="2.4" height="14"/><rect x="13.6" y="1" width="2.4" height="14"/></svg>`,
     missile: `<svg viewBox="0 0 20 24" fill="#ffc080"><rect x="2" y="9" width="16" height="13" rx="1.5"/><path d="M5 8 L7 1 L9 8Z M11 8 L13 1 L15 8Z"/></svg>` };
   WEAPONS.forEach(p => { const d = document.createElement('div'); d.className = 'gr pt'; d.dataset.id = p.id; d.innerHTML = `<span class="ic">${WICON[p.id]}</span><span class="nm">${p.label}</span><span class="tb"><i style="width:0"></i></span>`; gcEl.appendChild(d); p.el = d; p.elBar = d.querySelector('.tb i'); });
+  const shockRow = document.createElement('div'); shockRow.className = 'gr pt'; shockRow.dataset.id = 'shock';
+  shockRow.innerHTML = `<span class="ic"><svg viewBox="0 0 20 24" fill="#7fd8ff"><path d="M12 0 L3 14 H9 L7 24 L17 9 H11 Z"/></svg></span><span class="nm">電磁</span><span class="tb"><i style="width:0"></i></span>`; gcEl.appendChild(shockRow);
+  const shockBar = shockRow.querySelector('.tb i'); shockBar.style.background = '#45c8ff';
   Object.entries(GUNS).forEach(([id, g]) => { const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = `${g.label}`; b.onclick = () => { if (P.cur >= 0) { unit().sel.gun = id; openMenu('part'); } }; $('r-gun').appendChild(b); });
   PARTS.forEach(p => { const b = document.createElement('button'); b.dataset.id = p.id; b.innerHTML = `${p.label}<span class="pb"><i class="a"></i><i class="h"></i></span>`; p.pbA = b.querySelector('.a'); p.pbH = b.querySelector('.h'); b.onclick = () => { if (!G.dead[p.id] && P.cur >= 0 && P.mode === 'part') { garm.setBlink(null); commitShoot(p.id); } }; const on = () => { if (!G.dead[p.id]) garm.setBlink(p.id); }; b.addEventListener('pointerdown', on); b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', () => garm.setBlink(null)); ringEl.appendChild(b); });
   document.querySelectorAll('#s-root button').forEach(b => b.onclick = () => { if (P.cur < 0) return; if (b.dataset.m === 'wait') commitWait(); else if (b.dataset.m === 'shoot') openMenu('gun'); else openMenu('move'); });
@@ -493,6 +540,9 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
       const castFrac = G.casting[id] ? (() => { const e = etaOf(id); return 1 - e / Math.max(G.casting[id], 0.01); })() : 0;
       p.elBar.style.width = (d ? 0 : G.casting[id] ? 100 * clamp(castFrac, 0, 1) : 100 * G.pg[id]) + '%';
     });
+    { const c = G.casting.shock > 0; shockRow.classList.toggle('cast', c);
+      const t = c ? teles.find(t => t.owner === 'shock') : null;
+      shockBar.style.width = (100 * clamp(c ? (t ? t.t / t.warn : 1) : 1 - G.shockCd / TUNE.shockCooldown, 0, 1)) + '%'; }
     ui.classList.toggle('stopped', P.cur >= 0 && !G.over);
     if (cu && P.mode === 'gun') $('r-gun').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.id === cu.sel.gun));
     if (cu && P.mode === 'part') ringEl.querySelectorAll('button').forEach(b => { const id = b.dataset.id; b.classList.toggle('sel', id === cu.sel.part); b.classList.toggle('off', G.dead[id]); b.disabled = G.dead[id]; b.classList.toggle('ex', !G.dead[id] && isExposed(id));
@@ -549,7 +599,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
       const pulse = 0.6 + 0.4 * Math.sin(time * 18 * (0.5 + k)); t.g.children.forEach((c, j) => { if (j === 1) c.material.opacity = 0.55 + 0.4 * pulse * k; });
       if (t.m) { t.m.visible = true; if (t.fall) { t.m.position.lerpVectors(t.from, t.to, k * k); t.m.lookAt(t.to); } else { t.m.position.lerpVectors(t.from, t.to, k); t.m.position.y += Math.sin(k * Math.PI) * t.arc; if (dt > 0 && rnd() < 0.5) puff(t.m.position, 0x5a4a4a, 0.25, 0.5, 0.5, null); } }
       if (!t.done && t.t >= t.warn) { t.done = true; if (t.m) t.m.visible = false; if (!G.over) { t.onHit(); if (t.barrage) { t.fire = TUNE.gatDur; t.tickT = 0; L('barrage_start', { ticks: TUNE.gatTicks }); } }
-        if (!t.barrage) t.g.children.forEach(c => { c.material.color.setHex(0xffb070); c.material.opacity = Math.min(c.material.opacity, 0.45); }); }
+        if (!t.barrage) t.g.children.forEach(c => { c.material.color.setHex(t.flash || 0xffb070); c.material.opacity = Math.min(c.material.opacity, 0.45); }); }
       if (t.fire > 0 && dt > 0) {   // ガトリング: 連続弾幕(ゲーム時間で等間隔に判定)
         t.fire -= dt; t.tickT -= dt;
         while (t.tickT <= 0 && t.ticks < TUNE.gatTicks) { t.tickT += TUNE.gatDur / TUNE.gatTicks; gatTick(t); }
@@ -583,20 +633,23 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
       const targetYaw = Math.atan2(_d.x, _d.z); let dy = targetYaw - G.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); G.yaw += dy * Math.min(1, dt * (busy ? 0.4 : 1.2));
       garm.group.rotation.y = G.yaw;
       const legsDead = G.legsDead;
-      let speed = 0; const dir = V3(_d.x, 0, _d.z);
-      if (!busy) { if (dist > 11) speed = TUNE.giantSpeed; else if (dist < 7.5) speed = -TUNE.giantSpeed * 0.7; }
-      speed *= G.rateMul;
+      // 向きは生存機の中心(背面判定のため)、歩く先はいちばん近い機体
+      const near = first(al, (p, q) => dist2(p.pos, gp) - dist2(q.pos, gp));
+      const nd = dist2(near.pos, gp), mv = V3((near.pos.x - gp.x) / (nd || 1), 0, (near.pos.z - gp.z) / (nd || 1));
+      const rooted = G.casting.gatling > 0 || G.casting.shock > 0;
+      const speed = (!rooted && nd > TUNE.chaseStop) ? TUNE.giantSpeed * G.moveMul : 0; const dir = mv;
       G.speed = speed;
-      if (speed !== 0) { gp.x += _d.x * speed * dt; gp.z += _d.z * speed * dt; gp.x = clamp(gp.x, -12, 12); gp.z = clamp(gp.z, -26, 6); }
+      if (speed !== 0) { gp.x += mv.x * speed * dt; gp.z += mv.z * speed * dt; gp.x = clamp(gp.x, -GAREA.x, GAREA.x); gp.z = clamp(gp.z, GAREA.z0, GAREA.z1); }
       gp.y = groundY(gp.x, gp.z) - legsDead * 0.22;
-      updateLegs(dt, speed !== 0, dir.multiplyScalar(Math.sign(speed || 1)));
+      updateLegs(dt, speed !== 0, dir);
       if (!G.dead.turret) { const rel = Math.atan2(c.x - gp.x, c.z - gp.z) - G.yaw; let r = Math.atan2(Math.sin(rel), Math.cos(rel)); let cur = garm.turret.rotation.y; let dd = r - cur; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); garm.turret.rotation.y = cur + dd * Math.min(1, dt * (busy ? 3 : 1.5)); }
       for (const p of WEAPONS) {
         if (G.dead[p.id] || G.casting[p.id]) continue;
-        G.pg[p.id] = Math.min(1, G.pg[p.id] + dt * G.rateMul / p.period());
+        G.pg[p.id] = Math.min(1, G.pg[p.id] + dt / p.period());
         if (G.pg[p.id] >= 1) startCast(p.id);
       }
     }
+    if (!G.over) updateShock(dt); else shockRing.visible = false;
     // 全武器が破壊されたら、シャッターは武器に関係なく一定周期で自動開閉(コアだけ狙えば勝てる)
     if (!G.over && WEAPONS.every(p => G.dead[p.id])) { G.fbT = (G.fbT || 0) + dt; const ph = G.fbT % TUNE.fbCycle; if (ph < TUNE.fbOpen) G.shutterT = Math.max(G.shutterT, TUNE.fbOpen - ph); }
     // ガトリングの追従(銃身の回転と向き)
