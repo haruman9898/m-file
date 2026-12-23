@@ -2,3 +2,5 @@ node_modules/
 __pycache__/
 .venv/
 .work/
+# Mixamo の動き由来のデータ。リポジトリが公開なので、ユーザーの許可があるまで入れない
+weapons/*/motion/

@@ -25,4 +25,8 @@ for v in ('game','high'):
     for i,im in enumerate(ims): s.paste(im,(i%3*w,i//3*h))
     ImageDraw.Draw(s).text((20,20),v,fill=(0,0,0),font_size=48);s.save(f'{T}/browser_{v}.png')
 EOF
+# 歩き・走り(pose.json が変わると spine も変わるので毎回作り直す)
+py motion.py --dir "$W" --fbx "$FBX" --spec rig_spec.json --parts "$PWD/$T/grip_game" > "$T/motion.log" 2>&1 || { grep -E "Error|line [0-9]" "$T/motion.log"; exit 1; }
+grep -E "^MOTION" "$T/motion.log"
+node three/check_motion.mjs "$T/motion_shots" "$W"
 echo "見る: $T/aim_{q,s,gr,gl}.png $T/browser_{game,high}.png"
