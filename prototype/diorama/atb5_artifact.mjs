@@ -28,6 +28,9 @@ for (const n of ['rifle', 'slot_arm_L_hand', 'slot_arm_R_hand']) {
   for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_meshopt_compression') e.dispose();
   GLB['rifle/' + n] = Buffer.from(await io.writeBinary(doc)).toString('base64');
 }
+{ const doc = await io.read(path.join(SRC, 'models/missile/missile.glb'));
+  for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_meshopt_compression') e.dispose();
+  GLB['missile/missile'] = Buffer.from(await io.writeBinary(doc)).toString('base64'); }
 put('glbdata.js', 'export const GLB = ' + JSON.stringify(GLB) + ';\n');
 
 let p = read('player.js');
@@ -42,5 +45,5 @@ let h = read('index.html');
 h = sub(h, ',viewport-fit=cover', '');
 h = sub(h, '<title>ジオラマ風 試作 (ATB5)</title>', '<title>ARC-FALL 戦闘試作 (ATB4 武装と耐久表示)</title>\n<meta name="claude:search" content="Portrait miniature-diorama battle prototype: three small white humanoid robots run, aim and kneel to shoot while fighting a giant walker. Semi-real-time gauge combat with part targeting in a ring menu. Dark tilt-shift look.">');
 put('index.html', h);
-for (const f of ['main.js', 'game.js', 'garm.js', 'post.js', 'world.js', 'robot.js', 'three.module.min.js', 'models/robot/rig_spec.json', 'models/rifle/attach.json', 'models/rifle/run.json',
+for (const f of ['main.js', 'game.js', 'garm.js', 'post.js', 'world.js', 'robot.js', 'three.module.min.js', 'models/robot/rig_spec.json', 'models/rifle/attach.json', 'models/rifle/run.json', 'models/missile/attach.json',
   'addons/loaders/GLTFLoader.js', 'addons/utils/BufferGeometryUtils.js', 'addons/environments/RoomEnvironment.js']) put(f, fs.readFileSync(path.join(SRC, f)));

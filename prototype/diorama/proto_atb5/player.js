@@ -6,6 +6,7 @@ import { RobotSkeleton, loadSpec } from './robot.js';
 // 初期機体(15部位 + rig_spec.json の骨組み)。モデルは robot-pipeline の出力をそのまま使う。
 // ジオラマの見た目に合わせ、PBR材質は map 付き Lambert に差し替える(環境マップ/ACESは使わない)。
 // ライフル(AR): モデリング担当の rifle01(銃・握り手・構え aim_pose・走りの動き)を使う。
+// 左肩: ミサイルポッド(missile01)。今は見た目だけで、撃つ処理は無い。
 // スナイパー(SR): 専用の銃と手がまだ無いので、素の手 + 腕の2関節IK のまま。
 // 頂点クラスタリングによる簡易間引き(この縮尺では細部が読めないため)
 function decimate(geo, cells) {
@@ -35,17 +36,17 @@ function loadAssets() {
     }));
     const glb = async n => (await loader.loadAsync(`./models/${n}.glb`)).scene;
     const json = async n => (await fetch(`./models/rifle/${n}.json`)).json();
-    const [sr, rifle, handL, handR, attach, run] = await Promise.all([glb('sniper-rifle'), glb('rifle/rifle'), glb('rifle/slot_arm_L_hand'), glb('rifle/slot_arm_R_hand'), json('attach'), json('run')]);
+    const [pod, podAttach, sr, rifle, handL, handR, attach, run] = await Promise.all([glb('missile/missile'), (async () => (await fetch('./models/missile/attach.json')).json())(), glb('sniper-rifle'), glb('rifle/rifle'), glb('rifle/slot_arm_L_hand'), glb('rifle/slot_arm_R_hand'), json('attach'), json('run')]);
     const clip = THREE.AnimationClip.parse(run), tracks = {};
     for (const t of clip.tracks) tracks[t.name] = t.createInterpolant();
     const motion = { tracks, duration: clip.duration, speed: JSON.parse(run.userData).speed_mps };
     const grip = { slot_arm_L_hand: handL, slot_arm_R_hand: handR };
-    return { spec, parts, sr, rifle: rifle.getObjectByName('rifle'), grip, attach, motion };
+    return { spec, parts, sr, rifle: rifle.getObjectByName('rifle'), pod: pod.getObjectByName('missile'), podAttach, grip, attach, motion };
   })();
 }
 export async function loadPlayer(heightM = 4.2, opts = {}) {
   const Q = new URLSearchParams(location.search);
-  const { spec, parts, sr: srSrc, rifle: rifleSrc, grip, attach, motion } = await loadAssets();
+  const { spec, parts, sr: srSrc, rifle: rifleSrc, pod: podSrc, podAttach, grip, attach, motion } = await loadAssets();
   const bright = +(Q.get('bright') || 1.15);
   const tint = new THREE.Color(...(opts.tint || [1, 1, 1]));
 
@@ -58,6 +59,8 @@ export async function loadPlayer(heightM = 4.2, opts = {}) {
   }
   const rifle = rifleSrc.clone();
   rifle.position.fromArray(attach.attach.position); rifle.quaternion.fromArray(attach.attach.quaternion); skel.bones[attach.attach.bone].add(rifle);
+  const pod = podSrc.clone();   // 子の mount(背中からの支え)も一緒に付く
+  pod.position.fromArray(podAttach.attach.position); pod.quaternion.fromArray(podAttach.attach.quaternion); skel.bones[podAttach.attach.bone].add(pod);
   skel.root.traverse(o => {
     if (!o.isMesh) return;
     const src = o.material, frame = o.name.startsWith('frame_');
