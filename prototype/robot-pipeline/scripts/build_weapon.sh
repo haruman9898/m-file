@@ -15,5 +15,14 @@ python3 -I -c "
 import json,sys;s=json.load(open('rig_spec.json',encoding='utf-8'));s['parts']={n:{} for n in ('rifle','slot_arm_L_hand','slot_arm_R_hand')};json.dump(s,open(sys.argv[1],'w'))" "$T/spec.json"
 for v in game high; do node scripts/compress.mjs --input "$W/out/$v" --outdir "$W/web/$v" --spec "$T/spec.json" --variant $v | grep MB; done
 node three/check_weapon.mjs "$T/shot" "$W"
-"$PY" scripts/sheet.py "$W/.work/browser.png" "$T"/shot/{game,high}_{q,s,h}.png
-echo "見る: $T/aim_{q,s,gr,gl}.png $T/browser.png"
+"$PY" - "$T" <<'EOF'
+import sys
+from PIL import Image, ImageDraw
+T=sys.argv[1]
+for v in ('game','high'):
+    ims=[Image.open(f'{T}/shot/{v}_{n}.png').convert('RGB') for n in 'qshrtl']
+    w,h=ims[0].size;s=Image.new('RGB',(w*3,h*2))
+    for i,im in enumerate(ims): s.paste(im,(i%3*w,i//3*h))
+    ImageDraw.Draw(s).text((20,20),v,fill=(0,0,0),font_size=48);s.save(f'{T}/browser_{v}.png')
+EOF
+echo "見る: $T/aim_{q,s,gr,gl}.png $T/browser_{game,high}.png"

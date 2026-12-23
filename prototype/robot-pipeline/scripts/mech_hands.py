@@ -1,6 +1,6 @@
 """銃の断面に合わせた機械式の握り手を作る(板状の節と軸。参考: 拳銃を握る産業ロボットの手)
 python mech_hands.py -- --dir weapons/rifle01 --src out/high --dst <出力先> --variant high
-指は銃の断面の外側を回るので、銃に埋まらない。形は銃の座標で作り、手首基準に直して書き出す。"""
+指は銃の断面の外側を回らせる(埋まり具合は実測して確かめる)。形は銃の座標で作り、手首基準に直して書き出す。"""
 import os,sys,json,math,shutil
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
@@ -17,7 +17,7 @@ def mat(name,hexc,rough,metal):
     m=bpy.data.materials.new(name);m.use_nodes=True;b=m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value=(*[(int(hexc[i:i+2],16)/255)**2.2 for i in (0,2,4)],1)
     b.inputs['Roughness'].default_value=rough;b.inputs['Metallic'].default_value=metal;return m
-MATS=[mat('hand_frame','6d7074',0.45,0.8),mat('hand_pad','26272a',0.75,0.1),mat('hand_pin','b9bcc0',0.35,0.9),mat('hand_armor','a9acb0',0.4,0.75)]
+MATS=[mat('hand_frame','2b2c2d',0.69,0.07),mat('hand_pad','1b1c1d',0.8,0.05),mat('hand_pin','8b8e93',0.4,0.8),mat('hand_armor','3b3c3f',0.55,0.2)]
 FRAME,PAD,PIN,ARMOR=range(4)
 def obj(bm,mi):
     me=bpy.data.meshes.new('p');bm.to_mesh(me);bm.free()
@@ -32,7 +32,7 @@ def box(p0,p1,side,w,t,mi,bev=0.003):
     R=M((x,y,z)).transposed()
     for v in bm.verts: v.co=(p0+p1)/2+R@V((v.co.x*w,v.co.y*t,v.co.z*L))
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
-    if hi and bev: bmesh.ops.bevel(bm,geom=list(bm.edges),offset=bev,segments=2,affect='EDGES',profile=0.5)
+    if bev and (hi or (mi!=PAD and min(w,t)>0.019)): bmesh.ops.bevel(bm,geom=list(bm.edges),offset=bev,segments=2 if hi else 1,affect='EDGES',profile=0.5)
     parts.append(obj(bm,mi))
 def pin(p,axis,r,L,mi=PIN):
     bm=bmesh.new();bmesh.ops.create_cone(bm,cap_ends=True,segments=16 if hi else 8,radius1=r,radius2=r,depth=L)
@@ -55,16 +55,24 @@ def hull(pts):
             h.append(p)
         return h[:-1]
     return np.array(half(pts)+half(pts[::-1]))
-def around(H,th0,th1,r,n=40):
-    """凸形の断面の外側を、法線の向き th0→th1(度)で r だけ離れてなぞる"""
-    out=[]
-    for th in np.radians(np.linspace(th0,th1,n)):
-        d=np.array((math.cos(th),math.sin(th)));out.append(H[np.argmax(H@d)]+d*r)
-    return np.array(out)
-def split(path,fr):
-    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))];acc=np.r_[0,np.cumsum(fr)]*s[-1]/sum(fr)
-    return [np.array([np.interp(a_,s,path[:,i]) for i in range(path.shape[1])]) for a_ in acc]
-AXIS=V(K['hold']['R']['axes'][1]).normalized()          # グリップの軸(下向き)
+def corners(H,angles,r,start):
+    """関節を断面の角の外側に置く。節が銃の面をかすめるときは外へ押し出す"""
+    pts=[np.array(start,float)]
+    for th in np.radians(angles):
+        d=np.array((math.cos(th),math.sin(th)));pts.append(H[np.argmax(H@d)]+d*r*1.1)
+    for _ in range(4):
+        for i in range(len(pts)-1):
+            p0,p1=pts[i],pts[i+1];e=p1-p0;L=np.linalg.norm(e);e/=L;n=np.array((-e[1],e[0]))
+            if n@((p0+p1)/2-H.mean(0))<0: n=-n
+            s=(H-p0)@e;m=(s>0.1*L)&(s<0.9*L)
+            if not m.any(): continue
+            need=((H[m]-p0)@n).max()+r*0.95
+            if need>0:
+                if i: pts[i]=p0+n*need
+                pts[i+1]=p1+n*need
+    return pts
+AXIS=np.array(K['hold']['R']['axes'][1],float);AXIS/=np.linalg.norm(AXIS)   # グリップの軸(下向き)
+FWD=np.cross(AXIS,(1,0,0))*(1 if np.cross(AXIS,(1,0,0))[1]<0 else -1)          # 軸に直角で前
 def rel(s):
     h=K['hold'][s];X,Y,Z=(V(x).normalized() for x in h['axes']);q=M((X,Y,Z)).transposed().to_quaternion()
     return q@Q((0,1,0),math.radians(-h['yaw'])) if s=='R' else Q((0,0,1),math.radians(h['yaw']))@q
@@ -73,11 +81,16 @@ def build(s):
     W=0.025;T=0.021;r=T*0.62+0.002
     if s=='R':
         knuckles=[]
-        for z in (0.030,0.003,-0.024):                   # 中指・薬指・小指: グリップの前を回る
-            m=(np.abs(P[:,2]-z)<0.012)&(P[:,1]>-0.072)&(P[:,1]<0.08)&(np.abs(P[:,0])<0.05)
-            path=around(hull(P[m][:,:2]),180,370,r)
-            pts=[V((x,y,z)) for x,y in split(path,(0.45,0.33,0.22))]
-            finger(pts,V((0,0,1)),W,T);knuckles.append(pts[0])
+        O=np.array((0,-0.008,0.03));along=(P-O)@AXIS;uv=np.stack([P[:,0],-(P-O)@FWD],1)   # 断面の座標(横, 後ろ)
+        sects=[]
+        for st in (-0.010,0.017,0.044):                  # 中指・薬指・小指: グリップの軸に直角に回る
+            m=(np.abs(along-st)<0.012)&(np.abs(uv[:,0])<0.045)&(np.abs(uv[:,1])<0.055)&(P[:,2]<0.075)
+            sects.append((st,hull(uv[m])))
+        u0=min(H[:,0].min() for _,H in sects)-r          # 付け根は軸と平行な1本の線
+        for st,H in sects:
+            path=corners(H,(228,312,372),r,(u0,0.008))
+            pts=[V(O+AXIS*st+np.array((u,0,0))-FWD*v) for u,v in path]
+            finger(pts,V(AXIS),W,T);knuckles.append(pts[0])
         # 人差し指: 右側面を前へ出て、引き金にかける
         idx=[V((-0.044,0.000,0.066)),V((-0.038,-0.058,0.070)),V((-0.024,-0.098,0.069)),V((-0.002,-0.108,0.067))]   # 指先は引き金の前
         finger(idx,V((0,0,1)),W*0.8,T*0.75);knuckles.insert(0,idx[0])
@@ -89,9 +102,9 @@ def build(s):
         knuckles=[]
         for y in (-0.384,-0.357,-0.330,-0.303):          # 人差し指から小指: 銃身の下を回って右側面へ
             m=(np.abs(P[:,1]-y)<0.012)&(P[:,2]>0.097)&(P[:,2]<0.19)
-            H=hull(P[m][:,[0,2]]);path=around(H,270,162,r)
-            start=np.array((H[:,0].max()*0.55,H[:,1].min()-r));path=np.vstack([start,path[path[:,0]<start[0]-0.004]])
-            pts=[V((x,y,z)) for x,z in split(path,(0.45,0.33,0.22))]
+            H=hull(P[m][:,[0,2]])
+            path=corners(H,(228,180,148),r,(H[:,0].max()*0.55,H[:,1].min()-r))
+            pts=[V((x,y,z)) for x,z in path]
             finger(pts,V((0,1,0)),W,T);knuckles.append(pts[0])
         m=(np.abs(P[:,1]+0.34)<0.05)&(P[:,2]>0.097)&(P[:,2]<0.19);xl=P[m][:,0].max()
         th=[V((xl*0.55,-0.292,0.078)),V((xl+r,-0.305,0.112)),V((xl+r+0.002,-0.340,0.132)),V((xl+r,-0.376,0.138))]
@@ -110,7 +123,7 @@ def build(s):
     box(wrist+fw*0.012,root+fw*0.01,across,0.052,0.028,FRAME,0.006)
     box(wrist+fw*0.024+back*0.016,root-fw*0.006+back*0.012,across,0.036,0.009,ARMOR)
     axis=(REL@V((0,0,1))).normalized()                   # 前腕との継ぎ目
-    pin(wrist,axis,0.028,0.030,FRAME);pin(wrist+axis*0.012,axis,0.034,0.008,PIN)
+    pin(wrist,axis,0.019,0.024,FRAME);pin(wrist+axis*0.006,axis,0.022,0.005,FRAME)
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts: o.select_set(True)
     bpy.context.view_layer.objects.active=parts[0];bpy.ops.object.join()
@@ -119,7 +132,8 @@ def build(s):
     o.data.transform(M.Translation(PALM)@inv@M.Translation(-PT))   # 銃の座標 → 手首基準
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
     bpy.ops.export_scene.gltf(filepath=f'{a.dst}/{o.name}.glb',use_selection=True,export_yup=True,export_format='GLB')
-    o.data.calc_loop_triangles();print('HAND',s,a.variant,len(o.data.loop_triangles))
+    o.data.calc_loop_triangles()
+    print('HAND',s,a.variant,len(o.data.loop_triangles))
     bpy.data.objects.remove(o)
 os.makedirs(a.dst,exist_ok=True)
 for f in os.listdir(a.src):

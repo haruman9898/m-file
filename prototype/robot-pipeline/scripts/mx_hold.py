@@ -113,6 +113,7 @@ if a.save: json.dump({'R':{n:list(R[n]) for n in UPPER},'grip':list(grip-P['spin
 bend_={s:round(math.degrees((R[f'wrist_{s}']@(bl(J[f'weapon_{s}'])-bl(J[f'wrist_{s}']))).angle(P[f'wrist_{s}']-P[f'elbow_{s}']))) for s in 'RL'}
 print('HOLD',os.path.basename(a.anim)[:-4],a.frame,'hit_head',hits('slot_head',grip),'hit_torso',hits('slot_torso',grip),'wrist_bend_deg',bend_,
       'palm_gap_mm',{s:round((P[f'wrist_{s}']+R[f'wrist_{s}']@PALM[s]-grip-Gq@PT[s]).length*1000) for s in 'RL'})
+print('ARM_vs_GUN',{n:hits(n,grip) for n in S['parts'] if n.startswith('slot_arm') and not n.endswith('_hand')})
 if a.noshot: sys.exit(0)
 foot=min(P['ankle_L'].z,P['ankle_R'].z)-J['ankle_L'][1]
 for o in list(sc.objects):

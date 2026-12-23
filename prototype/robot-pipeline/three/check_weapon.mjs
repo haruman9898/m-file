@@ -36,8 +36,18 @@ for (const v of ['game', 'high']) {
   }, [v, W]);
   if (info.fwd[2] < 0.999) errors.push(`${v}: 銃口が正面を向いていない ${info.fwd.map(x => x.toFixed(3))}`);
   console.log(v, 'rifle tris', info.tris, 'muzzle', info.fwd.map(x => x.toFixed(3)).join(' '));
-  for (const [n, pos, tgt] of [['q', [2.6, 1.5, 3.4], [0, 1.0, 0.2]], ['s', [-4.3, 1.2, 0.3], [0, 1.0, 0.3]], ['h', [-1.3, 1.7, 1.2], [-0.1, 1.45, 0.25]]]) {
-    await page.evaluate(([p, t]) => { app.camera.position.fromArray(p); app.controls.target.fromArray(t); app.controls.update(); }, [pos, tgt]);
+  // [名前, 注視する骨(null は固定点), 注視点からのカメラの向き, 表示幅の半分, 隠す骨]
+  for (const [n, bone, dir, half, hide] of [['q', null, [2.6, 0.5, 3.2], 0, null], ['s', null, [-4.3, 0.2, 0], 0, null], ['h', null, [-1.2, 0.25, 0.95], 0, null],
+    ['r', 'wrist_R', [-1, 0.1, 0.25], 0.17, null], ['t', 'wrist_R', [0.75, 0.15, 0.65], 0.15, 'shoulder_L'], ['l', 'wrist_L', [1, -0.25, 0.6], 0.17, null]]) {
+    await page.evaluate(([n, bone, dir, half, hide]) => {
+      const { robot, THREE, camera, controls } = app;
+      robot.skeleton.bones.shoulder_L.visible = hide !== 'shoulder_L';
+      const t = bone ? robot.skeleton.bones[bone].getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(...(n === 'h' ? [-0.1, 1.45, 0.25] : [0, 1.0, 0.25]));
+      const d = new THREE.Vector3(...dir);
+      if (bone) d.setLength(half / Math.tan(camera.fov * Math.PI / 360));
+      camera.near = 0.02; camera.updateProjectionMatrix();
+      camera.position.copy(t).add(d); controls.minDistance = 0; controls.target.copy(t); controls.update();
+    }, [n, bone, dir, half, hide]);
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.locator('#view').screenshot({ path: path.join(out, `${v}_${n}.png`) });
   }
