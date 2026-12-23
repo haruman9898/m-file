@@ -40,7 +40,7 @@ bash scripts/setup.sh                                   # コンテナごとに1
 1. 大きさと構えは画像で確認を取る。片手で置いただけの姿勢は不自然と指摘された。構えは Mixamo の FBX を参考にする(コミットしない)。
 2. `bash scripts/build_weapon.sh weapons/<名前> <FBXのフォルダ>` が全部を実行する:
    握り手 `grip_hands.py` → 構えの保存 `mx_hold.py` → `weapon.py` → `compress.mjs` → `three/check_weapon.mjs` → 歩き・走り `motion.py`(脚は足の軌跡へのIK。回転を写すだけだと足が浮いて滑る) → `three/check_motion.mjs`
-   `motion/` は Mixamo 由来なので公開リポジトリには入れない。
+   `motion/` は Mixamo 由来。公開リポジトリに入れる前にユーザーに確認する。
 3. 握り手は**元の手のデザインのまま**曲げる(作り替えた機械式の指は不採用になった)。指の通り道は `grip_hands.py` の `gun_paths` にあり、
    銃の断面の高さと引き金の位置の数値は銃ごとに測り直す。`hold.json` の `wrist_hint`(手首をひじ側へ向ける目安)が悪いと手首が大きく曲がる。
 4. 確認は、手首の曲がり(`wrist_bend_deg`)、腕と銃の接触(`ARM_vs_GUN`)、手元の左右の拡大。`palm_gap_mm` は IK の結果なので握れている証拠にならない。
