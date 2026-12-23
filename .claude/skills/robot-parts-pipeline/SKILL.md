@@ -39,8 +39,8 @@ bash scripts/setup.sh                                   # コンテナごとに1
 `weapons/rifle01/` が手本。新しい武器は `input/raw.glb` と `hold.json`(寸法と握る点は測り直す)を用意する。
 1. 大きさと構えは画像で確認を取る。片手で置いただけの姿勢は不自然と指摘された。構えは Mixamo の FBX を参考にする(コミットしない)。
 2. 順番(W=weapons/<名前>。`bash scripts/build_weapon.sh W <FBXのフォルダ>` が全部を実行する):
-   握り手 `grip_hands.py` → 構えの保存 `mx_hold.py --save W/pose.json` → `weapon.py`(銃と attach.json)→ `compress.mjs` → `three/check_weapon.mjs`
-3. 手元は左右から拡大して見る。`palm_gap_mm` は IK の結果なので、握れている証拠にならない。指の角度は自然さを優先し、手で決める。
+   握り手 `mech_hands.py` → 構えの保存 `mx_hold.py --save W/pose.json` → `weapon.py`(銃と attach.json)→ `compress.mjs` → `three/check_weapon.mjs`
+3. 手元は左右から拡大して見る。`palm_gap_mm` は IK の結果なので、握れている証拠にならない。指は銃の断面の外側を回るように作る(丸い元の手を曲げると埋まる)。新しい銃は mech_hands.py の指の高さ・位置の数値を測り直す。
 
 ## アーティファクトで見せる(頼まれたときだけ)
 ```

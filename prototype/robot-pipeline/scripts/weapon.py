@@ -83,7 +83,7 @@ def rel(s):
 inv=rel('R').inverted();pos=V(K['hold']['R']['palm'])-inv@V(K['hold']['R']['point'])
 yup=lambda v:[round(x,5) for x in (v[0],v[2],-v[1])]
 quat=lambda q:[round(x,5) for x in (q.x,q.z,-q.y,q.w)]                   # three.js の (x,y,z,w)
-out={'_':'銃は bone の子にして position と quaternion を入れる。grip_hands の手を使う。','length_m':G['length'],
+out={'_':'銃は bone の子にして position と quaternion を入れる。mech_hands の手を使う。','length_m':G['length'],
      'attach':{'bone':'wrist_R','position':yup(pos),'quaternion':quat(inv)}}
 if os.path.exists(a.pose):   # 構え(mx_hold.py --save)を、親骨基準の回転にして入れる
     R={n:Q(v) for n,v in json.load(open(a.pose))['R'].items()}

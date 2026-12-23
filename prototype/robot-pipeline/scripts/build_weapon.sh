@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 W=$1; FBX=$2; T=$W/.work; PY=${PYTHON:-.venv/bin/python}
 py() { local s=$1; shift; "$PY" -I -c "import sys,runpy;p=sys.argv[1];sys.argv=['x','--']+sys.argv[2:];runpy.run_path(p,run_name='__main__')" "$PWD/scripts/$s" "$@"; }
 rm -rf "$T"; mkdir -p "$T"
-for v in game high; do python3 -I scripts/grip_hands.py --src out/$v --dst "$T/grip_$v" --spec "$W/hold.json"; done
+for v in game high; do py mech_hands.py --dir "$W" --src out/$v --dst "$T/grip_$v" --variant $v | grep -E "^HAND"; done
 py mx_hold.py --anim "$FBX/idle aiming.fbx" --parts "$T/grip_high" --spec rig_spec.json --gun "$W/input/raw.glb" --grip "$W/hold.json" --out "$T/aim" --save "$W/pose.json" > "$T/hold.log" 2>&1
 grep -E "^(BUTT|HOLD)" "$T/hold.log"
 py weapon.py --dir "$W" --spec rig_spec.json > "$T/weapon.log" 2>&1 || { grep -E "^ERROR|Error" "$T/weapon.log"; exit 1; }

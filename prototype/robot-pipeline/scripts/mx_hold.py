@@ -1,7 +1,7 @@
 """Mixamo の動きを機体の骨へ移し、ライフルを持たせて撮る。
 python mx_hold.py -- --anim "idle aiming.fbx" --parts out/high --spec rig_spec.json --gun rifle.glb --out prefix [--frame 1 --grip weapons/rifle01/hold.json]
 FBX はリポジトリに入れない。握り手と銃の位置関係は weapons/rifle01/hold.json で固定。銃は正面、床尾は右肩、両腕を2関節IKで合わせる。
---parts には grip_hands.py で作った握り手入りのフォルダを指定する。
+--parts には mech_hands.py で作った握り手入りのフォルダを指定する。
 --save で構えの上半身を書き出し、歩き・走りは --upper でそれを使う(脚と腰だけその動き)。"""
 import os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
