@@ -1,11 +1,11 @@
 {
  "parts": {
   "garm": {
-   "before": 9787092,
-   "after": 7573060,
+   "before": 9746064,
+   "after": 7555152,
    "texture": 4096
   }
  },
- "before": 9787092,
- "after": 7573060
+ "before": 9746064,
+ "after": 7555152
 }
