@@ -61,7 +61,7 @@ const ground = buildGround(); scene.add(ground);
 { const apron = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xb48862 })); apron.position.y = -0.6; apron.receiveShadow = false; scene.add(apron); }  // 横画面で地面の端が見えないよう外側に敷く
 const propStats = buildProps(scene, { keepOut: [{ x: GARM_POS.x, z: GARM_POS.z, r: 11 }, ...STARTS.map(s => ({ x: s.x, z: s.z, r: 1.6 }))], footprints: prints });
 
-const garm = createGarm(); garm.group.position.copy(GARM_POS).setY(terrainH(GARM_POS.x, GARM_POS.z)); garm.group.rotation.y = 0.12; garm.group.scale.setScalar(1.6); scene.add(garm.group);
+const garm = await createGarm(); garm.group.position.copy(GARM_POS).setY(terrainH(GARM_POS.x, GARM_POS.z)); garm.group.rotation.y = 0.12; garm.group.scale.setScalar(1.6); scene.add(garm.group);
 if (Q.has('static')) garm.turret.rotation.y = 0.9;
 
 const tilt = new TiltShift(renderer);
@@ -88,7 +88,7 @@ let t0 = performance.now(), frames = 0, fpsT = t0, fps = 0;
 function frame(now) {
   const t = now / 1000;
   const dt = Math.min((now - last) / 1000, 0.1); last = now;
-  if (game) { let tot = (window.__fixedDt || dt) * SPEED; while (tot > 1e-6) { const c = Math.min(tot, 0.04); game.update(c); tot -= c; } } else garm.update(t, 0.016);
+  if (game) { let tot = (window.__fixedDt || dt) * SPEED; while (tot > 1e-6) { const c = Math.min(tot, 0.04); game.update(c); tot -= c; } } else garm.update(t);
   placeCamera(); placeSun();
   renderer.info.reset();
   tilt.render(scene, cam);

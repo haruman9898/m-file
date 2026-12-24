@@ -1,4 +1,4 @@
-// ATB4(ATB3の改修: 巨人の武装を 主砲/ガトリング/ミサイル に再設計): 3機同時操作の半リアルタイム(ATB)戦闘。各機が独立ゲージ。いずれかが満タンになったら全体が完全停止(dt=0)し、その機体のメニューを出す。
+// ATB4(ATB3の改修: 巨人の武装を 主砲/ミサイル(ガトリングは廃止)): 3機同時操作の半リアルタイム(ATB)戦闘。各機が独立ゲージ。いずれかが満タンになったら全体が完全停止(dt=0)し、その機体のメニューを出す。
 // 同時に満タンなら順番(キュー)で1機ずつ停止中に処理。行動は 移動/射撃/待機 の3つだけ。メニューは該当機の足元近くに出す。
 import * as THREE from 'three';
 import { terrainH, mulberry } from './world.js';
@@ -10,13 +10,12 @@ const TUNE = {
   unitHp: 60, moveBase: 0.7, movePerU: 0.2, moveMax: 18, giantR: 11, rearMul: 1.5, rearDot: -0.35, moveSpeed: 9,
   startWait: 1.5, stagger: 1.1, shutterOpenFor: 3.5, closedLeak: 0.5,
   waitWait: 0.8, focusK: 0.22,
-  turretPeriod: 8.5, gatPeriod: 7.5, missilePeriod: 10.5, giantSpeed: 2.0,
-  dmgShell: 48, dmgGatTick: 4.5, gatTicks: 8, gatDur: 1.6, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 5.0,
-  openAfterMissile: 4.2, openAfterGat: 3.2, fbCycle: 8, fbOpen: 4, wMul: 1.15,
+  turretPeriod: 8.5, missilePeriod: 10.5, giantSpeed: 1.2, turnMax: 0.2,
+  dmgShell: 48, dmgMissile: 21, partHpMul: 3.0, partArmorMul: 3.0, coreHpMul: 5.0,
+  openAfterMissile: 4.2, fbCycle: 8, fbOpen: 4, wMul: 1.15,
   // 電磁ショック: 半径 shockR 内に shockDwell 秒とどまった機体がいて、充填済みなら発動
-  stepDur: 1.0, stepLift: 1.5,   // 巨人の一歩の秒数と足の上がる高さ
   shockR: 14, shockDwell: 0.8, shockWarn: 3.5, shockCooldown: 7, dmgShock: 50,
-  chaseStop: 9, gatRange: 19,
+  chaseStop: 9,
 };
 // 戦場: 機体が移動できる範囲と、ガルムが歩く範囲
 const AREA = { x: 38, z0: -40, z1: 42 };
@@ -29,10 +28,9 @@ const UDEF = [
   { name: 'B', color: 0x66e07a, css: '#66e07a', gun: 'sr', wm: 1.2, dm: 1.25 },
   { name: 'C', color: 0xff6ad0, css: '#ff6ad0', gun: 'ar', wm: 0.9, dm: 0.9 },
 ];
-// 巨人の部位。period があるものだけ攻撃ゲージを持つ(主砲/ガトリング/ミサイル)。脚とコアはゲージなし
+// 巨人の部位。period があるものだけ攻撃ゲージを持つ(主砲/ミサイル)。脚とコアはゲージなし
 const PARTS = [
   { id: 'turret', label: '主砲', atk: '榴弾', hp: 130 * TUNE.partHpMul * TUNE.wMul, armor: 140 * TUNE.partArmorMul * TUNE.wMul, period: () => TUNE.turretPeriod, g0: 0.2 },
-  { id: 'gatling', label: 'ガトリング', atk: '連続弾幕', hp: 100 * TUNE.partHpMul * TUNE.wMul, armor: 110 * TUNE.partArmorMul * TUNE.wMul, period: () => TUNE.gatPeriod, g0: 0.4 },
   { id: 'missile', label: 'ミサイル', atk: '斉射', hp: 110 * TUNE.partHpMul * TUNE.wMul, armor: 120 * TUNE.partArmorMul * TUNE.wMul, period: () => TUNE.missilePeriod, g0: 0.25 },
   { id: 'core', label: 'コア', atk: '', hp: 560 * TUNE.coreHpMul, armor: 0, period: null, g0: 0 },
   { id: 'legFL', label: '前左脚', atk: '', hp: 100 * TUNE.partHpMul, armor: 110 * TUNE.partArmorMul, period: null, g0: 0 },
@@ -55,7 +53,7 @@ const AIMS = { normal: { label: '通常' } };   // 狙い方の選択は廃止(�
 
 // 巨人の攻撃(予兆つき)
 const KINDS = {
-  shell: { name: '榴弾', warn: 2.4 }, volley: { name: 'ミサイル斉射', warn: 2.0 }, gat: { name: '連続弾幕', warn: 2.4 },
+  shell: { name: '榴弾', warn: 2.4 }, volley: { name: 'ミサイル斉射', warn: 2.0 },
 };
 
 export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, stage, garmStart, starts }) {
@@ -107,19 +105,8 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     t.fill = t.mk(new THREE.CircleGeometry(r * 0.9, 40), dangerMat(0.42)); t.mk(new THREE.RingGeometry(r * 0.08, r * 0.16, 4), dangerMat(0.9));
     teles.push(t); return t;
   }
-  function sectorTele(x, z, yaw, range, half, warn, owner, onHit) {
-    const t = mkTele('sector', x, z, warn, { yaw, range, half, owner, onHit });
-    t.g.rotation.y = Math.atan2(-Math.cos(yaw), Math.sin(yaw));
-    t.mk(new THREE.CircleGeometry(range, 32, -half, half * 2), dangerMat(0.2)); t.mk(new THREE.RingGeometry(range * 0.95, range, 32, 1, -half, half * 2), dangerMat(0.85));
-    for (const sgn of [-1, 1]) { const e = new THREE.BoxGeometry(range, 0.05, 0.22); e.translate(range / 2, 0, 0); const m = new THREE.Mesh(e, dangerMat(0.85)); m.rotation.y = -sgn * half; m.renderOrder = 5; t.g.add(m); }
-    t.fill = t.mk(new THREE.CircleGeometry(range * 0.95, 32, -half, half * 2), dangerMat(0.42));
-    teles.push(t); return t;
-  }
-  const inTele = (t, p, pad = 0) => {
-    if (t.kind === 'circle') return Math.hypot(p.x - t.x, p.z - t.z) < t.r + pad;
-    const dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz); if (d > t.range + pad) return false; let da = Math.atan2(dx, dz) - t.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); return Math.abs(da) < t.half + (pad ? 0.1 : 0);
-  };
-  function cancelCast(owner) { for (let i = teles.length - 1; i >= 0; i--) if (teles[i].owner === owner && (!teles[i].done || teles[i].fire > 0)) { disposeTele(teles[i]); teles.splice(i, 1); } if (G.casting[owner]) { G.casting[owner] = 0; L('cancel', { part: owner }); } }
+  const inTele = (t, p, pad = 0) => Math.hypot(p.x - t.x, p.z - t.z) < t.r + pad;
+  function cancelCast(owner) { for (let i = teles.length - 1; i >= 0; i--) if (teles[i].owner === owner && !teles[i].done) { disposeTele(teles[i]); teles.splice(i, 1); } if (G.casting[owner]) { G.casting[owner] = 0; L('cancel', { part: owner }); } }
 
   // ---------- ダメージ ----------
   function hurtUnit(u, n, src) {
@@ -223,7 +210,6 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   const livingLegs = () => garm.legs.filter(l => !l.dead).length;
   // 狙い対象は武器ごとに違う。移動中の機体は移動先で判定
   //  主砲: いちばん多くの機体を巻き込める位置(同数なら、次に動けるのがいちばん遅い機体)
-  //  ガトリング: 射程内でいちばん弱っている機体(同じなら近い方)
   //  ミサイル: いちばん遠い機体
   const distTo = (u, from) => { const ap = aimPoint(u); return Math.hypot(ap.x - from.x, ap.z - from.z); };
   const nextAct = (u) => u.ready ? 0 : u.exec ? (u.exec.type === 'move' ? u.exec.dur - u.exec.t : 0.6) + u.exec.wait : u.wait - u.t;
@@ -231,7 +217,6 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   function pickTarget(id, from) {
     const al = alive();
     if (id === 'turret') { const n = (u) => al.filter(o => dist2(aimPoint(o), aimPoint(u)) < 3.0).length; return first(al, (a, b) => n(b) - n(a) || nextAct(b) - nextAct(a)); }
-    if (id === 'gatling') { const inR = al.filter(u => distTo(u, from) <= TUNE.gatRange); return inR.length ? first(inR, (a, b) => a.hp - b.hp || distTo(a, from) - distTo(b, from)) : first(al, (a, b) => distTo(a, from) - distTo(b, from)); }
     return first(al, (a, b) => distTo(b, from) - distTo(a, from));
   }
   function hitAll(test, n, src, tag) {
@@ -244,24 +229,9 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     circleTele(tx, tz, r, KINDS.shell.warn, 'turret', () => { explosion(to, 2.8); hitAll(p => Math.hypot(p.x - tx, p.z - tz) < r, TUNE.dmgShell, '榴弾', 'shell'); }, { m, from, to, arc: 9, label: '榴弾', target: tg });
     return KINDS.shell.warn;
   }
-  // ガトリング砲: 細い扇形の予兆 → 着弾後 gatDur 秒間 gatTicks 回、範囲内の全機へ小ダメージ(連続弾幕)
-  function castGat() {
-    const from = garm.gatMuzzle.getWorldPosition(V3()); const tg = pickTarget('gatling', from); if (!tg) return 0.1;
-    const ap = aimPoint(tg); const yaw = Math.atan2(ap.x - from.x, ap.z - from.z); L('target', { part: 'gatling', unit: tg.name });
-    const t = sectorTele(from.x, from.z, yaw, TUNE.gatRange, 0.17, KINDS.gat.warn, 'gatling', () => {});
-    t.label = '連続弾幕'; t.target = tg; t.barrage = true; t.ticks = 0; t.tickT = 0; t.fire = 0; t.from = from;
-    return KINDS.gat.warn;
-  }
-  function gatTick(t) {
-    t.ticks++; shake = Math.max(shake, 0.12);
-    hitAll(p => inTele(t, p), TUNE.dmgGatTick, 'ガトリング', 'gat');
-    const y = groundY(t.x, t.z) + 0.5;
-    for (let i = 0; i < 2; i++) { const d = 3 + rnd() * (t.range - 3), a = t.yaw + R() * t.half * 1.6; puff(V3(t.x + Math.sin(a) * d, y, t.z + Math.cos(a) * d), 0xffe08a, 0.3, 0.05, 0.22, V3(0, 1.5, 0), -4, 0.9); }
-    puff(t.from, 0xfff0b0, 0.5, 0.1, 0.16, null, 0, 0.9);
-  }
   // ミサイル: 発射と同時にシャッターが開く。複数の落下点(円形予兆)
   function castMissile() {
-    const o = garm.partWorld('missile', V3()); const tg = pickTarget('missile', o); if (!tg) return 0.1; const ap = aimPoint(tg); L('target', { part: 'missile', unit: tg.name });
+    const o = garm.missileMuzzle.getWorldPosition(V3()); const tg = pickTarget('missile', o); if (!tg) return 0.1; const ap = aimPoint(tg); L('target', { part: 'missile', unit: tg.name });
     for (let i = 0; i < 5; i++) {
       const a = rnd() * 6.28, d = i === 0 ? 0 : 1 + rnd() * 3.2; const tx = clamp(ap.x + Math.cos(a) * d, -AREA.x, AREA.x), tz = clamp(ap.z + Math.sin(a) * d, AREA.z0, AREA.z1);
       const warn = KINDS.volley.warn + i * 0.35; const from = o.clone(), to = V3(tx, groundY(tx, tz), tz);
@@ -307,40 +277,24 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   function openShutter(dur) { G.shutterT = Math.max(G.shutterT, dur); L('shutter_open', { dur }); }
   function startCast(id) {
     let dur = 0;
-    if (id === 'turret') dur = castShell(); else if (id === 'gatling') dur = castGat(); else dur = castMissile();
+    if (id === 'turret') dur = castShell(); else dur = castMissile();
     G.casting[id] = dur; G.pg[id] = 0; L('cast', { part: id, warn: +dur.toFixed(2) });
   }
   // 武器の次攻撃までの予測秒数(ゲージ分+予兆時間)。予兆中は残り。ゲージのない部位(コア/脚)は null
-  const warnOf = (id) => id === 'turret' ? KINDS.shell.warn : id === 'gatling' ? KINDS.gat.warn : KINDS.volley.warn;
+  const warnOf = (id) => id === 'turret' ? KINDS.shell.warn : KINDS.volley.warn;
   function etaOf(id) {
     const p = WEAPONS.find(x => x.id === id); if (!p || G.dead[id]) return null;
     if (G.casting[id]) { const ts = teles.filter(t => t.owner === id && !t.done); return ts.length ? Math.min(...ts.map(t => t.warn - t.t)) : 0; }
     return (1 - G.pg[id]) * p.period() + warnOf(id);
   }
-  const KIND_NAME = { turret: '榴弾', gatling: '連続弾幕', missile: 'ミサイル' };
+  const KIND_NAME = { turret: '榴弾', missile: 'ミサイル' };
   function timeline() { return WEAPONS.map(p => ({ id: p.id, eta: etaOf(p.id), cast: !!G.casting[p.id], name: KIND_NAME[p.id], label: p.label })).filter(x => x.eta !== null).sort((a, b) => a.eta - b.eta); }
   // 自機の現在位置に当たる(固定済み)予兆のうち最も早い着弾までの秒数
   function threatEta(pos = P.pos) { let m = null; for (const t of teles) if (!t.done && inTele(t, pos, 0)) { const r = t.warn - t.t; if (m === null || r < m) m = r; } return m; }
 
-  // ---------- 脚の接地 ----------
-  const feet = garm.legs.map(Lg => ({ L: Lg, w: V3(), stepping: false, t: 0, from: V3(), to: V3() }));
-  function initFeet() { garm.group.updateMatrixWorld(true); feet.forEach(f => { const w = garm.group.localToWorld(f.L.rest.clone()); w.y = groundY(w.x, w.z); f.w.copy(w); }); }
-  initFeet();
-  function updateLegs(dt, moving, dir) {
-    garm.group.updateMatrixWorld(true);
-    feet.forEach((f, i) => {
-      const Lg = f.L; const rest = garm.group.localToWorld(Lg.rest.clone()); rest.y = groundY(rest.x, rest.z);
-      if (f.stepping) {
-        f.t += dt / TUNE.stepDur; const u = Math.min(f.t, 1), e = u * u * (3 - 2 * u); f.w.lerpVectors(f.from, f.to, e); f.w.y = lerp(f.from.y, f.to.y, e) + Math.sin(u * Math.PI) * TUNE.stepLift;
-        if (u >= 1) { f.stepping = false; for (let k = 0; k < 3; k++) puff(f.w.clone().add(V3(R() * 1.5, 0, R() * 1.5)), 0xc8a080, 0.4, 1.8, 0.9, V3(R(), 0.7, R()), 0, 0.7); shake = Math.max(shake, 0.16); }
-      } else if (moving && !Lg.dead) {
-        // 反対の対角の脚が上がっている間は待つ
-        const otherUp = feet.some((o, j) => j !== i && j !== 3 - i && o.stepping);
-        if (f.w.distanceTo(rest) > 1.0 && !otherUp) { f.stepping = true; f.t = 0; f.from.copy(f.w); f.to.copy(rest).addScaledVector(dir, 2.0); f.to.y = groundY(f.to.x, f.to.z); }
-      }
-      Lg.foot_t.copy(garm.group.worldToLocal(f.w.clone())); garm.solveLeg(Lg);
-    });
-  }
+  // ---------- 歩き(着地で砂ぼこりと画面の揺れ) ----------
+  const walk = garm.createWalk({ groundY, onImpact: (w) => { for (let k = 0; k < 5; k++) puff(w.clone().add(V3(R() * 2.5, 0.2, R() * 2.5)), 0xc8a080, 0.6, 2.4, 1.1, V3(R() * 2, 0.8, R() * 2), 0, 0.75); shake = Math.max(shake, 0.55); L('step', {}); } });
+  walk.solve();
 
   // ---------- 機体の行動 ----------
   const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -448,7 +402,7 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   const rangeRing = new THREE.Mesh(new THREE.RingGeometry(TUNE.moveMax - 0.1, TUNE.moveMax, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.25, depthWrite: false })); rangeRing.visible = false; rangeRing.renderOrder = 6; scene.add(rangeRing);
   const curRing = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false })); curRing.visible = false; curRing.renderOrder = 7; scene.add(curRing);
   units.forEach(u => { u.markRing = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.05, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3418, transparent: true, opacity: 0.95, depthWrite: false })); u.markRing.visible = false; u.markRing.renderOrder = 7; scene.add(u.markRing); });
-  const isMarked = (u) => !u.dead && teles.some(t => (!t.done || t.fire > 0) && t.target === u);
+  const isMarked = (u) => !u.dead && teles.some(t => !t.done && t.target === u);
   function updateGhost() {
     const u = P.cur >= 0 ? unit() : null;
     if (u) { curRing.visible = true; curRing.position.set(u.pos.x, groundY(u.pos.x, u.pos.z) + 0.2, u.pos.z); curRing.material.color.setHex(u.color); } else curRing.visible = false;
@@ -529,7 +483,6 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
   gcEl.appendChild(Object.assign(document.createElement('div'), { className: 'sep' }));
   const WICON = {
     turret: `<svg viewBox="0 0 20 24" fill="#ffc080"><rect x="2" y="13" width="16" height="8" rx="1.5"/><rect x="7" y="8" width="7" height="6" rx="1"/><rect x="9" y="0" width="3" height="10"/></svg>`,
-    gatling: `<svg viewBox="0 0 20 24" fill="#ffc080"><rect x="3" y="14" width="14" height="8" rx="1.5"/><rect x="4" y="1" width="2.4" height="14"/><rect x="8.8" y="1" width="2.4" height="14"/><rect x="13.6" y="1" width="2.4" height="14"/></svg>`,
     missile: `<svg viewBox="0 0 20 24" fill="#ffc080"><rect x="2" y="9" width="16" height="13" rx="1.5"/><path d="M5 8 L7 1 L9 8Z M11 8 L13 1 L15 8Z"/></svg>` };
   WEAPONS.forEach(p => { const d = document.createElement('div'); d.className = 'gr pt'; d.dataset.id = p.id; d.innerHTML = `<span class="ic">${WICON[p.id]}</span><span class="nm">${p.label}</span><span class="tb"><i style="width:0"></i></span>`; gcEl.appendChild(d); p.el = d; p.elBar = d.querySelector('.tb i'); });
   const shockRow = document.createElement('div'); shockRow.className = 'gr pt'; shockRow.dataset.id = 'shock';
@@ -638,17 +591,11 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
       t.fill.scale.set(k, 1, k);
       const pulse = 0.6 + 0.4 * Math.sin(time * 18 * (0.5 + k)); t.g.children.forEach((c, j) => { if (j === 1) c.material.opacity = 0.55 + 0.4 * pulse * k; });
       if (t.m) { t.m.visible = true; if (t.fall) { t.m.position.lerpVectors(t.from, t.to, k * k); t.m.lookAt(t.to); } else { t.m.position.lerpVectors(t.from, t.to, k); t.m.position.y += Math.sin(k * Math.PI) * t.arc; if (dt > 0 && rnd() < 0.5) puff(t.m.position, 0x5a4a4a, 0.25, 0.5, 0.5, null); } }
-      if (!t.done && t.t >= t.warn) { t.done = true; if (t.m) t.m.visible = false; if (!G.over) { t.onHit(); if (t.barrage) { t.fire = TUNE.gatDur; t.tickT = 0; L('barrage_start', { ticks: TUNE.gatTicks }); } }
-        if (!t.barrage) t.g.children.forEach(c => { c.material.color.setHex(t.flash || 0xffb070); c.material.opacity = Math.min(c.material.opacity, 0.45); }); }
-      if (t.fire > 0 && dt > 0) {   // ガトリング: 連続弾幕(ゲーム時間で等間隔に判定)
-        t.fire -= dt; t.tickT -= dt;
-        while (t.tickT <= 0 && t.ticks < TUNE.gatTicks) { t.tickT += TUNE.gatDur / TUNE.gatTicks; gatTick(t); }
-        t.g.children.forEach((c, j) => { if (j === 1 || j === 2 || j === 3) c.material.opacity = 0.7 + 0.25 * Math.sin(time * 40); });
-        if (t.fire <= 0) { t.fire = 0; openShutter(TUNE.openAfterGat); L('barrage_end', { ticks: t.ticks }); }
-      }
-      if (t.done && !(t.fire > 0) && t.t >= t.warn + 0.18) { disposeTele(t); teles.splice(i, 1); }
+      if (!t.done && t.t >= t.warn) { t.done = true; if (t.m) t.m.visible = false; if (!G.over) t.onHit();
+        t.g.children.forEach(c => { c.material.color.setHex(t.flash || 0xffb070); c.material.opacity = Math.min(c.material.opacity, 0.45); }); }
+      if (t.done && t.t >= t.warn + 0.18) { disposeTele(t); teles.splice(i, 1); }
     }
-    for (const id in G.casting) if (G.casting[id] && !teles.some(t => t.owner === id && (!t.done || t.fire > 0))) { G.casting[id] = 0; L('cast_end', { part: id }); }
+    for (const id in G.casting) if (G.casting[id] && !teles.some(t => t.owner === id && !t.done)) { G.casting[id] = 0; L('cast_end', { part: id }); }
     // 各機
     const tp = garm.partWorld('core', V3());
     for (const u of units) {
@@ -666,24 +613,26 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     if (beamT > 0) { beamT -= dt; beam.material.opacity = beamT / 0.14; if (beamT <= 0) beam.visible = false; }
     // ガルム
     G.shutterT = Math.max(0, G.shutterT - dt); G.open = lerp(G.open, G.shutterT > 0 ? 1 : 0, Math.min(1, dt * 6));
-    garm.slats.forEach(s => { s.rotation.x = -0.95 + G.open * 0.75; });
+    garm.setOpen(G.open);
     const al = alive();
     if (!G.over && al.length) {
       const c = al.reduce((a, u) => a.add(u.pos), V3()).multiplyScalar(1 / al.length);
       const gp = gpos(); _d.set(c.x - gp.x, 0, c.z - gp.z); const dist = _d.length(); _d.normalize();
       const busy = Object.values(G.casting).some(v => v > 0);
-      const targetYaw = Math.atan2(_d.x, _d.z); let dy = targetYaw - G.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); G.yaw += dy * Math.min(1, dt * (busy ? 0.4 : 1.2));
+      const targetYaw = Math.atan2(_d.x, _d.z); let dy = targetYaw - G.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const turn = TUNE.turnMax * dt; G.yaw += clamp(dy, -turn, turn);
       garm.group.rotation.y = G.yaw;
       const legsDead = G.legsDead;
       // 向きは生存機の中心(背面判定のため)、歩く先はいちばん近い機体
       const near = first(al, (p, q) => dist2(p.pos, gp) - dist2(q.pos, gp));
       const nd = dist2(near.pos, gp), mv = V3((near.pos.x - gp.x) / (nd || 1), 0, (near.pos.z - gp.z) / (nd || 1));
-      const rooted = G.casting.gatling > 0 || G.casting.shock > 0;
-      const speed = (!rooted && nd > TUNE.chaseStop) ? TUNE.giantSpeed * G.moveMul : 0; const dir = mv;
-      G.speed = speed;
-      if (speed !== 0) { gp.x += mv.x * speed * dt; gp.z += mv.z * speed * dt; gp.x = clamp(gp.x, -GAREA.x, GAREA.x); gp.z = clamp(gp.z, GAREA.z0, GAREA.z1); }
+      // 前へ進むのは足を振っている間だけ。ショックの予兆中は止まる
+      const moving = !(G.casting.shock > 0) && nd > TUNE.chaseStop;
+      walk.tune.speed = TUNE.giantSpeed * G.moveMul;
+      const adv = walk.update(dt, { moving, dir: mv, dead: G.dead });
+      G.speed = moving ? walk.tune.speed : 0;
+      if (adv) { gp.x = clamp(gp.x + mv.x * adv, -GAREA.x, GAREA.x); gp.z = clamp(gp.z + mv.z * adv, GAREA.z0, GAREA.z1); }
       gp.y = groundY(gp.x, gp.z) - legsDead * 0.22;
-      updateLegs(dt, speed !== 0, dir);
+      walk.solve();
       if (!G.dead.turret) { const rel = Math.atan2(c.x - gp.x, c.z - gp.z) - G.yaw; let r = Math.atan2(Math.sin(rel), Math.cos(rel)); let cur = garm.turret.rotation.y; let dd = r - cur; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); garm.turret.rotation.y = cur + dd * Math.min(1, dt * (busy ? 3 : 1.5)); }
       for (const p of WEAPONS) {
         if (G.dead[p.id] || G.casting[p.id]) continue;
@@ -694,11 +643,8 @@ export function createGame({ scene, cam, camTarget, camYaw = 0, garm, players, s
     if (!G.over) updateShock(dt); else shockRing.visible = false;
     // 全武器が破壊されたら、シャッターは武器に関係なく一定周期で自動開閉(コアだけ狙えば勝てる)
     if (!G.over && WEAPONS.every(p => G.dead[p.id])) { G.fbT = (G.fbT || 0) + dt; const ph = G.fbT % TUNE.fbCycle; if (ph < TUNE.fbOpen) G.shutterT = Math.max(G.shutterT, TUNE.fbOpen - ph); }
-    // ガトリングの追従(銃身の回転と向き)
-    { const gt = teles.find(t => t.owner === 'gatling'); const want = gt ? clamp(Math.atan2(Math.sin(gt.yaw - G.yaw), Math.cos(gt.yaw - G.yaw)), -1.1, 1.1) : 0;
-      garm.gatMount.rotation.y = lerp(garm.gatMount.rotation.y, want, Math.min(1, dt * 6)); garm.gatSpin = gt ? (gt.fire > 0 ? 30 : 6) : 0; }
     damageFx(dt);
-    garm.update(time, dt);
+    garm.update(time);
     fx.forEach(f => { if (f.life <= 0) return; f.life -= dt; const k = 1 - f.life / f.max; if (f.life <= 0) { f.m.visible = false; if (f.amb) { f.amb = false; ambN--; } return; } f.v.y += f.g * dt; f.m.position.addScaledVector(f.v, dt); f.m.scale.setScalar(lerp(f.s0, f.s1, Math.sqrt(k))); f.m.material.opacity = (f.op || 1) * (1 - k * k); });
     // カメラ: 通常は生存機の重心と巨人の間。メニュー中は該当機へ軽く寄る(移動指定中は固定)
     if (Q.has('camlock')) { /* 検証用: カメラ固定 */ }

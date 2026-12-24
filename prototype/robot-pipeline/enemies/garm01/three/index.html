@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>garm01</title>
+<style>body{margin:0;background:#8f929a}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { setupGarm, solveLeg, setShutter, LEGS } from './garm_model.js';
+
+const Q = new URLSearchParams(location.search), v = Q.get('v') ?? 'game';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8f929a);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(8, 16, 10); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 500);
+const floor = new THREE.GridHelper(60, 30, 0x666666, 0x777777); scene.add(floor);
+
+const spec = await (await fetch('../garm_spec.json')).json();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const gltf = await loader.loadAsync(`../web/${v}/garm.glb`);
+scene.add(gltf.scene);
+const g = setupGarm(gltf.scene, spec);
+const render = () => renderer.render(scene, cam);
+window.app = {
+  THREE, scene, g, loader, render, spec,
+  view(pos, tgt) { cam.position.fromArray(pos); cam.lookAt(new THREE.Vector3().fromArray(tgt)); render(); },
+  pose({ open = 0, yaw = 0, feet = {}, body = 0 } = {}) {
+    setShutter(g, open); g.node.turret.rotation.y = yaw; let over = -9;
+    for (const id of LEGS) { const f = feet[id] ?? [0, 0, 0]; over = Math.max(over, solveLeg(g.legs[id], g.legs[id].rest.clone().add(new THREE.Vector3(f[0], f[1], f[2])))); }
+    render(); return over;
+  },
+};
+</script>

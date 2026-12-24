@@ -1,0 +1,93 @@
+<!doctype html><meta charset="utf-8"><title>garm01 walk</title>
+<style>body{margin:0;background:#c9a57c;overflow:hidden}#t{position:fixed;left:14px;top:10px;font:600 22px sans-serif;color:#1d160f;white-space:pre}</style>
+<div id="t"></div>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { setupGarm, solveLeg, LEGS } from './garm_model.js';
+import { createHeavyWalk } from './garm_walk.js';
+
+const heavy = new URLSearchParams(location.search).get('m') === 'heavy';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9a57c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.7;
+const sun = new THREE.DirectionalLight(0xfff0dd, 2.2); sun.position.set(20, 50, 30); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 150 }); sun.shadow.mapSize.set(2048, 2048); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb48862, roughness: 1 }));
+ground.receiveShadow = true; scene.add(ground);
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 500; i++) {                                    // 動きが分かるように地面に小石を撒く
+  const s = 0.12 + rnd() * 0.45, m = new THREE.Mesh(new THREE.DodecahedronGeometry(s), new THREE.MeshStandardMaterial({ color: 0x8d6848, roughness: 1 }));
+  m.position.set(rnd() * 90 - 45, s * 0.3, rnd() * 70 - 35); m.receiveShadow = true; scene.add(m);
+}
+const cam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 1, 600);
+const CAM = new THREE.Vector3(48, 22, 70), LOOK = new THREE.Vector3(0, 7, 0);
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const spec = await (await fetch('../garm_spec.json')).json();
+const g = setupGarm((await loader.loadAsync('../web/game/garm.glb')).scene, spec);
+g.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+const group = new THREE.Group(); group.scale.setScalar(1.6); group.rotation.y = Math.PI / 2; group.add(g.root); scene.add(group);
+const rs = await (await fetch('/rig_spec.json')).json(), robot = new THREE.Group();
+for (const [n, p] of Object.entries(rs.parts)) { const o = (await loader.loadAsync(`/web/game/${n}.glb`)).scene; o.position.fromArray(rs.joints[p.bone]); o.traverse(c => { c.castShadow = true; }); robot.add(o); }
+robot.scale.setScalar(4.2 / rs.height); robot.position.set(6, 0, 18); robot.rotation.y = 0.6; scene.add(robot);
+
+const puffs = [], rings = [];
+const puffGeo = new THREE.SphereGeometry(1, 8, 6), ringGeo = new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2);
+function puff(p, size, life, vel) {
+  const m = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({ color: 0x8a6845, transparent: true, opacity: 0.6, depthWrite: false }));
+  m.position.copy(p); scene.add(m); puffs.push({ m, size, life, t: 0, vel });
+}
+function ring(p) {
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x6e5034, transparent: true, depthWrite: false }));
+  m.position.set(p.x, 0.15, p.z); scene.add(m); rings.push({ m, t: 0 });
+}
+
+const X0 = -13; group.position.set(X0, 0, 0); group.updateMatrixWorld(true);
+const feet = LEGS.map(id => { const L = g.legs[id], w = group.localToWorld(L.rest.clone()); w.y = 0; return { L, w, from: w.clone(), to: w.clone(), stepping: false, t: 0 }; });
+const dir = new THREE.Vector3(1, 0, 0);
+let shake = 0, time = 0, x = X0, impactAt = -9, beat = 0, phase = -1;
+const ease = u => u * u * (3 - 2 * u);
+const restWorld = f => { const r = group.localToWorld(f.L.rest.clone()); r.y = 0; return r; };
+
+function stepNow(dt) {                                             // 現行 game.js の updateLegs と同じ数値
+  x += 2.0 * dt; group.position.x = x; group.updateMatrixWorld(true);
+  feet.forEach((f, i) => {
+    const rest = restWorld(f);
+    if (f.stepping) {
+      f.t += dt / 1.0; const u = Math.min(f.t, 1); f.w.lerpVectors(f.from, f.to, ease(u)); f.w.y = Math.sin(u * Math.PI) * 1.5;
+      if (u >= 1) { f.stepping = false; for (let k = 0; k < 3; k++) puff(f.w.clone().add(new THREE.Vector3(rnd() * 1.5, 0, rnd() * 1.5)), 1.1, 0.7, new THREE.Vector3(rnd() - 0.5, 0.7, rnd() - 0.5)); shake = Math.max(shake, 0.16); }
+    } else {
+      const otherUp = feet.some((o, j) => j !== i && j !== 3 - i && o.stepping);
+      if (f.w.distanceTo(rest) > 1.0 && !otherUp) { f.stepping = true; f.t = 0; f.from.copy(f.w); f.to.copy(rest).addScaledVector(dir, 2.0); f.to.y = 0; }
+    }
+  });
+}
+
+// ズッシリ案は garm_walk.js
+const walk = createHeavyWalk(g, group, {
+  onImpact: p => {
+    shake = Math.max(shake, 0.55); ring(p);
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; puff(p.clone().add(new THREE.Vector3(Math.cos(a) * 1.6, 0.3, Math.sin(a) * 1.6)), 1.5 + rnd() * 0.8, 1.5, new THREE.Vector3(Math.cos(a) * 3.2, 0.6 + rnd(), Math.sin(a) * 3.2)); }
+  },
+});
+
+window.step = (dt) => {
+  time += dt; let over;
+  if (heavy) { x += walk.update(dt, { moving: true, dir }); group.position.x = x; over = walk.solve(); }
+  else { stepNow(dt); group.updateMatrixWorld(true); over = -9; for (const f of feet) { const l = g.root.worldToLocal(f.w.clone()); solveLeg(f.L, l); l.y += f.L.ankleY; over = Math.max(over, l.sub(f.L.hip).length() - (f.L.a + f.L.b)); } }
+  for (const p of puffs) { p.t += dt; const k = p.t / p.life; p.m.visible = k < 1; p.vel.multiplyScalar(1 - dt * 2); p.m.position.addScaledVector(p.vel, dt); p.m.scale.setScalar(p.size * (0.3 + k)); p.m.material.opacity = 0.7 * Math.max(0, 1 - k); }
+  for (const r of rings) { r.t += dt; const k = r.t / 0.6; r.m.visible = k < 1; r.m.scale.setScalar(1.5 + k * 6); r.m.material.opacity = 0.8 * Math.max(0, 1 - k); }
+  shake *= Math.exp(-dt * (heavy ? 6 : 8));
+  cam.position.copy(CAM).add(new THREE.Vector3((rnd() - 0.5) * shake, (rnd() - 0.5) * shake * 1.6, 0)); cam.lookAt(LOOK);
+  document.getElementById('t').textContent = heavy ? 'B ズッシリ案   平均 1.2/秒' : 'A 現行の動き   2.0/秒';
+  renderer.render(scene, cam);
+  return over;
+};
+window.ready = true;
+if (!navigator.webdriver) { let last = performance.now(); renderer.setAnimationLoop(now => { window.step(Math.min(0.05, (now - last) / 1000)); last = now; }); }
+</script>

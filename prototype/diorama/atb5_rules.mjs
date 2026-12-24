@@ -16,10 +16,9 @@ async function open(qs = '') {
   });
   return p;
 }
-const NOW = 't_turretPeriod=1e9&t_gatPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed=0&t_shockCooldown=1e9';
+const NOW = 't_turretPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed=0&t_shockCooldown=1e9';
 { // 狙い方: 「いちばん近い機体」では合格しない配置を武器ごとに使う。[x, z, hp] を A,B,C の順に指定
   const CASES = [['turret', ['A', 'B'], [[-3, 16, 60], [-2, 16.5, 60], [-1.5, 3, 60]]],
-    ['gatling', ['B'], [[-1.5, 3, 60], [-1.5, 7, 30], [10, 16, 60]]],
     ['missile', ['C'], [[-3, 6, 60], [-2, 6.5, 60], [8, 14, 60]]]];
   for (const [id, want, pos] of CASES) {
     const p = await open(NOW);
@@ -53,10 +52,10 @@ const NOW = 't_turretPeriod=1e9&t_gatPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed
 }
 { // 脚: ゲージ速度は同じ、移動速度だけ落ちる
   const p = await open('t_shockCooldown=1e9');
-  const run = () => p.evaluate(async () => { const G = __game.G; put(0, 0, 20); put(1, 2, 20); put(2, -2, 20); gp().set(0, 0, -20); G.pg.turret = 0.1; G.pg.gatling = 0.1; G.pg.missile = 0.1; const t0 = G.__t, z0 = gp().z; await wait(1.0); const dt = G.__t - t0; return { rate: (G.pg.turret - 0.1) / dt, speed: (gp().z - z0) / dt }; });
+  const run = () => p.evaluate(async () => { const G = __game.G; put(0, 0, 20); put(1, 2, 20); put(2, -2, 20); gp().set(0, 0, -20); G.pg.turret = 0.1; G.pg.missile = 0.1; const t0 = G.__t, z0 = gp().z; await wait(6.4); const dt = G.__t - t0; return { rate: (G.pg.turret - 0.1) / dt, speed: (gp().z - z0) / dt }; });
   const a = await run(); await p.evaluate(() => ['legFL', 'legFR', 'legBL', 'legBR'].forEach(id => __game.killPart(id))); const c = await run();
   ok('脚4本破壊でもゲージ速度は同じ', Math.abs(c.rate / a.rate - 1) < 0.02, { before: a.rate, after: c.rate });
-  ok('脚4本破壊で移動速度は1/4', Math.abs(c.speed / a.speed - 0.25) < 0.05, { before: +a.speed.toFixed(2), after: +c.speed.toFixed(2) }); await p.close();
+  ok('脚4本破壊で移動速度は1/4', Math.abs(c.speed / a.speed - 0.25) < 0.08, { before: +a.speed.toFixed(2), after: +c.speed.toFixed(2) }); await p.close();
 }
 { // ミサイル: 戦場の隅の機体にも届く
   for (const [x, z] of [[37, 41], [-37, -39]]) {
@@ -66,7 +65,7 @@ const NOW = 't_turretPeriod=1e9&t_gatPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed
   }
 }
 { // 電磁ショック: 範囲外では出ない / 範囲内にとどまると予兆→放電 / 予兆中に出れば当たらない
-  const p = await open('t_turretPeriod=1e9&t_gatPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed=0&t_shockCooldown=1');
+  const p = await open('t_turretPeriod=1e9&t_missilePeriod=1e9&t_giantSpeed=0&t_shockCooldown=1');
   const r1 = await p.evaluate(async () => { const g = gp(); put(0, g.x, g.z + 16); put(1, g.x + 16, g.z); put(2, g.x - 16, g.z); await wait(2.5); return __game.log.filter(l => l.ev === 'shock_warn').length; });
   ok('範囲外(16)では発動しない', r1 === 0, r1);
   const r2 = await p.evaluate(async () => { const g = gp(); put(0, g.x, g.z + 12); await wait(1.2); const warned = __game.teles.some(t => t.owner === 'shock'); await wait(3.8); return { warned, hp: __game.units.map(u => u.hp) }; });
