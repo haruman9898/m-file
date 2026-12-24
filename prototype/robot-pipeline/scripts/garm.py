@@ -55,8 +55,11 @@ def classify(co,fv,col):
     ms=(x>MS['x_min'])&(z>MS['z'][0])&(z<MS['z'][1])&(np.abs(y)<MS['half_depth']);L[ms]=6
     tu=z>G['turret_cut_z'];L[tu]=1;L[tu&(y<G['barrel_cut_y'])&(np.abs(x)<0.05)]=2
     L[core]=3
-    L[(L==0)&(d<CR+0.022)&(z>0.2)&(z<0.452)]=-1        # コアに張り付いた内張りの欠片(開くと手前に出る)
-    L[(L==0)&(np.hypot(y,z-C.z)<CR+0.012)&(np.abs(x)>0.07)&(z>0.22)&(z<0.452)]=-1   # 開口の内側(球の手前)に残る面
+    near=(L==0)&(dist<0.055)&(t>0.04)&(np.abs(x)>0.1)&(z<0.452)&(np.abs(y)<SH['half_width'])   # 板の裏側や端の面は板と一緒に動かす
+    L[near&(x>0)]=4;L[near&(x<0)]=5
+    # 開口の内側(球の手前)に残る面は板に付ける。閉じれば元の形、開けば板と一緒に上へ逃げる
+    inner=(L==0)&((d<CR+0.022)|((np.hypot(y,z-C.z)<CR+0.012)&(np.abs(x)>0.07)))&(z<0.452)
+    L[inner&(z>0.3)&(x>0)]=4;L[inner&(z>0.3)&(x<0)]=5;L[inner&(z>0.2)&(z<=0.3)]=-1
     return L
 def clean(L,fv):
     """部位ごとに大きな塊だけを残し、飛び地は胴へ戻す"""
@@ -73,7 +76,7 @@ def clean(L,fv):
         if lab in (0,3): continue
         ids=np.where(L==lab)[0]
         if len(ids)==0: continue
-        big=size[root[ids]].max();L[ids[size[root[ids]]<big*0.12]]=0
+        big=size[root[ids]].max();L[ids[size[root[ids]]<big*(0.005 if NAMES[lab].startswith('shutter') else 0.12)]]=0
     # 胴側の小さなかけら(部位に囲まれて残った面)は捨てる
     drop=(size[root]<300)&(L!=3)
     body_=np.where(L==0)[0];drop[body_[size[root[body_]]<size[root[body_]].max()*0.03]]=True   # 胴は元が一体なので、離れた小片は切れ残り
