@@ -55,6 +55,8 @@ def classify(co,fv,col):
     ms=(x>MS['x_min'])&(z>MS['z'][0])&(z<MS['z'][1])&(np.abs(y)<MS['half_depth']);L[ms]=6
     tu=z>G['turret_cut_z'];L[tu]=1;L[tu&(y<G['barrel_cut_y'])&(np.abs(x)<0.05)]=2
     L[core]=3
+    L[(L==0)&(d<CR+0.022)&(z>0.2)&(z<0.452)]=-1        # コアに張り付いた内張りの欠片(開くと手前に出る)
+    L[(L==0)&(np.hypot(y,z-C.z)<CR+0.012)&(np.abs(x)>0.07)&(z>0.22)&(z<0.452)]=-1   # 開口の内側(球の手前)に残る面
     return L
 def clean(L,fv):
     """部位ごとに大きな塊だけを残し、飛び地は胴へ戻す"""
